@@ -58,6 +58,9 @@ b { font-weight: 700; }
 .setup { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px;
   padding-block: max(20px, env(safe-area-inset-top, 0px)) max(32px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.back-home { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: #FFB42B; color: #3A2400; text-decoration: none; font: 1.3rem/1 "Jua", "Apple SD Gothic Neo", sans-serif; box-shadow: 0 4px 0 #C98410; justify-self: start; }
+.back-home:active { transform: translateY(3px); box-shadow: 0 1px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand .logo { width: 58px; height: 58px; flex: none; }
 .brand h1 { margin: 0; font: 2.3rem/1 var(--font-display); letter-spacing: .01em; }
@@ -233,6 +236,7 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
 <body>
 
 <main id="setup" class="setup">
+  <a class="back-home" href="../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
   <header class="brand">
     <span class="logo" id="logoFace" data-muncher></span>
     <div>
