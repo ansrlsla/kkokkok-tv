@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>꼭꼭이 미로</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: one screen like an open activity book: a slim top bar (stars · level · help buttons)
+   over a big crayon maze on warm paper. Deliberately one light "paper" look in every theme. */
+:root {
+  --paper: #FFF6E4;       /* activity-book paper */
+  --sheet: #FFFDF7;
+  --ink: #2E2A3A;         /* crayon pencil */
+  --soft: #7B7488;
+  --wall: #4A3F6B;        /* purple crayon walls */
+  --trail: #FFB42B;       /* yolk trail, same as 꼭꼭 TV */
+  --hint: #2FB57C;        /* green "go here" dots */
+  --back: #3D8FD6;        /* blue "go back" dots */
+  --dead: #E9E1EF;        /* explored dead end */
+  --cookie: #C98A4B;
+  --chip: #5A3418;
+  --m-ink: #2A2018; --m-mouth: #8A3423; --blush: #FF8F7E;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--trail); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+.tools { display: flex; gap: 10px; }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round svg { width: 32px; height: 32px; fill: none; stroke: var(--wall); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round.glow { animation: glow 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
+.board { position: relative; min-height: 0; display: grid; place-items: center; }
+canvas { display: block; touch-action: none; }
+.bubble { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); max-width: min(92%, 34rem); padding: 10px 18px; border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; line-height: 1.3; pointer-events: none; text-wrap: balance; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: rgb(255 246 228 / .94); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; max-width: 32rem; }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); text-wrap: balance; }
+.face { width: clamp(120px, 26vmin, 190px); aspect-ratio: 1; }
+.go { border: 0; border-radius: 999px; background: var(--trail); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 48px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 1rem; color: var(--soft); }
+.parent input { width: 8em; font: 1rem var(--font); padding: 8px 10px; border-radius: 10px; border: 2px solid var(--dead); background: var(--sheet); color: var(--ink); -webkit-user-select: text; user-select: text; }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.muncher { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-face { fill: var(--trail); } .m-eye { fill: var(--m-ink); } .m-cheek { fill: var(--blush); opacity: .78; } .m-mouth { fill: var(--m-mouth); }
+.m-jaw { transform-origin: 60px 76px; animation: chew .8s ease-in-out infinite; }
+@keyframes chew { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .m-jaw, .round.glow { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="stars" aria-label="모은 별"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    <div class="level" id="levelText">미로 1</div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="길 알려 줘"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="sayBtn" aria-label="다시 들려 줘"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    </div>
+  </header>
+  <main class="board" id="board">
+    <canvas id="cv" aria-label="미로. 손가락으로 꼭꼭이를 쿠키까지 끌어 주세요."></canvas>
+    <div class="bubble" id="bubble" hidden></div>
+  </main>
+</div>
+
+<section class="cover" id="startCover">
+  <div class="card">
+    <span class="face" data-muncher></span>
+    <h1>꼭꼭이 미로</h1>
+    <p>꼭꼭이를 손가락으로 끌어서 쿠키까지 데려다줘요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="kidName">아이 이름</label>
+      <input type="text" id="kidName" maxlength="10" autocomplete="off" placeholder="예: 하준">
+      <button type="button" class="link" id="resetBtn">처음 미로부터</button>
+    </div>
+  </div>
+</section>
+
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <span class="face" data-muncher></span>
+    <h2 id="winTitle">해냈어!</h2>
+    <p id="winText">꼭꼭이가 쿠키를 냠냠 먹었어요</p>
+    <button type="button" class="go" id="nextBtn">다음 미로</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kkmaze.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kkmaze.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var MUNCHER = '<svg class="muncher" viewBox="0 0 120 120" aria-hidden="true"><circle class="m-face" cx="60" cy="60" r="54"/><ellipse class="m-eye" cx="41" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-eye" cx="79" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-cheek" cx="27" cy="71" rx="9" ry="6"/><ellipse class="m-cheek" cx="93" cy="71" rx="9" ry="6"/><g class="m-jaw"><path class="m-mouth" d="M43 76 Q60 99 77 76 Q60 83 43 76 Z"/></g></svg>';
+  document.querySelectorAll('[data-muncher]').forEach(function (el) { el.innerHTML = MUNCHER; });
+
+  var state = { level: store.get('level', 1), stars: store.get('stars', 0), name: store.get('name', '') };
+  function voc() {
+    var n = (state.name || '').trim(); if (!n) return '';
+    var c = n.charCodeAt(n.length - 1);
+    if (c >= 0xAC00 && c <= 0xD7A3) return n + (((c - 0xAC00) % 28) ? '아' : '야');
+    return n;
+  }
+  function withName(text) { var v = voc(); return v ? v + ', ' + text : text; }
+
+  // ---------------- voice + sounds ----------------
+  var koVoice = null, lastLine = '', bubbleTimer = 0, audio = null;
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var vs = speechSynthesis.getVoices();
+    koVoice = vs.filter(function (v) { return /^ko/i.test(v.lang); })[0] || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+  function say(text) {
+    lastLine = text;
+    var b = $('bubble'); b.textContent = text; b.hidden = false;
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
+    if (!('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice;
+      u.rate = 0.92; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    } catch (e) { /* speech not available: the bubble still shows the words */ }
+  }
+  function tone(freq, dur, type, vol) {
+    if (!audio) return;
+    try {
+      var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  }
+  function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  // ---------------- maze ----------------
+  var N = 1, E = 2, S = 4, W = 8, DX = {}, DY = {}, OPP = {};
+  DX[N] = 0; DY[N] = -1; DX[E] = 1; DY[E] = 0; DX[S] = 0; DY[S] = 1; DX[W] = -1; DY[W] = 0;
+  OPP[N] = S; OPP[S] = N; OPP[E] = W; OPP[W] = E;
+  var maze = null;    // { cols, rows, open: Uint8Array (bitmask of open sides), start, goal }
+  function sizeFor(level) {
+    var rows = Math.min(3 + Math.floor((level - 1) / 2), 9);
+    var board = $('board').getBoundingClientRect();
+    var wide = board.width > board.height * 1.15;
+    var cols = wide ? Math.min(rows + Math.ceil(rows / 2), 13) : rows;
+    return { cols: cols, rows: rows };
+  }
+  function makeMaze(cols, rows) {
+    var open = new Uint8Array(cols * rows), seen = new Uint8Array(cols * rows);
+    var stack = [0]; seen[0] = 1;
+    while (stack.length) {
+      var c = stack[stack.length - 1], x = c % cols, y = (c / cols) | 0, opts = [];
+      [N, E, S, W].forEach(function (d) {
+        var nx = x + DX[d], ny = y + DY[d];
+        if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx]) opts.push(d);
+      });
+      if (!opts.length) { stack.pop(); continue; }
+      var d = pick(opts), n = (y + DY[d]) * cols + x + DX[d];
+      open[c] |= d; open[n] |= OPP[d]; seen[n] = 1; stack.push(n);
+    }
+    return { cols: cols, rows: rows, open: open, start: 0, goal: cols * rows - 1 };
+  }
+  function neighbors(c) {
+    var out = [], x = c % maze.cols, y = (c / maze.cols) | 0;
+    [N, E, S, W].forEach(function (d) { if (maze.open[c] & d) out.push((y + DY[d]) * maze.cols + x + DX[d]); });
+    return out;
+  }
+  function degree(c) { return neighbors(c).length; }
+  function bfs(from, to) {   // shortest route as a list of cells, from → to inclusive
+    var prev = new Int32Array(maze.cols * maze.rows).fill(-2), q = [from]; prev[from] = -1;
+    while (q.length) {
+      var c = q.shift(); if (c === to) break;
+      neighbors(c).forEach(function (n) { if (prev[n] === -2) { prev[n] = c; q.push(n); } });
+    }
+    if (prev[to] === -2) return null;
+    var route = []; for (var c2 = to; c2 !== -1; c2 = prev[c2]) route.push(c2);
+    return route.reverse();
+  }
+
+  // ---------------- play state ----------------
+  var path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false;
+  var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0;
+  var bounce = 0, confetti = [];
+
+  function newLevel(intro) {
+    var sz = sizeFor(state.level);
+    maze = makeMaze(sz.cols, sz.rows);
+    path = [maze.start]; dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
+    won = false; autoHints = 0; saidHalf = false; confetti = [];
+    startDist = bfs(maze.start, maze.goal).length - 1;
+    lastMove = performance.now();
+    $('levelText').textContent = '미로 ' + state.level;
+    $('starCount').textContent = state.stars;
+    resize();
+    if (intro) say(intro);
+  }
+
+  function showHint(cells, kind, ms) {
+    hints = { cells: cells, kind: kind, until: performance.now() + (ms || 5000) };
+  }
+  function helpMe(auto) {
+    if (won) return;
+    var cur = path[path.length - 1], route = bfs(cur, maze.goal);
+    if (!route) return;
+    var steps = auto && autoHints > 2 ? 6 : 4;
+    showHint(route.slice(1, 1 + steps), 'go', 6000);
+    lastMove = performance.now();
+    say(auto ? withName(pick(['초록 점을 따라가 볼까?', '여기로 가 보자! 초록 점 보이지?'])) : pick(['초록 점을 따라가 봐!', '이쪽으로 가 볼까?']));
+    tone(880, 0.15, 'sine', 0.06);
+  }
+
+  function hitDeadEnd(c) {
+    // walk back along the trail to the last place where the road splits
+    var i = path.length - 1, back = [];
+    while (i > 0) { back.push(path[i]); i--; if (degree(path[i]) >= 3) break; }
+    back.forEach(function (b) { dead.add(b); });
+    var junction = path[i];
+    var fresh = neighbors(junction).filter(function (n) { return !dead.has(n) && path.indexOf(n) < 0; });
+    showHint(back.slice(1).concat([junction]).concat(fresh), 'back', 6000);
+    say(pick(['앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', '막힌 길이야! 탐험가는 다시 돌아가면 돼.']));
+    tone(330, 0.25, 'triangle', 0.07);
+  }
+
+  function onMove(forward) {
+    lastMove = performance.now(); autoHints = 0; bounce = 1;
+    var cur = path[path.length - 1];
+    if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
+    if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
+    if (cur === maze.goal) { win(); return; }
+    if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(cur); return; }
+    if (forward && !saidHalf && startDist >= 6) {
+      var r = bfs(cur, maze.goal);
+      if (r && r.length - 1 <= startDist / 2) { saidHalf = true; say(pick(['반이나 왔어! 잘하고 있어!', '와, 쿠키가 가까워졌어!'])); }
+    }
+  }
+
+  function tryStep(c) {
+    if (won || c < 0) return;
+    var cur = path[path.length - 1];
+    if (c === cur) return;
+    var idx = path.indexOf(c);
+    if (idx >= 0) { path.length = idx + 1; onMove(false); return; }
+    var route = bfs(cur, c);
+    // follow the finger only along open road, up to 3 cells at a time (fast swipes)
+    if (route && route.length <= 4) {
+      for (var k = 1; k < route.length; k++) {
+        var j = path.indexOf(route[k]);
+        if (j >= 0) path.length = j + 1; else path.push(route[k]);
+        onMove(j < 0);
+        if (won || hints.kind === 'back' && performance.now() < hints.until && degree(route[k]) === 1) break;
+      }
+    }
+  }
+
+  function win() {
+    won = true; hints.cells = [];
+    state.stars++; store.set('stars', state.stars); $('starCount').textContent = state.stars;
+    chime();
+    var g = geom();
+    for (var i = 0; i < 90; i++) confetti.push({ x: g.ox + (maze.goal % maze.cols + .5) * g.cs, y: g.oy + (((maze.goal / maze.cols) | 0) + .5) * g.cs,
+      vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
+    var line = withName(pick(['해냈어! 꼭꼭이가 쿠키를 냠냠 먹었어!', '최고야! 쿠키에 도착했어!', '대단해! 혼자서 길을 찾았네!']));
+    say(line);
+    setTimeout(function () {
+      $('winTitle').textContent = pick(['해냈어!', '최고야!', '대단해!']);
+      $('winText').textContent = '별을 ' + state.stars + '개 모았어요';
+      $('winCover').hidden = false;
+    }, 1600);
+  }
+
+  // ---------------- drawing ----------------
+  var cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null;
+  function geom() { return G; }
+  function resize() {
+    if (!maze) return;
+    var r = $('board').getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    var pad = 14, top = 64;   // room for the speech bubble
+    var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - top) / maze.rows));
+    cs = Math.max(cs, 24);
+    var w = Math.min(r.width, maze.cols * cs + pad * 2), h = Math.min(r.height, maze.rows * cs + pad * 2 + top);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    G = { cs: cs, ox: (w - maze.cols * cs) / 2, oy: top + (h - top - maze.rows * cs) / 2, w: w, h: h };
+  }
+  window.addEventListener('resize', function () { resize(); });
+
+  function center(c) { return [G.ox + (c % maze.cols + .5) * G.cs, G.oy + (((c / maze.cols) | 0) + .5) * G.cs]; }
+  function drawFace(x, y, s, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s / 120, s / 120); ctx.translate(-60, -60);
+    ctx.fillStyle = '#FFB42B'; ctx.beginPath(); ctx.arc(60, 60, 54, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#C98410'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = '#2A2018'; [[41, 50], [79, 50]].forEach(function (e) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 5.5, 7.5, 0, 0, 7); ctx.fill(); });
+    ctx.fillStyle = 'rgba(255,143,126,.8)'; [[27, 71], [93, 71]].forEach(function (e) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 9, 6, 0, 0, 7); ctx.fill(); });
+    var open = .35 + .65 * Math.abs(Math.sin(t / 260));
+    ctx.save(); ctx.translate(60, 76); ctx.scale(1, open); ctx.translate(-60, -76);
+    ctx.fillStyle = '#8A3423'; ctx.beginPath(); ctx.moveTo(43, 76); ctx.quadraticCurveTo(60, 99, 77, 76); ctx.quadraticCurveTo(60, 83, 43, 76); ctx.fill();
+    ctx.restore(); ctx.restore();
+  }
+  function drawCookie(x, y, s, t) {
+    var wob = 1 + .05 * Math.sin(t / 300);
+    ctx.save(); ctx.translate(x, y); ctx.scale(wob, wob);
+    ctx.fillStyle = '#C98A4B'; ctx.beginPath(); ctx.arc(0, 0, s * .36, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#9C6430'; ctx.lineWidth = s * .04; ctx.stroke();
+    ctx.fillStyle = '#5A3418';
+    [[-.12, -.1], [.1, -.14], [.02, .06], [-.14, .12], [.15, .1]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, s * .045, 0, 7); ctx.fill(); });
+    ctx.restore();
+  }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!maze || !G) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, G.w, G.h);
+    var cs = G.cs, W2 = maze.cols * cs, H2 = maze.rows * cs;
+    // sheet
+    ctx.fillStyle = '#FFFDF7'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16, 18) : ctx.rect(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16); ctx.fill();
+    // explored dead ends
+    ctx.fillStyle = '#E9E1EF';
+    dead.forEach(function (c) { if (path.indexOf(c) < 0) ctx.fillRect(G.ox + (c % maze.cols) * cs + 2, G.oy + ((c / maze.cols) | 0) * cs + 2, cs - 4, cs - 4); });
+    // start pad
+    var s0 = center(maze.start);
+    ctx.fillStyle = 'rgba(255,180,43,.18)'; ctx.beginPath(); ctx.arc(s0[0], s0[1], cs * .42, 0, 7); ctx.fill();
+    // hints
+    var now = performance.now();
+    if (hints.cells.length && now < hints.until) {
+      var pulse = .55 + .45 * Math.sin(now / 180);
+      hints.cells.forEach(function (c, i) {
+        var p = center(c);
+        ctx.fillStyle = hints.kind === 'back' ? 'rgba(61,143,214,' + (.6 + .4 * pulse) + ')' : 'rgba(47,181,124,' + (.6 + .4 * pulse) + ')';
+        ctx.beginPath(); ctx.arc(p[0], p[1], cs * (.16 + .04 * pulse) * (1 - i * .05), 0, 7); ctx.fill();
+      });
+    }
+    // trail (the crayon line)
+    if (path.length > 1) {
+      ctx.strokeStyle = 'rgba(255,180,43,.85)'; ctx.lineWidth = cs * .28; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); path.forEach(function (c, i) { var p = center(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+    }
+    // walls
+    ctx.strokeStyle = '#4A3F6B'; ctx.lineWidth = Math.max(4, cs * .11); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var c = 0; c < maze.cols * maze.rows; c++) {
+      var x = G.ox + (c % maze.cols) * cs, y = G.oy + ((c / maze.cols) | 0) * cs, o = maze.open[c];
+      if (!(o & N)) { ctx.moveTo(x, y); ctx.lineTo(x + cs, y); }
+      if (!(o & W)) { ctx.moveTo(x, y); ctx.lineTo(x, y + cs); }
+      if ((c % maze.cols) === maze.cols - 1 && !(o & E)) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); }
+      if (((c / maze.cols) | 0) === maze.rows - 1 && !(o & S)) { ctx.moveTo(x, y + cs); ctx.lineTo(x + cs, y + cs); }
+    }
+    ctx.stroke();
+    // goal + hero
+    var gp = center(maze.goal);
+    if (!won) drawCookie(gp[0], gp[1], cs, t);
+    var hp = center(path[path.length - 1]);
+    bounce *= .86;
+    drawFace(hp[0], hp[1], cs * .78 * (1 + bounce * .18), t);
+    // confetti
+    if (confetti.length) {
+      confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); });
+      ctx.globalAlpha = 1;
+      confetti = confetti.filter(function (p) { return p.life > 0; });
+    }
+    // help when stuck: nothing happened for a while
+    if (!won && $('startCover').hidden && $('winCover').hidden && now - lastMove > (autoHints ? 12000 : 9000)) { autoHints++; helpMe(true); }
+    $('hintBtn').classList.toggle('glow', !won && now - lastMove > 6000);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------------- touch ----------------
+  function cellAt(e) {
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left - G.ox, y = e.clientY - r.top - G.oy;
+    if (x < 0 || y < 0) return -1;
+    var cx = Math.floor(x / G.cs), cy = Math.floor(y / G.cs);
+    if (cx >= maze.cols || cy >= maze.rows) return -1;
+    return cy * maze.cols + cx;
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!maze || won) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    var c = cellAt(e), cur = path[path.length - 1];
+    if (c === cur || path.indexOf(c) >= 0 || neighbors(cur).indexOf(c) >= 0) { dragging = true; tryStep(c); }
+    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); say('꼭꼭이를 손가락으로 꾹 누르고 끌어 봐!'); }
+  });
+  cv.addEventListener('pointermove', function (e) { if (dragging) tryStep(cellAt(e)); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
+
+  // ---------------- buttons ----------------
+  $('kidName').value = state.name;
+  $('kidName').addEventListener('input', function (e) { state.name = e.target.value.trim(); store.set('name', state.name); });
+  $('startBtn').addEventListener('click', function () {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume && audio.resume(); } catch (e) { audio = null; }
+    $('startCover').hidden = true;
+    newLevel(withName('꼭꼭이가 맛있는 쿠키를 먹고 싶대! 손가락으로 꼭꼭이를 끌어서 쿠키까지 데려다줘.'));
+  });
+  $('nextBtn').addEventListener('click', function () {
+    $('winCover').hidden = true;
+    state.level++; store.set('level', state.level);
+    var bigger = state.level % 2 === 1;
+    newLevel(bigger ? '이번엔 조금 더 큰 미로야! 출발!' : pick(['새 미로야! 쿠키를 찾아 가 보자!', '이번 쿠키는 어디 있을까? 출발!']));
+  });
+  $('resetBtn').addEventListener('click', function () {
+    state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0);
+    $('resetBtn').textContent = '처음 미로부터 시작해요';
+  });
+  $('hintBtn').addEventListener('click', function () { helpMe(false); });
+  $('sayBtn').addEventListener('click', function () { if (lastLine) say(lastLine); });
+
+  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get hints() { return hints; }, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
+  // draw a maze behind the start screen so the first frame already shows the game
+  newLevel('');
+})();
+</script>
+</body>
+</html>
