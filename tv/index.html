@@ -431,10 +431,46 @@ function jawSignal(L, W, H) {
   let cx = 0, cy = 0;
   for (const i of CHIN) { cx += L[i].x; cy += L[i].y; }
   cx /= CHIN.length; cy /= CHIN.length;
-  const nose = L[1], le = L[33], re = L[263];
+  const nose = L[1];
   const jaw = Math.hypot((cx - nose.x) * W, (cy - nose.y) * H);
-  const eyes = Math.hypot((le.x - re.x) * W, (le.y - re.y) * H);
-  return eyes > 0 ? jaw / eyes : NaN;
+  const size = faceSize(L, W, H);
+  return size > 0 ? jaw / size : NaN;
+}
+// eye width and the upper-face height (between the eyes → under the nose) don't move when chewing.
+// Their geometric mean is a face "ruler" that stays steady when the head turns or tilts a little.
+function faceParts(L, W, H) {
+  const eye = Math.hypot((L[33].x - L[263].x) * W, (L[33].y - L[263].y) * H);
+  const up = Math.hypot((L[168].x - L[2].x) * W, (L[168].y - L[2].y) * H);
+  return { eye, up };
+}
+function faceSize(L, W, H) { const f = faceParts(L, W, H); return Math.sqrt(f.eye * f.up * 1.9); }
+
+// Head movement: shaking, nodding, leaning or turning moves the nose across the picture and changes
+// the face's proportions; chewing does neither. While the head moves, jaw motion is not counted.
+let prevPose = null, moveLevel = 0;
+function headMoving(L, res, W, H, t) {
+  const f = faceParts(L, W, H), size = Math.sqrt(f.eye * f.up * 1.9);
+  const pose = { t, nx: L[1].x * W / size, ny: L[1].y * H / size, size, shape: f.eye / f.up, R: null };
+  const m = res.facialTransformationMatrixes && res.facialTransformationMatrixes[0];
+  if (m && m.data) { const d = m.data; pose.R = [d[0], d[1], d[2], d[4], d[5], d[6], d[8], d[9], d[10]]; }
+  let score = 0;
+  if (prevPose && t - prevPose.t > 0 && t - prevPose.t < 0.5) {
+    const dt = t - prevPose.t;
+    const move = Math.hypot(pose.nx - prevPose.nx, pose.ny - prevPose.ny) / dt / 0.35;        // face-widths per second
+    const zoom = Math.abs(Math.log(pose.size / prevPose.size)) / dt / 0.4;
+    const turn = Math.abs(Math.log(pose.shape / prevPose.shape)) / dt / 0.3;
+    let rot = 0;
+    if (pose.R && prevPose.R) {
+      let tr = 0, n1 = 0, n2 = 0;
+      for (let i = 0; i < 9; i++) { tr += pose.R[i] * prevPose.R[i]; n1 += pose.R[i] * pose.R[i]; n2 += prevPose.R[i] * prevPose.R[i]; }
+      const c = Math.max(-1, Math.min(1, (tr / Math.sqrt(n1 * n2 / 9) - 1) / 2));
+      rot = Math.acos(c) * 180 / Math.PI / dt / 25;                                          // degrees per second
+    }
+    score = Math.max(move, zoom, turn, rot);
+    moveLevel += (1 - Math.exp(-dt / 0.12)) * (score - moveLevel);
+  }
+  prevPose = pose;
+  return moveLevel > 1;
 }
 // sensitivity 1..10 → how far the jaw must move (fraction of eye distance) to count
 const thresholdFor = (sens) => 0.03 * Math.pow(0.8, sens - 1);
@@ -444,9 +480,10 @@ const thresholdFor = (sens) => 0.03 * Math.pow(0.8, sens - 1);
 // Slow drifts (leaning, looking down at the plate) never complete a cycle, so they don't count.
 class ChewDetector {
   constructor() { this.h = thresholdFor(S.sens); this.reset(); }
-  reset() { this.med = []; this.fast = null; this.lastT = -1; this.win = []; this.state = 'rise'; this.peak = 0; this.tPeak = 0; this.lastChew = -10; }
+  reset() { this.lastMove = -10; this.med = []; this.fast = null; this.lastT = -1; this.win = []; this.state = 'rise'; this.peak = 0; this.tPeak = 0; this.lastChew = -10; }
   gap() { this.fast = null; this.med = []; this.win = []; this.state = 'rise'; }
-  push(t, raw) {
+  push(t, raw, moving) {
+    if (moving) this.lastMove = t;
     if (!Number.isFinite(raw)) { this.gap(); return false; }
     this.med.push(raw); if (this.med.length > 3) this.med.shift();
     const m = this.med.length < 3 ? raw : [...this.med].sort((a, b) => a - b)[1];
@@ -464,7 +501,7 @@ class ChewDetector {
     if (v > this.peak) { this.peak = v; this.tPeak = t; }
     if (this.peak - v >= this.h) {
       this.state = 'rise'; this.win = [[t, v]];
-      if (t - this.lastChew >= 0.3) { this.lastChew = t; return true; }
+      if (t - this.lastChew >= 0.3 && !(t - this.lastMove < 0.9)) { this.lastChew = t; return true; }
     } else if (t - this.tPeak > 1.2) { this.state = 'rise'; this.win = [[t, v]]; }
     return false;
   }
@@ -515,8 +552,8 @@ function loadLandmarker() {
         try {
           landmarker = await FaceLandmarker.createFromOptions(files, {
             baseOptions: { modelAssetPath: MODEL_URL, delegate },
-            runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: DEBUG,
-            minFaceDetectionConfidence: 0.5, minFacePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+            runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: DEBUG, outputFacialTransformationMatrixes: true,
+            minFaceDetectionConfidence: 0.4, minFacePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
           });
           delegateUsed = delegate; logEvent('landmarker', { delegate });
           if (faceState === 'loading') setFaceState('search');
@@ -590,13 +627,14 @@ function processFrame() {
   if (L) {
     faceSeenAt = now;
     const sig = jawSignal(L, camVideo.videoWidth, camVideo.videoHeight);
-    const chew = detector.push(t, sig);
+    const moving = headMoving(L, res, camVideo.videoWidth, camVideo.videoHeight, t);
+    const chew = detector.push(t, sig, moving);
     if (Number.isFinite(sig)) graph.push(t, detector.fast);
     if (chew) { graph.mark(t); chewFlashUntil = now + 220; onChew(); }
     if (dbg) logFrame(t, L, res, sig, chew);
     setFaceState('ok');
   } else {
-    detector.gap(); graph.gap(t);
+    detector.gap(); graph.gap(t); prevPose = null; moveLevel = 0;
     if (dbg) dbg.frames.push({ t, face: false });
     if (now - faceSeenAt > 1200) setFaceState('lost');
   }
