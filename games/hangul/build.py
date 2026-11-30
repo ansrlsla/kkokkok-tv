@@ -1,0 +1,67 @@
+# Builds games/hangul: item list (letters, syllables, words), voice clips, and index.html from template.html.
+# Run: python3 games/hangul/build.py   (needs ffmpeg + network to translate.googleapis.com for new clips)
+import json, os, subprocess, time, urllib.parse, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+NAMES = {'ㄱ': '기역', 'ㄴ': '니은', 'ㄷ': '디귿', 'ㄹ': '리을', 'ㅁ': '미음', 'ㅂ': '비읍', 'ㅅ': '시옷', 'ㅇ': '이응', 'ㅈ': '지읒',
+         'ㅊ': '치읓', 'ㅋ': '키읔', 'ㅌ': '티읕', 'ㅍ': '피읖', 'ㅎ': '히읗',
+         'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오', 'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이'}
+CONS = list('ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ')
+VOWS = list('ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ')
+SYL = list('가나다라마바사아자차카타파하고노도로모보소오조호구누두루무부수우주후기니디리미비시이지히거너머서어저')
+W0 = [('나비', '🦋'), ('오이', '🥒'), ('우유', '🥛'), ('포도', '🍇'), ('바나나', '🍌'), ('나무', '🌳'), ('하마', '🦛'), ('기차', '🚂'),
+      ('모자', '👒'), ('사자', '🦁'), ('고기', '🍖'), ('바다', '🌊'), ('두부', ''), ('소라', '🐚'), ('치마', '👗'), ('토마토', '🍅'),
+      ('아기', '👶'), ('거미', '🕷️'), ('오리', '🦆'), ('가지', '🍆'), ('배', '🍐'), ('새', '🐦'), ('해', '☀️'), ('개', '🐕'),
+      ('비', '🌧️'), ('코', '👃'), ('귀', '👂'), ('자두', ''), ('피자', '🍕'), ('시계', '⌚'), ('의자', '🪑'), ('과자', '🍪'),
+      ('사과', '🍎'), ('고래', '🐳'), ('거북이', '🐢'), ('너구리', '🦝'), ('토끼', '🐰'), ('아이', '🧒'), ('부채', ''), ('머리', '')]
+W1 = [('예준', '😊'), ('엄마', '👩'), ('아빠', '👨'), ('곰', '🐻'), ('별', '⭐'), ('달', '🌙'), ('꽃', '🌸'), ('공', '⚽'),
+      ('강아지', '🐶'), ('고양이', '🐱'), ('수박', '🍉'), ('딸기', '🍓'), ('사탕', '🍬'), ('양말', '🧦'), ('우산', '☂️'), ('자동차', '🚗'),
+      ('비행기', '✈️'), ('기린', '🦒'), ('사슴', '🦌'), ('호랑이', '🐯'), ('오징어', '🦑'), ('문어', '🐙'), ('병아리', '🐥'), ('눈사람', '⛄'),
+      ('장난감', '🧸'), ('책', '📚'), ('물', '💧'), ('빵', '🍞'), ('밥', '🍚'), ('김밥', '🍙'), ('연필', '✏️'), ('가방', '🎒'),
+      ('신발', '👟'), ('할머니', '👵'), ('친구', '🧑‍🤝‍🧑'), ('사랑', '❤️'), ('무지개', '🌈'), ('공룡', '🦖'), ('컵', '🥤'), ('다람쥐', '🐿️'),
+      ('도토리', '🌰'), ('경찰차', '🚓'), ('소방차', '🚒'), ('버스', '🚌'), ('구름', '☁️'), ('하늘', ''), ('바람', '🌬️'), ('눈', '❄️')]
+
+items = []
+def add(t, e, r, kind):
+    items.append({'t': t, 'e': e, 'r': r, 'k': kind})
+for c in CONS: add(c, '', NAMES[c], 'c')
+for v in VOWS: add(v, '', NAMES[v], 'v')
+for s in SYL: add(s, '', s, 's')
+for w, e in W0: add(w, e, w, 'w0')
+for w, e in W1: add(w, e, w, 'w1')
+
+GENERIC = {
+    'intro': '예준아, 초록 점에서 시작해서 선을 따라 써 봐!',
+    'next': '이번엔 이 글자를 써 볼까?',
+    'start': '초록 점에서 시작해 봐!',
+    'follow': '선을 따라가 봐!',
+    'look': '잘 봐! 이렇게 쓰는 거야.',
+    'good0': '잘했어!', 'good1': '최고야!', 'good2': '멋지게 썼네!',
+    'solved': '벌써 쓴 글자야! 다음으로 가 볼까?',
+    'yejun': '예준아,',
+}
+lines = dict(GENERIC)
+for i, it in enumerate(items): lines['i%d' % i] = it['r'] + '!'
+
+vdir = os.path.join(HERE, 'voice'); os.makedirs(vdir, exist_ok=True)
+FILTER = 'asetrate=22050*1.07,aresample=22050,atempo=0.85,bass=g=2:f=180,treble=g=-3:f=5000,afade=t=in:d=0.03'
+fails = []
+for k, text in lines.items():
+    dst = os.path.join(vdir, k + '.mp3')
+    if os.path.exists(dst) and os.path.getsize(dst) > 800: continue
+    url = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ko&client=gtx&q=' + urllib.parse.quote(text)
+    for attempt in range(4):
+        try:
+            data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=20).read()
+            raw = dst + '.raw.mp3'; open(raw, 'wb').write(data)
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', raw, '-af', FILTER, '-ac', '1', '-ar', '22050', '-b:a', '40k', dst], check=True)
+            os.remove(raw); break
+        except Exception:
+            time.sleep(1.5 * (attempt + 1))
+    else: fails.append(k)
+    time.sleep(0.12)
+
+tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
+data = json.dumps({'items': items, 'lines': GENERIC}, ensure_ascii=False).replace('<', '\\u003c')
+open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(tpl.replace('/*DATA*/null', data))
+print('items', len(items), 'clips', len(lines), 'fails', fails)
