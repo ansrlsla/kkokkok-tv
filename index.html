@@ -185,6 +185,26 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
 .tally-text { display: grid; }
 .tally-text span { font: .95rem/1 var(--font-display); color: var(--stage-soft); }
 .tally-text strong { font: 2.2rem/1.05 var(--font-display); font-weight: 400; font-variant-numeric: tabular-nums; }
+.swap { flex: none; min-height: 52px; padding: 10px 14px; border: 0; border-radius: 14px; background: rgb(255 255 255 / .1); color: var(--stage-ink); font: 1.15rem/1.1 var(--font-display); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.swap svg { width: 22px; height: 22px; fill: currentColor; }
+.swap:disabled { opacity: .35; cursor: default; }
+
+/* ---------- picker: the child chooses what to watch ---------- */
+.picker { position: fixed; inset: 0; z-index: 11; overflow-y: auto; background: var(--stage); color: var(--stage-ink); -webkit-user-select: none; user-select: none;
+  padding-block: max(20px, env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.picker-head h2 { margin: 0; display: flex; align-items: center; gap: 14px; font: clamp(1.8rem, 4.6vw, 3rem)/1.1 var(--font-display); text-wrap: balance; }
+.picker-head .muncher-sm { width: clamp(48px, 7vw, 64px); height: auto; aspect-ratio: 1; flex: none; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 18px; }
+.tile { position: relative; display: grid; border: 0; padding: 0; border-radius: 20px; overflow: hidden; background: var(--stage-2); color: var(--stage-ink); cursor: pointer; text-align: left; font: inherit; transition: transform .12s ease-out; }
+.tile:active { transform: scale(.96); }
+.tile-art { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--tile, #2F6B57); overflow: hidden; }
+.tile-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile-word { padding: 12px; color: #fff; text-align: center; font: clamp(1.6rem, 3.6vw, 2.4rem)/1.15 var(--font-display); }
+.tile-label { padding: 12px 16px 14px; font: 1.3rem/1.25 var(--font-display); }
+.tile-label:empty { display: none; }
+.tile .badge { position: absolute; right: 10px; top: 10px; padding: 5px 9px; border-radius: 8px; background: rgb(0 0 0 / .66); color: #fff; font: 700 .8rem/1 var(--font-ui); }
 
 @media (orientation: portrait) {
   .watch { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
@@ -231,7 +251,7 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
       <div id="srcYt" class="stack" role="tabpanel" aria-labelledby="tabYt">
         <label for="ytInput" class="label">유튜브 링크 붙여넣기</label>
         <textarea id="ytInput" rows="3" placeholder="https://youtu.be/…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-        <p class="hint">유튜브 앱에서 <b>공유 → 링크 복사</b> 후 여기에 붙여넣으세요. 여러 개면 한 줄에 하나씩 넣고, 재생목록 링크도 돼요.</p>
+        <p class="hint">유튜브 앱에서 <b>공유 → 링크 복사</b> 후 여기에 붙여넣으세요. 여러 개면 한 줄에 하나씩 넣고, 재생목록 링크도 돼요. 링크 앞에 이름을 쓰면 고르기 화면에 그 이름이 나와요. 예: <b>핑크퐁 https://youtube.com/playlist?list=…</b></p>
         <p id="ytStatus" class="hint" aria-live="polite"></p>
         <div id="ytPreview" class="thumbs"></div>
         <div id="recentWrap" class="stack" hidden>
@@ -293,6 +313,7 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
       <p id="ruleSummary" class="summary"></p>
       <hr class="divider">
       <label class="toggle" for="showCam"><span><b>재생 중에 카메라 화면 보이기</b><span class="hint">아이가 자기 얼굴을 보면서 씹는 걸 확인할 수 있어요.</span></span><input type="checkbox" id="showCam"></label>
+      <label class="toggle" for="pick"><span><b>아이가 직접 고르기</b><span class="hint">링크를 여러 줄 넣으면, 시작할 때 큰 그림이 나와서 아이가 눌러 골라요.</span></span><input type="checkbox" id="pick"></label>
       <label class="toggle" for="lock"><span><b>영상 화면 잠그기</b><span class="hint">아이가 영상을 넘기거나 유튜브로 나가지 못하게 막아요.</span></span><input type="checkbox" id="lock"></label>
     </section>
   </div>
@@ -341,7 +362,19 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
       <div class="gauge-track"><div class="gauge-fill"></div></div>
     </div>
     <div class="tally"><span class="muncher-sm" id="tallyFace" data-muncher></span><div class="tally-text"><span>꼭꼭</span><strong id="tally">0</strong></div></div>
+    <button type="button" class="swap" id="swapBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>다른 거 볼래</button>
   </aside>
+</section>
+
+<section id="picker" class="picker" hidden aria-label="영상 고르기">
+  <div class="picker-head">
+    <h2><span class="muncher-sm" data-muncher></span><span id="pickTitle">뭐 볼까?</span></h2>
+    <button type="button" class="gear" id="pickGear" aria-label="설정으로 돌아가기 (2초 동안 누르기)">
+      <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/></svg>
+      <svg class="cog" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+  <div class="tiles" id="tiles"></div>
 </section>
 
 <div id="loading" class="loading" hidden role="status" aria-live="polite"><div class="spinner"></div><p id="loadingText">준비 중…</p></div>
@@ -356,7 +389,7 @@ const QS = new URLSearchParams(location.search);
 const DEBUG = QS.has('debug');
 const FORCE_DELEGATE = QS.get('delegate');       // 'CPU' or 'GPU' (testing)
 const MIN_FRAME_MS = 45;                          // analyse at most ~20 frames/s
-const DEFAULTS = { name: '', grace: 10, perChew: 1.5, resumeChews: 3, sens: 6, showCam: true, lock: true, source: 'yt', ytText: '' };
+const DEFAULTS = { name: '', grace: 10, perChew: 1.5, resumeChews: 3, sens: 6, showCam: true, lock: true, pick: true, source: 'yt', ytText: '' };
 
 // ================= helpers =================
 const $ = (sel) => document.querySelector(sel);
@@ -745,11 +778,13 @@ function openGate() {
   $('#pips').replaceChildren();
   renderGate(); renderPips();
   $('#gate').hidden = false;
+  $('#swapBtn').disabled = true;
   logEvent('gate-open');
 }
 function closeGate() {
   watch.gate = false;
   $('#gate').hidden = true;
+  $('#swapBtn').disabled = false;
   const good = $('#good'); good.hidden = true; void good.offsetWidth; good.hidden = false;
   clearTimeout(good._t); good._t = setTimeout(() => { good.hidden = true; }, 1050);
   if (watch.src) watch.src.play();
@@ -777,9 +812,14 @@ function onPlayerState(state) {
     $('#lock').hidden = !S.lock;
     clearTimeout(watch.endTimer); $('#ended').hidden = true; $('#playerMsg').hidden = true;
     if (watch.gate) watch.src.pause();                     // play pressed while the gate is up
+    rememberPlaylistThumb();
   } else if (state === 'ended') {
     clearTimeout(watch.endTimer);
-    watch.endTimer = setTimeout(() => { if (watch.active && watch.src && !watch.src.isPlaying()) $('#ended').hidden = false; }, 2500);
+    watch.endTimer = setTimeout(() => {
+      if (!watch.active || !watch.src || watch.src.isPlaying()) return;
+      if (watch.plan && watch.plan.pick && !watch.gate) showPicker();   // finished: choose the next one
+      else $('#ended').hidden = false;
+    }, 2500);
   }
 }
 function onPlayerError(code) {
@@ -791,9 +831,56 @@ function onPlayerError(code) {
 }
 function showPlayerMsg(title, text) { $('#playerMsgTitle').textContent = title; $('#playerMsgText').textContent = text; $('#playerMsg').hidden = false; }
 
-async function startWatching(spec) {
-  watch.active = true; watch.bank = S.grace; watch.gate = false; watch.gateChews = 0; watch.total = 0; watch.started = false;
+// A playlist link has no picture of its own; remember the first video's picture once it has played.
+function rememberPlaylistThumb() {
+  const src = watch.src;
+  if (!src || !src.spec || !src.spec.list || src.spec.ids.length || !src.player || !src.player.getPlaylist) return;
+  try { const pl = src.player.getPlaylist(); if (pl && pl[0]) store.set('thumb.' + src.spec.list, pl[0]); } catch { /* not loaded yet */ }
+}
+
+// One meal = one session: the gauge and the chew count carry over when the child picks another video.
+function beginSession(plan) {
+  watch.plan = plan; watch.bank = S.grace; watch.total = 0;
   $('#tally').textContent = '0';
+  requestWakeLock();
+  if (plan.pick) showPicker(); else startWatching(plan.spec);
+}
+
+function closePlayer() {
+  clearInterval(watch.timer); hideTapHint(); clearTimeout(watch.endTimer);
+  if (watch.src) watch.src.destroy();
+  watch.src = null; watch.active = false; watch.gate = false;
+  $('#playerMount').replaceChildren();
+}
+
+const TILE_COLORS = ['#2F6B57', '#6B4C9A', '#B85A35', '#2D6690', '#8C6E14', '#9C3B5A'];
+function showPicker() {
+  closePlayer();
+  $('#watch').hidden = true; $('#setup').hidden = true;
+  const voc = vocative(S.name);
+  $('#pickTitle').textContent = (voc ? voc + ', ' : '') + '뭐 볼까?';
+  $('#tiles').replaceChildren(...watch.plan.items.map((it, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+    const art = document.createElement('div'); art.className = 'tile-art'; art.style.setProperty('--tile', TILE_COLORS[i % TILE_COLORS.length]);
+    const thumbId = it.spec.ids[0] || (it.spec.list && store.get('thumb.' + it.spec.list, null));
+    const word = () => { const w = document.createElement('div'); w.className = 'tile-word'; w.textContent = it.label || String(i + 1); art.replaceChildren(w); };
+    if (thumbId) { const img = document.createElement('img'); img.alt = ''; img.addEventListener('error', () => { word(); lab.textContent = ''; }); img.src = 'https://i.ytimg.com/vi/' + thumbId + '/mqdefault.jpg'; art.appendChild(img); }
+    else word();
+    const lab = document.createElement('div'); lab.className = 'tile-label'; lab.textContent = (thumbId && it.label) ? it.label : '';
+    b.append(art, lab);
+    if (it.spec.list) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = '여러 편'; b.appendChild(g); }
+    b.setAttribute('aria-label', it.label || ('영상 ' + (i + 1)));
+    b.addEventListener('click', () => { logEvent('pick', { i }); startWatching(it.spec); });
+    return b;
+  }));
+  $('#picker').hidden = false;
+  logEvent('picker');
+}
+
+async function startWatching(spec) {
+  watch.active = true; watch.gate = false; watch.gateChews = 0; watch.started = false;
+  $('#picker').hidden = true;
+  $('#swapBtn').hidden = !(watch.plan && watch.plan.pick); $('#swapBtn').disabled = false;
   ['#gate', '#ended', '#playerMsg', '#tapHint', '#good'].forEach((s) => { $(s).hidden = true; });
   $('#lock').hidden = true;                                 // stays open until the video first plays
   $('#railCam').classList.toggle('covered', !S.showCam);
@@ -811,11 +898,8 @@ async function startWatching(spec) {
 }
 
 function stopWatching() {
-  clearInterval(watch.timer); hideTapHint(); clearTimeout(watch.endTimer);
-  if (watch.src) watch.src.destroy();
-  watch.src = null; watch.active = false; watch.gate = false;
-  $('#playerMount').replaceChildren();
-  $('#watch').hidden = true; $('#setup').hidden = false;
+  closePlayer();
+  $('#watch').hidden = true; $('#picker').hidden = true; $('#setup').hidden = false;
   placeCamera($('#setupCamBox'));
   exitFullscreen(); releaseWakeLock();
   logEvent('watch-stop');
@@ -842,20 +926,23 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // long press (2 s) on the gear returns to the parent setup screen
-(function bindGear(btn, ms) {
+function bindLongPress(btn, ms, done) {
   let start = 0, raf = 0;
   const reset = () => { cancelAnimationFrame(raf); start = 0; btn.style.setProperty('--p', 0); };
   const step = () => {
     if (!start) return;
     const p = Math.min(1, (performance.now() - start) / ms);
     btn.style.setProperty('--p', p.toFixed(3));
-    if (p >= 1) { reset(); stopWatching(); } else raf = requestAnimationFrame(step);
+    if (p >= 1) { reset(); done(); } else raf = requestAnimationFrame(step);
   };
   btn.addEventListener('pointerdown', (e) => { e.preventDefault(); start = performance.now(); raf = requestAnimationFrame(step); try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, reset));
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
-  btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stopWatching(); } });
-})($('#gearBtn'), 2000);
+  btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(); } });
+}
+bindLongPress($('#gearBtn'), 2000, stopWatching);
+bindLongPress($('#pickGear'), 2000, stopWatching);
+$('#swapBtn').addEventListener('click', () => { if (!watch.gate) showPicker(); });
 
 // ================= setup screen =================
 function parseYouTube(text) {
@@ -865,7 +952,7 @@ function parseYouTube(text) {
     if (/^[\w-]{11}$/.test(raw)) { ids.push(raw); continue; }
     let url; try { url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch { unknown++; continue; }
     const host = url.hostname.replace(/^(www|m|music)\./, '');
-    if (host !== 'youtu.be' && host !== 'youtube.com' && host !== 'youtube-nocookie.com') { unknown++; continue; }
+    if (host !== 'youtu.be' && host !== 'youtube.com' && host !== 'youtube-nocookie.com' && host !== 'youtubekids.com') { unknown++; continue; }
     let id = null;
     if (host === 'youtu.be') id = url.pathname.split('/')[1];
     else if (url.pathname === '/watch') id = url.searchParams.get('v');
@@ -875,6 +962,20 @@ function parseYouTube(text) {
     if (id && /^[\w-]{11}$/.test(id)) ids.push(id); else if (!l) unknown++;
   }
   return { ids: [...new Set(ids)], list, unknown };
+}
+// Each line = one choice: optional name words + one or more links.
+function parseLines(text) {
+  const items = [];
+  for (const line of (text || '').split(/\n+/)) {
+    const words = [], links = [];
+    for (const tok of line.trim().split(/\s+/)) {
+      if (!tok) continue;
+      const sp = parseYouTube(tok);
+      if (sp.ids.length || sp.list) links.push(tok); else words.push(tok);
+    }
+    if (links.length) items.push({ label: words.join(' '), spec: parseYouTube(links.join(' ')) });
+  }
+  return items;
 }
 function thumbEl(spec, tag, asButton) {
   const el = document.createElement(asButton ? 'button' : 'div');
@@ -892,7 +993,9 @@ function renderYtPreview() {
   const parts = [];
   if (spec.ids.length) parts.push('영상 ' + spec.ids.length + '개');
   if (spec.list) parts.push('재생목록 1개');
+  const lines = parseLines(S.ytText).length;
   let msg = parts.length ? parts.join(' + ') + '를 순서대로 틀어요.' : '';
+  if (S.pick && lines > 1) msg = lines + '개 중에서 아이가 골라요.';
   if (spec.unknown && !parts.length) msg = '유튜브 링크가 아닌 것 같아요. 링크를 다시 확인해 주세요.';
   $('#ytStatus').textContent = msg;
 }
@@ -944,9 +1047,9 @@ for (const key of ['grace', 'perChew', 'resumeChews', 'sens']) {
   const el = $('#' + key); el.value = S[key];
   el.addEventListener('input', () => { S[key] = Number(el.value); saveSettings(); renderRules(); });
 }
-for (const key of ['showCam', 'lock']) {
+for (const key of ['showCam', 'lock', 'pick']) {
   const el = $('#' + key); el.checked = !!S[key];
-  el.addEventListener('change', () => { S[key] = el.checked; saveSettings(); });
+  el.addEventListener('change', () => { S[key] = el.checked; saveSettings(); renderYtPreview(); });
 }
 $('#kidName').addEventListener('input', (e) => { S.name = e.target.value.trim(); saveSettings(); });
 $('#ytInput').addEventListener('input', (e) => { S.ytText = e.target.value; saveSettings(); renderYtPreview(); showError('#startError', ''); });
@@ -963,13 +1066,14 @@ $('#camBtn').addEventListener('click', async () => {
 });
 $('#startBtn').addEventListener('click', async () => {
   showError('#startError', '');
-  let spec;
+  let plan;
   if (S.source === 'file') {
     if (!pickedFile) { showError('#startError', '먼저 동영상 파일을 골라 주세요.'); return; }
-    spec = { file: pickedFile };
+    plan = { pick: false, spec: { file: pickedFile } };
   } else {
-    spec = parseYouTube(S.ytText);
-    if (!spec.ids.length && !spec.list) { showError('#startError', '유튜브 링크를 넣어 주세요.'); $('#ytInput').focus(); return; }
+    const items = parseLines(S.ytText);
+    if (!items.length) { showError('#startError', '유튜브 링크를 넣어 주세요.'); $('#ytInput').focus(); return; }
+    plan = (S.pick && items.length > 1) ? { pick: true, items } : { pick: false, spec: parseYouTube(S.ytText) };
     rememberRecent(S.ytText); renderRecent();
   }
   enterFullscreen();                                         // must happen inside the tap
@@ -977,7 +1081,7 @@ $('#startBtn').addEventListener('click', async () => {
   try {
     await ensureEngine(showLoading);
     hideLoading();
-    await startWatching(spec);
+    beginSession(plan);
   } catch (e) {
     hideLoading(); exitFullscreen();
     showError('#startError', e instanceof AppError ? e.message : '시작하지 못했어요. 페이지를 새로고침해 주세요.');
