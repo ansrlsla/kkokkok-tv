@@ -1,7 +1,7 @@
 {
   "id": "kkokkok-tv",
-  "name": "꼭꼭 TV",
-  "short_name": "꼭꼭 TV",
+  "name": "예준이 TV",
+  "short_name": "예준이 TV",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
