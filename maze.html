@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>꼭꼭이 미로</title>
+<meta name="referrer" content="no-referrer">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -239,6 +240,8 @@ canvas#cv { display: block; touch-action: none; }
     sayDevice(rest);
   }
   player.addEventListener('ended', playNext);
+  var testing = false;
+  player.addEventListener('playing', function () { if (testing) { testing = false; showNote('인터넷 목소리가 나오고 있어요. 그래도 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); } });
   player.addEventListener('error', function () { if (current) netFail(); });
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
@@ -565,8 +568,10 @@ canvas#cv { display: block; touch-action: none; }
   });
   $('voiceTest').addEventListener('click', function () {
     unlockAudio(); netBroken = false; $('voiceNote').hidden = true;
+    testing = voiceMode === 'net';
     say('안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?');
-    showNote('지금 말소리가 들리면 성공이에요. 안 들리면 태블릿 미디어 볼륨을 올려 보세요.');
+    if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "인터넷 목소리"를 골라 주세요.');
+    setTimeout(function () { if (testing) { testing = false; showNote('목소리 파일을 받지 못했어요. 인터넷이 연결돼 있는지, 그리고 Claude 앱이 아니라 GitHub 주소(크롬)로 열었는지 확인해 주세요.'); } }, 6000);
   });
   $('startBtn').addEventListener('click', play);
   $('nextBtn').addEventListener('click', play);
