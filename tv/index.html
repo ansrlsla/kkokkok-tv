@@ -401,7 +401,12 @@ const YT_API = 'https://www.youtube.com/iframe_api';
 const QS = new URLSearchParams(location.search);
 const DEBUG = QS.has('debug');
 const FORCE_DELEGATE = QS.get('delegate');       // 'CPU' or 'GPU' (testing)
-const MIN_FRAME_MS = 45;                          // analyse at most ~20 frames/s
+// Chewing is 1–2 times a second, so 12–15 looks a second are plenty (fewer starts missing chews). Fewer looks leave the tablet's
+// power for smooth YouTube playback; on a slow tablet the gap grows by itself (see processFrame).
+const MIN_FRAME_MS = 60;
+const MAX_FRAME_MS = 80;                           // never fewer than ~12 looks a second, or chews get missed
+const FIXED_GAP = Number(QS.get('gap')) || 0;      // testing only
+let frameGap = MIN_FRAME_MS, costAvg = 0;
 const DEFAULTS = { name: '', grace: 10, perChew: 1.5, resumeChews: 3, sens: 6, showCam: true, lockAll: false, pick: true, source: 'yt', ytText: '' };
 
 // ================= helpers =================
@@ -580,7 +585,7 @@ async function startCamera() {
   if (!window.isSecureContext) throw new AppError('카메라를 쓰려면 https:// 로 시작하는 주소로 열어야 해요.');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new AppError('이 브라우저에서는 카메라를 쓸 수 없어요. 크롬이나 사파리 최신 버전으로 열어 주세요.');
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } } });
+    camStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15, max: 30 } } });
   } catch (e) {
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw new AppError('카메라 사용이 막혀 있어요. 주소창 옆 카메라 아이콘이나 브라우저 설정에서 카메라를 허용해 주세요.');
     if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) throw new AppError('쓸 수 있는 카메라를 찾지 못했어요.');
@@ -624,10 +629,14 @@ setInterval(() => { if (camStream && document.visibilityState === 'visible' && p
 
 function processFrame() {
   const now = performance.now();
-  if (now - lastProc < MIN_FRAME_MS) return;
+  if (now - lastProc < frameGap - 8) return;
   if (!landmarker || camVideo.readyState < 2 || !camVideo.videoWidth) { drawPreviews(null, now); return; }
   lastProc = now;
   const res = landmarker.detectForVideo(camVideo, now);
+  // keep face analysis to about a quarter of the time: if one look takes long, look less often (up to 6 a second)
+  const cost = performance.now() - now;
+  costAvg = costAvg ? costAvg * 0.9 + cost * 0.1 : cost;
+  frameGap = FIXED_GAP || MIN_FRAME_MS;   // with a 15-frame camera every frame is used; going slower skips to 7.5 and misses chews
   const L = res.faceLandmarks && res.faceLandmarks[0];
   const t = now / 1000;
   if (L) {
@@ -635,6 +644,7 @@ function processFrame() {
     const sig = jawSignal(L, camVideo.videoWidth, camVideo.videoHeight);
     const moving = headMoving(L, res, camVideo.videoWidth, camVideo.videoHeight, t);
     const chew = detector.push(t, sig, moving);
+    if (dbg) dbg.mv = (dbg.mv || []).concat([[+t.toFixed(2), +moveLevel.toFixed(2), moving ? 1 : 0]]).slice(-400);
     if (Number.isFinite(sig)) graph.push(t, detector.fast);
     if (chew) { graph.mark(t); chewFlashUntil = now + 220; onChew(); }
     if (dbg) logFrame(t, L, res, sig, chew);
@@ -1162,7 +1172,7 @@ setSource(S.source === 'file' ? 'file' : 'yt');
 renderRules(); renderYtPreview(); renderRecent(); renderGauge();
 graph.draw(performance.now() / 1000);
 
-if (DEBUG) window.__kk = { dbg, watch, S, detector, get face() { return faceState; }, get delegate() { return delegateUsed; } };
+if (DEBUG) window.__kk = { get move() { return moveLevel; }, get gap() { return frameGap; }, get cost() { return costAvg; }, dbg, watch, S, detector, get face() { return faceState; }, get delegate() { return delegateUsed; } };
 </script>
 </body>
 </html>
