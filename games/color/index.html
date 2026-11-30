@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예준이 색칠 놀이</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
+:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round:disabled { opacity: .35; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
+.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
+.dot.on { background: var(--good); border-color: var(--good); }
+.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
+.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
+.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
+.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
+@keyframes pop { 50% { transform: scale(1.12); } }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
+.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
+.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.boardwrap { position: relative; min-height: 0; display: grid; place-items: center; }
+canvas#cv { display: block; touch-action: none; }
+.bubble { top: 74px; bottom: auto; }
+.pal { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 14px); padding: 8px 10px 12px; flex-wrap: wrap; }
+.sw { width: clamp(52px, 8vw, 74px); height: clamp(52px, 8vw, 74px); border-radius: 50%; border: 4px solid rgba(255,255,255,.9); box-shadow: 0 3px 0 rgba(74,63,107,.25), 0 0 0 2px rgba(74,63,107,.25);
+  font-family: inherit; font-weight: 800; font-size: clamp(22px, 3.4vw, 30px); line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.55); cursor: pointer; position: relative; transition: transform .15s; }
+.sw.sel { transform: translateY(-8px) scale(1.12); box-shadow: 0 6px 0 rgba(74,63,107,.3), 0 0 0 4px #4A3F6B; }
+.sw.done::after { content: '✓'; position: absolute; right: -6px; top: -8px; width: 26px; height: 26px; border-radius: 50%; background: #2FB57C; color: #fff; font-size: 17px; line-height: 26px; text-shadow: none; }
+.sw.pulse { animation: pulse .5s ease-in-out 3; }
+@keyframes pulse { 50% { transform: translateY(-10px) scale(1.25); } }
+</style>
+</head>
+<body>
+<div class="app" style="grid-template-rows: auto minmax(0, 1fr) auto;">
+  <header class="bar">
+    <div class="left">
+      <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+      <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 그림"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">그림 1</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 그림"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="칠할 칸 보여 줘"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <main class="boardwrap" id="board"><canvas id="cv" aria-label="숫자 색칠 그림"></canvas></main>
+  <nav class="pal" id="pal" aria-label="색 고르기"></nav>
+</div>
+<div class="bubble" id="bubble" hidden></div>
+
+<section class="cover" id="startCover">
+  <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
+  <div class="card">
+    <div class="big" aria-hidden="true">🎨</div>
+    <h1>예준이 색칠 놀이</h1>
+    <p>아래에서 색을 고르고, 같은 숫자 칸을 눌러 칠해요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (칸 12~20개)</option><option value="normal">보통 (칸 15~30개)</option><option value="hard">어려움 (칸 22~30개, 색 많이)</option></select></label>
+      <button type="button" class="link" id="resetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</section>
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="big" id="winPic" aria-hidden="true">🎨</div>
+    <h2>완성!</h2>
+    <p id="winText"></p>
+    <button type="button" class="go" id="nextBtn">다음 그림</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kkcolor.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kkcolor.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var LINES = { intro: '예준아, 아래에서 색을 고르고 같은 숫자 칸을 칠해 봐!', pick: '먼저 아래에서 색을 골라 봐!', cdone: '이 색은 다 칠했어! 다른 색을 골라 볼까?', half: '반이나 칠했어! 잘하고 있어!',
+    win: '와, 그림이 완성됐어! 정말 멋지다!', look: '반짝이는 칸을 칠해 봐!', solved: '벌써 완성한 그림이야! 다음 그림으로 가 볼까?', more: '이번엔 칸이 조금 더 많아졌어!' };
+  for (var n = 1; n <= 8; n++) LINES['c' + n] = '이 칸은 ' + n + '번 색이야!';
+
+  var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
+  function speak(ids) {
+    var text = ids.map(function (i) { return LINES[i] || ''; }).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 2800);
+    if (!audio) return;
+    var my = ++token; playing.forEach(function (s) { try { s.stop(); } catch (e) { /* done */ } }); playing = [];
+    Promise.all(ids.map(load)).then(function (bufs) { if (my !== token) return; var t = audio.currentTime + .05; bufs.forEach(function (buf) { var s = audio.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(t); playing.push(s); t += buf.duration + .1; }); }, function () {});
+  }
+  function tone(f, d, v) { if (!audio) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v || .07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* ignore */ } }
+
+  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function regionsFor(level) { if (state.diff === 'easy') return Math.min(20, 12 + Math.floor(level / 2)); if (state.diff === 'hard') return Math.min(28, 22 + Math.floor(level / 2)); return Math.min(28, 15 + level); }
+  function colorsFor(level) { if (state.diff === 'easy') return 5; if (state.diff === 'hard') return 8; return Math.min(8, 5 + Math.floor(level / 4)); }
+
+  // ---- pictures: layers drawn back to front in a 0..1 box (4:3). c = colour, a = second shade used when more colours are wanted, s = may be cut into more pieces
+  var COL = { sky: '#8FD3FF', sky2: '#C4EBFF', night: '#2E3A78', night2: '#4A4F9A', sun: '#FFD23F', sun2: '#FFAA2B', grass: '#6CCB5F', grass2: '#3FA34D', soil: '#B9814F', soil2: '#8E5B34',
+    red: '#F0524A', red2: '#FF8A80', blue: '#3D8FD6', blue2: '#7FB8EE', yellow: '#FFE066', orange: '#FF9A3C', purple: '#9B6FE0', purple2: '#C7A9F5', pink: '#FF8FB8', pink2: '#FFC2D9',
+    white: '#FFFFFF', gray: '#B8BCC8', gray2: '#7D8394', brown: '#9A6236', sea: '#3BA7D9', sea2: '#1F7FB8', sand: '#F3D69B', sand2: '#E2B96A', green: '#2FB57C', moon: '#FFF1A8' };
+  function P(fn) { return function (W, H) { var p = new Path2D(); fn(p, function (x) { return x * W; }, function (y) { return y * H; }, W, H); return p; }; }
+  function rect(x, y, w, h) { return P(function (p, X, Y) { p.rect(X(x), Y(y), X(w), Y(h)); }); }
+  function ell(cx, cy, rx, ry) { return P(function (p, X, Y) { p.ellipse(X(cx), Y(cy), X(rx), Y(ry === undefined ? rx * 4 / 3 : ry), 0, 0, Math.PI * 2); }); }
+  function poly(pts) { return P(function (p, X, Y) { pts.forEach(function (q, i) { if (i) p.lineTo(X(q[0]), Y(q[1])); else p.moveTo(X(q[0]), Y(q[1])); }); p.closePath(); }); }
+  function band(cx, cy, r1, r2) { return P(function (p, X, Y, W, H) { p.ellipse(X(cx), Y(cy), X(r2), Y(r2 * 4 / 3), 0, Math.PI, 0); p.lineTo(X(cx + r1), Y(cy)); p.ellipse(X(cx), Y(cy), X(r1), Y(r1 * 4 / 3), 0, 0, Math.PI, true); p.closePath(); }); }
+  function cloud(cx, cy, s) { return P(function (p, X, Y) { [[0, 0, 1], [-.9, .25, .7], [.9, .25, .75], [.4, -.35, .7]].forEach(function (c) { p.moveTo(X(cx + c[0] * s + c[2] * s), Y(cy + c[1] * s * 4 / 3)); p.ellipse(X(cx + c[0] * s), Y(cy + c[1] * s * 4 / 3), X(c[2] * s), Y(c[2] * s * 4 / 3), 0, 0, Math.PI * 2); }); }); }
+  function L(c, a, s, path) { return { c: c, a: a, s: s, path: path }; }
+  var SCENES = [
+    { name: '우리 집', pic: '🏡', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('sun', 'sun2', 0, ell(.86, .15, .09)), L('grass', 'grass2', 3, rect(0, .7, 1, .3)),
+      L('pink', 'pink2', 1, rect(.22, .42, .36, .36)), L('red', 'red2', 1, poly([[.17, .44], [.4, .2], [.63, .44]])), L('brown', null, 0, rect(.35, .58, .1, .2)), L('sky', null, 0, rect(.27, .49, .07, .08)), L('sky', null, 0, rect(.47, .49, .07, .08)),
+      L('brown', null, 0, rect(.775, .5, .05, .26)), L('grass', null, 1, ell(.8, .43, .11))] },
+    { name: '바닷속 물고기', pic: '🐠', layers: [L('sea', 'sea2', 4, rect(0, 0, 1, 1)), L('sand', 'sand2', 2, poly([[0, .8], [.3, .74], [.6, .8], [1, .73], [1, 1], [0, 1]])),
+      L('green', 'grass2', 0, poly([[.1, .82], [.06, .5], [.13, .35], [.12, .55], [.17, .8]])), L('green', 'grass2', 0, poly([[.84, .76], [.8, .48], [.88, .3], [.87, .5], [.91, .75]])),
+      L('orange', 'yellow', 1, ell(.5, .45, .23, .22)), L('red', 'red2', 0, poly([[.7, .45], [.88, .27], [.88, .63]])), L('red', null, 0, poly([[.42, .26], [.55, .14], [.6, .28]])), L('white', null, 0, ell(.38, .4, .045)),
+      L('white', null, 0, ell(.25, .18, .035)), L('white', null, 0, ell(.17, .08, .025)), L('gray', 'gray2', 1, ell(.55, .9, .12, .1))] },
+    { name: '빵빵 자동차', pic: '🚗', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('yellow', null, 0, ell(.12, .16, .08)), L('grass', 'grass2', 2, rect(0, .62, 1, .12)), L('gray2', 'gray', 2, rect(0, .74, 1, .26)),
+      L('red', 'red2', 1, poly([[.15, .7], [.15, .52], [.3, .5], [.38, .32], [.66, .32], [.75, .5], [.87, .53], [.87, .7]])), L('white', null, 0, poly([[.41, .36], [.51, .36], [.51, .49], [.35, .49]])), L('white', null, 0, poly([[.55, .36], [.64, .36], [.7, .49], [.55, .49]])),
+      L('night', null, 0, ell(.3, .72, .075)), L('night', null, 0, ell(.72, .72, .075)), L('yellow', null, 0, rect(.82, .56, .05, .05))] },
+    { name: '꽃밭', pic: '🌷', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('yellow', null, 0, ell(.88, .14, .08)), L('grass', 'grass2', 3, rect(0, .66, 1, .34)),
+      L('green', null, 0, rect(.275, .45, .03, .4)), L('green', null, 0, ell(.34, .7, .06, .04)), L('pink', 'pink2', 1, ell(.29, .3, .17)), L('yellow', null, 0, ell(.29, .3, .06)),
+      L('green', null, 0, rect(.685, .55, .03, .32)), L('purple', 'purple2', 1, ell(.7, .44, .13)), L('yellow', null, 0, ell(.7, .44, .05))] },
+    { name: '우주 로켓', pic: '🚀', layers: [L('night', 'night2', 4, rect(0, 0, 1, 1)), L('yellow', null, 0, ell(.15, .18, .09)), L('purple', 'purple2', 1, ell(.85, .75, .13)), L('orange', null, 0, band(.85, .78, .14, .2)),
+      L('red', 'red2', 0, poly([[.4, .78], [.33, .9], [.43, .84]])), L('red', 'red2', 0, poly([[.6, .78], [.67, .9], [.57, .84]])),
+      L('white', 'gray', 1, poly([[.5, .1], [.6, .3], [.6, .82], [.4, .82], [.4, .3]])), L('red', 'red2', 0, poly([[.5, .1], [.6, .3], [.4, .3]])), L('blue', 'blue2', 0, ell(.5, .45, .055)),
+      L('yellow', null, 0, poly([[.42, .83], [.58, .83], [.5, .98]])), L('yellow', null, 0, poly([[.22, .55], [.25, .62], [.32, .63], [.26, .67], [.28, .74], [.22, .7], [.16, .74], [.18, .67], [.12, .63], [.19, .62]]))] },
+    { name: '무지개', pic: '🌈', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('red', null, 1, band(.5, .78, .34, .42)), L('orange', null, 1, band(.5, .78, .27, .34)), L('yellow', null, 1, band(.5, .78, .2, .27)),
+      L('green', null, 1, band(.5, .78, .13, .2)), L('blue', null, 1, band(.5, .78, .06, .13)), L('grass', 'grass2', 3, rect(0, .78, 1, .22)), L('white', null, 0, cloud(.15, .72, .08)), L('white', null, 0, cloud(.85, .72, .08)), L('yellow', null, 0, ell(.12, .14, .07))] },
+    { name: '바다 위 배', pic: '⛵', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('yellow', null, 0, ell(.82, .2, .09)), L('sea', 'sea2', 3, rect(0, .62, 1, .38)),
+      L('brown', 'soil', 1, poly([[.2, .62], [.8, .62], [.7, .78], [.3, .78]])), L('brown', null, 0, rect(.485, .16, .03, .46)), L('white', null, 1, poly([[.47, .2], [.47, .58], [.24, .58]])), L('yellow', null, 1, poly([[.53, .16], [.53, .58], [.76, .58]])),
+      L('red', null, 0, poly([[.51, .1], [.62, .13], [.51, .16]])), L('white', null, 0, cloud(.2, .18, .07))] },
+    { name: '숲속 버섯', pic: '🍄', layers: [L('sky', 'sky2', 3, rect(0, 0, 1, 1)), L('green', 'grass2', 2, P(function (p, X, Y) { p.moveTo(0, Y(.55)); p.lineTo(X(.15), Y(.25)); p.lineTo(X(.3), Y(.55)); p.lineTo(X(.7), Y(.55)); p.lineTo(X(.85), Y(.22)); p.lineTo(X(1), Y(.55)); p.closePath(); })), L('grass', 'grass2', 3, rect(0, .55, 1, .45)),
+      L('white', 'sand', 1, rect(.43, .5, .14, .32)), L('red', 'red2', 2, P(function (p, X, Y) { p.ellipse(X(.5), Y(.5), X(.28), Y(.3), 0, Math.PI, 0); p.closePath(); })), L('white', null, 0, ell(.4, .35, .04)), L('white', null, 0, ell(.58, .3, .045)), L('white', null, 0, ell(.66, .43, .035)),
+      L('yellow', null, 0, ell(.5, .1, .06)), L('red', null, 0, ell(.15, .82, .05)), L('yellow', null, 0, ell(.85, .85, .05))] }
+  ];
+
+  // ---- build the regions on a fixed-size label map, so a level comes out the same on every screen
+  var W = 800, H = 600, off = document.createElement('canvas'); off.width = W; off.height = H; var octx = off.getContext('2d', { willReadFrequently: true });
+  function makeLevel(level) {
+    var R = rng(level * 7919 + 31), sc = SCENES[level < SCENES.length ? level : Math.floor(R() * SCENES.length)], T = regionsFor(level), NC = colorsFor(level), N = W * H;
+    var lay = new Int16Array(N).fill(-1), area = sc.layers.map(function () { return 0; });
+    sc.layers.forEach(function (ly, i) {
+      octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, W, H); octx.fillStyle = '#000'; octx.fill(ly.path(W, H));
+      var d = octx.getImageData(0, 0, W, H).data; for (var k = 0; k < N; k++) if (d[k * 4 + 3] >= 128) lay[k] = i;
+    });
+    for (var k = 0; k < N; k++) area[lay[k]]++;
+    // which second shades are switched on: biggest layers first, until there are NC colours
+    var used = {}, alt = sc.layers.map(function () { return false; });
+    sc.layers.forEach(function (ly, i) { if (area[i] > 0) used[ly.c] = 1; });
+    var byArea = sc.layers.map(function (ly, i) { return i; }).sort(function (a, b) { return area[b] - area[a]; });
+    byArea.forEach(function (i) { var ly = sc.layers[i]; if (Object.keys(used).length < NC && ly.a && ly.s > 0 && !used[ly.a]) { used[ly.a] = 1; alt[i] = true; } });
+    byArea.forEach(function (i) { var ly = sc.layers[i]; if (!alt[i] && ly.a && used[ly.a] && ly.s > 0) alt[i] = true; });
+    // how many pieces each layer is cut into
+    var pieces = sc.layers.map(function (ly, i) { return area[i] > 0 ? 1 : 0; }), count = pieces.reduce(function (a, b) { return a + b; }, 0), guard = 0;
+    while (count < T && guard++ < 200) { var best = -1, bv = 0; sc.layers.forEach(function (ly, i) { if (!ly.s) return; var v = area[i] * ly.s / (pieces[i] + 1) / pieces[i]; if (v > bv) { bv = v; best = i; } }); if (best < 0) break; pieces[best]++; count++; }
+    // seeds spread out inside each layer (best-of-candidates), then nearest-seed cut
+    var lab = new Int32Array(N), labColor = [], next = 0, seedsOf = [];
+    var pixOf = sc.layers.map(function () { return []; }); for (k = 0; k < N; k += 7) pixOf[lay[k]].push(k);
+    sc.layers.forEach(function (ly, i) {
+      var seeds = [];
+      for (var s = 0; s < pieces[i]; s++) {
+        var bestP = null, bestD = -1; for (var c = 0; c < 14; c++) { var q = pixOf[i][Math.floor(R() * pixOf[i].length)], qx = q % W, qy = (q / W) | 0, dm = 1e9; seeds.forEach(function (sd) { dm = Math.min(dm, (sd[0] - qx) * (sd[0] - qx) + (sd[1] - qy) * (sd[1] - qy)); }); if (dm > bestD) { bestD = dm; bestP = [qx, qy]; } }
+        if (bestP) seeds.push(bestP);
+      }
+      seedsOf.push({ base: next, seeds: seeds });
+      seeds.forEach(function (sd, j) { labColor.push(alt[i] && j % 2 === 1 ? ly.a : ly.c); }); next += seeds.length;
+    });
+    for (k = 0; k < N; k++) {
+      var info = seedsOf[lay[k]], sd = info.seeds; if (sd.length <= 1) { lab[k] = info.base; continue; }
+      var x = k % W, y = (k / W) | 0, bi = 0, bd = 1e12; for (var j = 0; j < sd.length; j++) { var dd = (sd[j][0] - x) * (sd[j][0] - x) + (sd[j][1] - y) * (sd[j][1] - y); if (dd < bd) { bd = dd; bi = j; } }
+      lab[k] = info.base + bi;
+    }
+    // connected pieces become regions; tiny or thin pieces join their biggest neighbour
+    var reg = components(lab), nR = reg.n, rid = reg.id, rcol = []; for (k = 0; k < N; k++) if (rcol[rid[k]] === undefined) rcol[rid[k]] = labColor[lab[k]];
+    for (var pass = 0; pass < 4; pass++) {
+      var st = stats(rid, nR), changed = false, minA = N * .0045, minR = 11;
+      var order = []; for (var r = 0; r < nR; r++) if (st.area[r] > 0 && (st.area[r] < minA || st.rad[r] < minR)) order.push(r);
+      order.sort(function (a, b) { return st.area[a] - st.area[b]; });
+      if (!order.length) break;
+      var adj = neighbours(rid), into = {};
+      order.forEach(function (r) { var nb = adj[r] || {}, bestN = -1, bc = 0; Object.keys(nb).forEach(function (m) { m = +m; var t = m; while (into[t] !== undefined) t = into[t]; if (t !== r && nb[m] > bc) { bc = nb[m]; bestN = t; } }); if (bestN >= 0) { into[r] = bestN; changed = true; } });
+      if (!changed) break;
+      for (k = 0; k < N; k++) { var t = rid[k]; while (into[t] !== undefined) t = into[t]; rid[k] = t; }
+      var re = {}, m2 = 0, nc = []; for (k = 0; k < N; k++) { if (re[rid[k]] === undefined) { re[rid[k]] = m2; nc[m2] = rcol[rid[k]]; m2++; } rid[k] = re[rid[k]]; } nR = m2; rcol = nc;
+    }
+    var fin = stats(rid, nR);
+    // colour numbers 1..n in the order they first show up, top-left first
+    var num = {}, cols = [], rnum = []; for (k = 0; k < N; k++) { var cc = rcol[rid[k]]; if (num[cc] === undefined) { cols.push(cc); num[cc] = cols.length; } }
+    for (r = 0; r < nR; r++) rnum[r] = num[rcol[r]];
+    var border = new Uint8Array(N); for (y = 0; y < H; y++) for (x = 0; x < W; x++) { k = y * W + x; if (x === 0 || y === 0 || x === W - 1 || y === H - 1) border[k] = 1; else { if (rid[k] !== rid[k + 1]) border[k] = border[k + 1] = 1; if (rid[k] !== rid[k + W]) border[k] = border[k + W] = 1; } }
+    return { scene: sc, id: rid, n: nR, num: rnum, cols: cols.map(function (c) { return COL[c]; }), lx: fin.lx, ly: fin.ly, rad: fin.rad, area: fin.area, border: border, painted: new Uint8Array(nR) };
+  }
+  function components(lab) {
+    var N = W * H, id = new Int32Array(N).fill(-1), n = 0, stack = new Int32Array(N);
+    for (var s = 0; s < N; s++) { if (id[s] >= 0) continue; var top = 0; stack[top++] = s; id[s] = n; var v = lab[s];
+      while (top) { var k = stack[--top], x = k % W; if (x > 0 && id[k - 1] < 0 && lab[k - 1] === v) { id[k - 1] = n; stack[top++] = k - 1; } if (x < W - 1 && id[k + 1] < 0 && lab[k + 1] === v) { id[k + 1] = n; stack[top++] = k + 1; }
+        if (k >= W && id[k - W] < 0 && lab[k - W] === v) { id[k - W] = n; stack[top++] = k - W; } if (k + W < N && id[k + W] < 0 && lab[k + W] === v) { id[k + W] = n; stack[top++] = k + W; } }
+      n++; }
+    return { id: id, n: n };
+  }
+  function neighbours(rid) { var adj = {}, N = W * H; function add(a, b) { (adj[a] = adj[a] || {})[b] = (adj[a][b] || 0) + 1; (adj[b] = adj[b] || {})[a] = (adj[b][a] || 0) + 1; }
+    for (var k = 0; k < N; k++) { if (k % W < W - 1 && rid[k] !== rid[k + 1]) add(rid[k], rid[k + 1]); if (k + W < N && rid[k] !== rid[k + W]) add(rid[k], rid[k + W]); } return adj; }
+  // area, and the point deepest inside each region (where its number goes)
+  function stats(rid, n) {
+    var N = W * H, d = new Float32Array(N), area = new Array(n).fill(0), rad = new Array(n).fill(0), lx = new Array(n).fill(0), ly = new Array(n).fill(0), x, y, k;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { k = y * W + x; area[rid[k]]++; var edge = x === 0 || y === 0 || x === W - 1 || y === H - 1 || rid[k] !== rid[k - 1] || rid[k] !== rid[k + 1] || rid[k] !== rid[k - W] || rid[k] !== rid[k + W]; d[k] = edge ? 1 : 1e6; }
+    for (y = 1; y < H; y++) for (x = 1; x < W - 1; x++) { k = y * W + x; if (d[k] > 1) d[k] = Math.min(d[k], d[k - 1] + 1, d[k - W] + 1, d[k - W - 1] + 1.414, d[k - W + 1] + 1.414); }
+    for (y = H - 2; y >= 0; y--) for (x = W - 2; x > 0; x--) { k = y * W + x; if (d[k] > 1) d[k] = Math.min(d[k], d[k + 1] + 1, d[k + W] + 1, d[k + W + 1] + 1.414, d[k + W - 1] + 1.414); }
+    for (k = 0; k < N; k++) { var r = rid[k]; if (d[k] > rad[r]) { rad[r] = d[k]; lx[r] = k % W; ly[r] = (k / W) | 0; } }
+    return { area: area, rad: rad, lx: lx, ly: ly };
+  }
+
+  // ---- drawing
+  var Lv = null, cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null, img = document.createElement('canvas'), ictx = img.getContext('2d'), sel = 0, lastAct = 0, hintAt = 0, saidHalf = false, confetti = [], dragging = false, nudgeAt = 0, wrongAt = 0;
+  img.width = W; img.height = H;
+  function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  function paintImage() {
+    var id = ictx.createImageData(W, H), d = id.data, rgb = Lv.cols.map(hex), done = Lv.done, N = W * H;
+    for (var k = 0; k < N; k++) { var r = Lv.id[k], o = k * 4, c;
+      if (Lv.border[k]) c = done ? [90, 80, 120] : [74, 63, 107]; else if (Lv.painted[r]) c = rgb[Lv.num[r] - 1]; else c = [255, 255, 255];
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
+    ictx.putImageData(id, 0, 0);
+  }
+  function build() {
+    var r = $('board').getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.floor(r.width), h = Math.floor(r.height); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
+    var s = Math.min((w - 20) / W, (h - 16) / H); G = { w: w, h: h, s: s, x: (w - W * s) / 2, y: (h - H * s) / 2 };
+  }
+  function renderPal() {
+    var pal = $('pal'); pal.replaceChildren();
+    Lv.cols.forEach(function (c, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'sw' + (sel === i + 1 ? ' sel' : '') + (colourDone(i + 1) ? ' done' : ''); b.style.background = c; b.textContent = i + 1; b.dataset.n = i + 1; b.setAttribute('aria-label', (i + 1) + '번 색');
+      b.addEventListener('click', function () { unlock(); sel = i + 1; lastAct = performance.now(); tone(600 + i * 60, .08, .05); renderPal(); });
+      pal.appendChild(b);
+    });
+  }
+  function colourDone(n) { for (var r = 0; r < Lv.n; r++) if (Lv.num[r] === n && !Lv.painted[r]) return false; return true; }
+  function open(p, announce) {
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); Lv = makeLevel(pos); Lv.done = !!solved[pos]; sel = 0; saidHalf = false; hintAt = 0; confetti = [];
+    var saved = store.get('paint.' + state.diff + '.' + pos, null);
+    if (Lv.done) Lv.painted.fill(1); else if (saved && saved.n === Lv.n) saved.r.forEach(function (r) { Lv.painted[r] = 1; });
+    $('winCover').hidden = true; lastAct = performance.now(); build(); paintImage(); renderPal(); renderBar();
+    if (announce) { if (Lv.done) speak(['solved']); else if (pos > 0 && Math.floor(regionsFor(pos) / 5) > Math.floor(regionsFor(pos - 1) / 5)) speak(['more']); else speak(['pick']); }
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = '그림 ' + (pos + 1) + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = pos <= 0;
+  }
+  function regionAt(e) { var r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left - G.x) / G.s), y = Math.floor((e.clientY - r.top - G.y) / G.s); if (x < 0 || y < 0 || x >= W || y >= H) return -1; return Lv.id[y * W + x]; }
+  function tryPaint(r, tap) {
+    if (r < 0 || Lv.done || Lv.painted[r]) return;
+    if (!sel) { if (tap && performance.now() - nudgeAt > 2500) { nudgeAt = performance.now(); speak(['pick']); pulseSw(0); } return; }
+    if (Lv.num[r] !== sel) { if (tap && performance.now() - wrongAt > 1500) { wrongAt = performance.now(); tone(240, .15, .05); speak(['c' + Lv.num[r]]); pulseSw(Lv.num[r]); } return; }
+    Lv.painted[r] = 1; lastAct = performance.now(); tone(520 + Math.random() * 300, .1, .06);
+    for (var i = 0; i < 10; i++) confetti.push({ x: Lv.lx[r], y: Lv.ly[r], vx: (Math.random() - .5) * 8, vy: -Math.random() * 7 - 2, r: 5 + Math.random() * 5, c: Lv.cols[sel - 1], life: .7 });
+    var list = []; for (var k = 0; k < Lv.n; k++) if (Lv.painted[k]) list.push(k); store.set('paint.' + state.diff + '.' + pos, { n: Lv.n, r: list });
+    paintImage();
+    if (list.length === Lv.n) { win(); return; }
+    var justDone = colourDone(sel); renderPal();
+    if (justDone) speak(['cdone']); else if (!saidHalf && list.length >= Lv.n / 2 && Lv.n >= 14) { saidHalf = true; speak(['half']); }
+  }
+  function pulseSw(n) { var els = $('pal').querySelectorAll('.sw'); els.forEach(function (el) { if (!n || +el.dataset.n === n) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse'); } }); }
+  cv.addEventListener('pointerdown', function (e) { if (!Lv) return; unlock(); e.preventDefault(); dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } tryPaint(regionAt(e), true); });
+  cv.addEventListener('pointermove', function (e) { if (dragging && Lv) tryPaint(regionAt(e), false); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
+  function win() {
+    Lv.done = true; solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); paintImage(); renderPal(); renderBar(); speak(['win']);
+    [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
+    for (var i = 0; i < 80; i++) confetti.push({ x: W / 2, y: H / 2, vx: (Math.random() - .5) * 22, vy: -Math.random() * 20 - 4, r: 6 + Math.random() * 8, c: ['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0'][i % 5], life: 1 });
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = Lv.scene.pic; $('winText').textContent = Lv.scene.name + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 3200);
+  }
+  function showHow() {
+    if (!Lv || Lv.done) return; lastAct = performance.now();
+    if (!sel || colourDone(sel)) { for (var n = 1; n <= Lv.cols.length; n++) if (!colourDone(n)) { sel = n; renderPal(); pulseSw(n); break; } }
+    hintAt = performance.now(); speak(['look']);
+  }
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!G || !Lv) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, G.w, G.h);
+    ctx.save(); ctx.fillStyle = 'rgba(74,63,107,.18)'; ctx.fillRect(G.x + 4, G.y + 6, W * G.s, H * G.s);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, G.x, G.y, W * G.s, H * G.s);
+    ctx.translate(G.x, G.y); ctx.scale(G.s, G.s);
+    var blink = hintAt && performance.now() - hintAt < 4000;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var r = 0; r < Lv.n; r++) {
+      if (Lv.painted[r]) continue;
+      var fs = Math.max(13 / G.s, Math.min(Lv.rad[r] * 1.1, 34 / G.s, 42)), mine = sel && Lv.num[r] === sel;
+      if (blink && mine) { var a = .35 + .3 * Math.sin(t / 130); ctx.fillStyle = 'rgba(255,200,40,' + a + ')'; ctx.beginPath(); ctx.arc(Lv.lx[r], Lv.ly[r], Math.min(Lv.rad[r], 60), 0, 7); ctx.fill(); }
+      ctx.font = '800 ' + Math.round(fs) + 'px system-ui, sans-serif'; ctx.fillStyle = mine ? '#4A3F6B' : 'rgba(74,63,107,.55)'; ctx.fillText(Lv.num[r], Lv.lx[r], Lv.ly[r] + 1);
+    }
+    if (confetti.length) { confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .015; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); }); ctx.globalAlpha = 1; confetti = confetti.filter(function (p) { return p.life > 0; }); }
+    ctx.restore();
+    var playingNow = $('startCover').hidden && $('winCover').hidden;
+    if (playingNow && !Lv.done && performance.now() - lastAct > 20000) showHow();
+  }
+  requestAnimationFrame(frame);
+
+  function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
+  $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
+  $('hintBtn').addEventListener('click', function () { unlock(); showHow(); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
+  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('kkcolor.paint.') === 0) localStorage.removeItem(k); }); } catch (e) { /* ignore */ } open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  window.addEventListener('resize', function () { if (Lv) build(); });
+  open(pos, false);
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get Lv() { return Lv; }, get G() { return G; }, make: function (lv) { var m = makeLevel(lv); return { n: m.n, colors: m.cols.length, scene: m.scene.name }; } };
+})();
+</script>
+</body>
+</html>
