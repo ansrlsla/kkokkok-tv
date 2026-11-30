@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FFF6E4">
+<link rel="manifest" href="maze.webmanifest">
+<link rel="icon" href="maze-icon-192.png">
+<link rel="apple-touch-icon" href="maze-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
@@ -45,6 +48,10 @@ button, select { font: inherit; color: inherit; }
 .round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
 .round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
 .round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round:disabled { opacity: .35; cursor: default; }
+.nav { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.left { display: flex; align-items: center; gap: 14px; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar { gap: 6px; } .tools, .nav, .left { gap: 6px; } .level { font-size: .95rem; } }
 .round.glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
 .board { position: relative; min-height: 0; display: grid; place-items: center; }
@@ -74,11 +81,19 @@ canvas#cv { display: block; touch-action: none; }
 <body>
 <div class="app">
   <header class="bar">
+    <div class="left">
+    <button type="button" class="round" id="homeBtn" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
     <div class="stars" aria-label="모은 별"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
-    <div class="level" id="levelText">미로 1</div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 미로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">미로 1</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 미로"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
     <div class="tools">
       <button type="button" class="round" id="hintBtn" aria-label="길 알려 줘"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
       <button type="button" class="round" id="sayBtn" aria-label="다시 들려 줘"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </header>
   <main class="board" id="board">
@@ -223,7 +238,7 @@ canvas#cv { display: block; touch-action: none; }
     starDead0: '숨은 별을 찾았다! 이제 파란 점을 따라 돌아가자.', starDead1: '와, 반짝 별이다! 다시 돌아가서 길을 찾아보자.',
     dead0: '앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', dead1: '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', dead2: '막힌 길이야! 탐험가는 다시 돌아가면 돼.',
     star0: '숨은 별을 찾았다!', star1: '반짝 별 하나 찾았어!', half0: '반이나 왔어! 잘하고 있어!', half1: '와, 도착점이 가까워졌어!',
-    nudge: '친구가 있는 곳을 꾹 누르고 끌어 봐!', test: '안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?'
+    nudge: '친구가 있는 곳을 꾹 누르고 끌어 봐!', solved: '여기는 벌써 깬 미로야! 다음 미로로 가 볼까?', test: '안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?'
   };
   function textOf(id) {
     var m = /^(intro|win)(\d+)$/.exec(id);
@@ -382,20 +397,60 @@ canvas#cv { display: block; touch-action: none; }
   var TH = THEMES[0], path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false, found = 0, totalItems = 0;
   var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0, bounce = 0, confetti = [];
 
-  function newLevel(intro) {
-    var sz = sizeFor(state.level);
+  // Every maze played is kept, so the child can go back and forth with ◀ ▶.
+  // A solved maze keeps its drawn line; an unsolved one starts clean each time it is opened.
+  var hist = store.get('hist', []), cur = store.get('cur', -1);
+  if (!Array.isArray(hist)) hist = [];
+  if (cur >= hist.length) cur = hist.length - 1;
+  function saveHist() { store.set('hist', hist); store.set('cur', cur); }
+  function createEntry() {
+    var solved = hist.filter(function (e) { return e.w; }).length;
+    var sz = sizeFor(1 + solved);
     makeMaze(sz.cols, sz.rows);
-    path = [maze.start]; dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
-    won = false; autoHints = 0; saidHalf = false; confetti = []; found = 0; totalItems = maze.items.length;
+    var th = nextTheme(), seq = store.get('seq', 0) + 1; store.set('seq', seq);
+    return { n: seq, t: th.i, c: maze.cols, r: maze.rows, o: Array.prototype.slice.call(maze.open), s: maze.start, g: maze.goal,
+      it: maze.items.slice(), k: maze.items.length, w: false, p: null };
+  }
+  function openEntry(i, announce) {
+    cur = i; saveHist();
+    var e = hist[i];
+    maze = { cols: e.c, rows: e.r, open: Uint8Array.from(e.o), start: e.s, goal: e.g, items: e.it };
+    TH = THEMES[e.t] || THEMES[0];
+    dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
+    autoHints = 0; saidHalf = false; confetti = []; totalItems = e.k; found = e.k - e.it.length;
+    if (e.w && e.p) { path = e.p.slice(); won = true; } else { path = [maze.start]; won = false; }
     startDist = bfs(maze.start, maze.goal).length - 1;
     lastMove = performance.now();
+    $('winCover').hidden = true;
     renderBar(); resize();
+    if (!announce) return;
+    if (e.w) speak(['solved']);
+    else {
+      var prevE = hist[i - 1], bigger = prevE && e.r > prevE.r && i === hist.length - 1;
+      speak(['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']));
+    }
+    preload(['win' + TH.i, 'great0', 'great1', 'great2', 'dead0', 'dead1', 'dead2', 'hint0', 'hint1', 'hintA0', 'hintA1', 'star0', 'star1', 'starDead0', 'starDead1', 'half0', 'half1', 'found1', 'found2', 'found3', 'solved']);
+  }
+  function goNext() {
+    if (cur < hist.length - 1) { openEntry(cur + 1, true); return; }
+    hist.push(createEntry());
+    while (hist.length > 40) { hist.shift(); }
+    openEntry(hist.length - 1, true);
+  }
+  function goPrev() { if (cur > 0) openEntry(cur - 1, true); }
+  function newLevel() {   // background maze for the start screen before anything was played
+    if (hist.length && cur >= 0) { openEntry(cur, false); return; }
+    var sz = sizeFor(1); makeMaze(sz.cols, sz.rows);
+    path = [maze.start]; dead = new Set(); won = false; found = 0; totalItems = maze.items.length; confetti = [];
+    startDist = bfs(maze.start, maze.goal).length - 1; renderBar(); resize();
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
     var lt = $('levelText'); lt.replaceChildren();
-    var b = document.createElement('b'); b.textContent = '미로 ' + state.level; lt.appendChild(b);
+    var e = hist[cur];
+    var b = document.createElement('b'); b.textContent = '미로 ' + (e ? e.n : 1) + (e && e.w ? ' ✓' : ''); lt.appendChild(b);
     lt.appendChild(document.createTextNode(' · ' + TH.title + (totalItems ? ' · 숨은 별 ' + found + '/' + totalItems : '')));
+    $('prevBtn').disabled = !(cur > 0);
   }
 
   function showHint(cells, kind, ms) { hints = { cells: cells, kind: kind, until: performance.now() + (ms || 5000) }; }
@@ -427,7 +482,7 @@ canvas#cv { display: block; touch-action: none; }
     if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
     if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
     var gotStar = false, k = maze.items.indexOf(cur);
-    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); sparkle(); burst(cur, 30); renderBar(); }
+    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 30); renderBar(); }
     if (cur === maze.goal) { win(); return; }
     if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
     if (gotStar) speak(['star' + r(2)]);
@@ -473,23 +528,30 @@ canvas#cv { display: block; touch-action: none; }
     state.stars++; store.set('stars', state.stars); renderBar();
     chime(); burst(maze.goal, 90);
     speak(['yejun', 'great' + r(3), 'win' + TH.i].concat(found ? ['found' + Math.min(found, 3)] : []));
-    state.level++; store.set('level', state.level);
+    var e = hist[cur]; if (e) { e.w = true; e.p = path.slice(); saveHist(); renderBar(); }
+    var shownFor = cur;
     setTimeout(function () {
       $('winPic').textContent = TH.hero === '꼭꼭이' ? '🍪' : TH.hero + TH.goal;
       $('winTitle').textContent = pick(['해냈어!', '최고야!', '대단해!']);
       $('winText').textContent = '지금까지 별을 ' + state.stars + '개 모았어요';
-      $('winCover').hidden = false;
+      if (cur === shownFor) $('winCover').hidden = false;
     }, 2400);
   }
 
-  function play() {
-    unlockAudio();
-    TH = nextTheme();
+  function goFull() {
+    var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* not available */ }
+  }
+  function toggleFull() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ }
+    } else goFull();
+  }
+  function play() {      // start / resume from the start screen
+    unlockAudio(); goFull();
     $('startCover').hidden = true; $('winCover').hidden = true;
-    var bigger = state.level > 1 && (state.level - 1) % D().every === 0;
-    newLevel(null);
-    speak(['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']));
-    preload(['win' + TH.i, 'great0', 'great1', 'great2', 'dead0', 'dead1', 'dead2', 'hint0', 'hint1', 'hintA0', 'hintA1', 'star0', 'star1', 'starDead0', 'starDead1', 'half0', 'half1', 'found1', 'found2', 'found3']);
+    if (hist.length && cur >= 0 && !hist[cur].w) openEntry(cur, true); else goNext();
   }
 
   // ================= drawing the board =================
@@ -584,11 +646,11 @@ canvas#cv { display: block; touch-action: none; }
 
   // ================= buttons =================
   $('diff').value = state.diff;
-  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); state.level = 1; store.set('level', 1); newLevel(''); });
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); });
   $('voiceMode').value = voiceMode;
   $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode2', voiceMode); $('voiceNote').hidden = true; });
   $('resetBtn').addEventListener('click', function () {
-    state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0); store.set('order', []); renderBar(); newLevel('');
+    state.stars = 0; store.set('stars', 0); store.set('order', []); store.set('seq', 0); hist = []; cur = -1; saveHist(); newLevel();
     $('resetBtn').textContent = '처음 미로부터 시작해요';
   });
   $('voiceTest').addEventListener('click', function () {
@@ -598,12 +660,16 @@ canvas#cv { display: block; touch-action: none; }
     if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "꼭꼭이 목소리"를 골라 주세요.');
   });
   $('startBtn').addEventListener('click', play);
-  $('nextBtn').addEventListener('click', play);
+  $('nextBtn').addEventListener('click', function () { unlockAudio(); goFull(); goNext(); });
+  $('fwdBtn').addEventListener('click', function () { unlockAudio(); goNext(); });
+  $('prevBtn').addEventListener('click', function () { unlockAudio(); goPrev(); });
+  $('homeBtn').addEventListener('click', function () { stopVoice(); $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('fullBtn').addEventListener('click', toggleFull);
   $('hintBtn').addEventListener('click', function () { helpMe(false); });
   $('sayBtn').addEventListener('click', function () { unlockAudio(); if (lastIds) speak(lastIds); });
 
   if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
-  newLevel(null);
+  newLevel();
 })();
 </script>
 </body>

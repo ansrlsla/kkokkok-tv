@@ -1,0 +1,14 @@
+{
+  "name": "꼭꼭이 미로",
+  "short_name": "꼭꼭이 미로",
+  "start_url": "maze.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#FFF6E4",
+  "theme_color": "#FFF6E4",
+  "icons": [
+    { "src": "maze-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "maze-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
