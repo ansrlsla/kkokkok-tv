@@ -292,7 +292,7 @@ canvas#cv { display: block; touch-action: none; }
     if (!('speechSynthesis' in window)) return;
     try {
       if (!koVoice) pickVoice();
-      var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 0.92; u.pitch = 1.15;
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 1.1; u.pitch = 1.15;
       speechSynthesis.speak(u);
     } catch (e) { /* the bubble still shows the words */ }
   }

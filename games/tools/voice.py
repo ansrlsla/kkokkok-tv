@@ -1,6 +1,6 @@
 # Makes gentle Korean voice clips: python3 games/tools/voice.py <out_dir> <lines.json>   (lines.json = {"id": "문장", ...})
 import json, os, subprocess, sys, time, urllib.parse, urllib.request
-FILTER = 'asetrate=22050*1.07,aresample=22050,atempo=0.85,bass=g=2:f=180,treble=g=-3:f=5000,afade=t=in:d=0.03'
+FILTER = 'asetrate=22050*1.07,aresample=22050,atempo=1.02,bass=g=2:f=180,treble=g=-3:f=5000,afade=t=in:d=0.03'
 def make(out, lines):
     os.makedirs(out, exist_ok=True); fails = []
     for k, text in lines.items():
