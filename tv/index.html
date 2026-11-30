@@ -970,7 +970,7 @@ function parseYouTube(text) {
 }
 // Channels that are always on the choosing screen. A channel's "UU…" list holds all of its
 // videos, newest first, so new episodes show up without adding links.
-const CHANNELS = '뽀로로 https://www.youtube.com/channel/UCPUeGC_AL-OnDQORKhRm6iA\n메탈카드봇 https://www.youtube.com/channel/UCIKTgeRySM8cQWFDGA7aC9g';
+const CHANNELS = '뽀로로 https://www.youtube.com/channel/UCPUeGC_AL-OnDQORKhRm6iA\n메탈카드봇 https://www.youtube.com/channel/UCIKTgeRySM8cQWFDGA7aC9g\n유라야놀자 https://www.youtube.com/channel/UCx8IhwapX8E7uooFYJIeVZw';
 function allItems() {
   const seen = new Set(), out = [];
   for (const it of parseLines(CHANNELS).concat(parseLines(S.ytText))) {
@@ -1010,7 +1010,7 @@ function renderYtPreview() {
   if (spec.ids.length) parts.push('영상 ' + spec.ids.length + '개');
   if (spec.list) parts.push('재생목록 1개');
   const lines = allItems().length;
-  let msg = '뽀로로 · 메탈카드봇 채널은 기본으로 들어 있어요. ';
+  let msg = '뽀로로 · 메탈카드봇 · 유라야놀자 채널은 기본으로 들어 있어요. ';
   if (S.pick) msg += lines + '개 중에서 아이가 골라요.';
   else if (parts.length) msg += parts.join(' + ') + '를 순서대로 틀어요.';
   if (spec.unknown && !parts.length) msg = '유튜브 링크가 아닌 것 같아요. 링크를 다시 확인해 주세요.';
