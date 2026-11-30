@@ -138,10 +138,13 @@ canvas { display: block; touch-action: none; }
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
     var vs = speechSynthesis.getVoices();
-    koVoice = vs.filter(function (v) { return /^ko/i.test(v.lang); })[0] || null;
+    var ko = vs.filter(function (v) { return /^ko/i.test(v.lang); });
+    // a voice stored on the tablet works offline; "network" voices can start and then stay silent
+    koVoice = ko.filter(function (v) { return v.localService; })[0] || ko[0] || null;
   }
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice); }
-  function say(text) {
+  var useDefaultVoice = false;
+  function say(text, retry) {
     lastLine = text;
     var b = $('bubble'); b.textContent = text; b.hidden = false;
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
@@ -149,7 +152,13 @@ canvas { display: block; touch-action: none; }
     try {
       if (!koVoice) pickVoice();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice;
+      u.lang = 'ko-KR'; if (koVoice && !useDefaultVoice) u.voice = koVoice;
+      var t0 = 0;
+      u.addEventListener('start', function () { t0 = performance.now(); });
+      u.addEventListener('end', function () {
+        // a sentence that "ends" almost at once was not really spoken: try the tablet's default voice once
+        if (!retry && t0 && performance.now() - t0 < 120 + text.length * 25 && !useDefaultVoice) { useDefaultVoice = true; say(text, true); }
+      });
       u.rate = 0.92; u.pitch = 1.15; u.volume = 1;
       // Safari drops an utterance queued right after cancel(); only cancel when something is talking,
       // and keep the very first one inside the tap so iPad unlocks speech.
