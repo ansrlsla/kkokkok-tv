@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예준이 선 따라 그리기</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
+:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round:disabled { opacity: .35; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
+.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
+.dot.on { background: var(--good); border-color: var(--good); }
+.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
+.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
+.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
+.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
+@keyframes pop { 50% { transform: scale(1.12); } }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
+.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
+.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.boardwrap { position: relative; min-height: 0; display: grid; place-items: center; }
+canvas#cv { display: block; touch-action: none; }
+</style>
+</head>
+<body>
+<div class="app" style="grid-template-rows: auto minmax(0, 1fr);">
+  <header class="bar">
+    <div class="left">
+      <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+      <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 길"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">길 1</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 길"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="가는 길 보여 줘"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <main class="boardwrap" id="board"><canvas id="cv" aria-label="길 따라 그리기"></canvas></main>
+</div>
+<div class="bubble" id="bubble" hidden></div>
+
+<section class="cover" id="startCover">
+  <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
+  <div class="card">
+    <div class="big" aria-hidden="true">〰️</div>
+    <h1>예준이 선 따라 그리기</h1>
+    <p>초록 점에서 시작해서 길을 따라 손가락으로 그려요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (넓은 길)</option><option value="normal">보통 (점점 좁아져요)</option><option value="hard">어려움 (좁은 길)</option></select></label>
+      <button type="button" class="link" id="resetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</section>
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="big" id="winPic" aria-hidden="true">🏁</div>
+    <h2>도착!</h2>
+    <p id="winText"></p>
+    <button type="button" class="go" id="nextBtn">다음 길</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kktrace.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kktrace.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var LINES = { intro: '예준아, 초록 점에서 시작해서 길을 따라 그려 봐!', start: '초록 점에서 시작해 봐!', out: '길 밖으로 나갔어! 멈춘 곳에서 다시 해 볼까?',
+    half: '반이나 왔어! 잘하고 있어!', win: '도착! 정말 잘했어!', look: '잘 봐! 이렇게 가는 거야.', solved: '벌써 깬 길이야! 다음 길로 가 볼까?', narrow: '이번엔 길이 조금 더 좁아졌어!' };
+  var PAIRS = [['🐶', '🦴'], ['🐰', '🥕'], ['🚗', '🏠'], ['🐝', '🌻'], ['🐭', '🧀'], ['🚀', '🪐'], ['🐟', '🐚'], ['🐵', '🍌'], ['🐻', '🍯'], ['🐱', '🐟'], ['🐢', '🏝️'], ['🦋', '🌸'], ['🚂', '🚉'], ['🐧', '🧊'], ['🐿️', '🌰'], ['🐼', '🎋']];
+  var EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+  var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
+  function speak(ids) {
+    var text = ids.map(function (i) { return LINES[i] || ''; }).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 2800);
+    if (!audio) return;
+    var my = ++token; playing.forEach(function (s) { try { s.stop(); } catch (e) { /* done */ } }); playing = [];
+    Promise.all(ids.map(load)).then(function (bufs) { if (my !== token) return; var t = audio.currentTime + .05; bufs.forEach(function (buf) { var s = audio.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(t); playing.push(s); t += buf.duration + .1; }); }, function () {});
+  }
+  function tone(f, d, v) { if (!audio) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v || .07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* ignore */ } }
+
+  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // road half-width as a share of the board's short side
+  function widthFor(level) { if (state.diff === 'easy') return .075; if (state.diff === 'hard') return Math.max(.028, .045 - level * .001); return Math.max(.032, .065 - level * .0022); }
+  // shapes in a 0..1 box (x across, y down), in drawing order
+  var SHAPES = {
+    wave: function (R) { var p = [], a = .18 + R() * .1, k = 2 + Math.floor(R() * 2); for (var i = 0; i <= 80; i++) { var t = i / 80; p.push([.06 + t * .88, .5 + Math.sin(t * Math.PI * k) * a]); } return p; },
+    zigzag: function (R) { var p = [], n = 4 + Math.floor(R() * 3); for (var i = 0; i <= n; i++) p.push([.06 + i / n * .88, i % 2 ? .22 : .78]); return p; },
+    hills: function (R) { var p = [], n = 3 + Math.floor(R() * 2); for (var i = 0; i <= 90; i++) { var t = i / 90; p.push([.06 + t * .88, .75 - Math.abs(Math.sin(t * Math.PI * n)) * .5]); } return p; },
+    loop: function () { var p = []; for (var i = 0; i <= 160; i++) { var t = i / 160, a = t * Math.PI * 2 * 3; p.push([.12 + t * .76 - Math.sin(a) * .08, .5 - Math.cos(a) * .2 + .2]); } return p; },   // cursive loops, like 'eee'
+    spiral: function () { var p = []; for (var i = 0; i <= 160; i++) { var t = i / 160, a = t * Math.PI * 5, r = .06 + t * .3; p.push([.5 + Math.cos(a) * r * 1.3, .5 + Math.sin(a) * r * 1.2]); } return p; },
+    star: function () { var p = []; for (var i = 0; i <= 10; i++) { var a = -Math.PI / 2 + i * Math.PI * 4 / 5; p.push([.5 + Math.cos(a) * .52, .53 + Math.sin(a) * .42]); } return p; },
+    square: function () { return [[.1, .12], [.9, .12], [.9, .88], [.1, .88], [.1, .3], [.7, .3], [.7, .7], [.3, .7], [.3, .5]]; },
+    snake: function (R) { var p = [], rows = 3 + Math.floor(R() * 2); for (var r = 0; r < rows; r++) { var y = .14 + r / (rows - 1) * .72; if (r % 2 === 0) { p.push([.08, y]); p.push([.92, y]); } else { p.push([.92, y]); p.push([.08, y]); } } return p; }
+  };
+  var ORDER = ['wave', 'zigzag', 'hills', 'wave', 'snake', 'zigzag', 'loop', 'square', 'hills', 'star', 'spiral', 'snake', 'loop', 'star', 'spiral'];
+  var L = null, cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null, tracing = false, lastAct = 0, nudgeAt = 0, outAt = 0, hintAnim = null, saidHalf = false, confetti = [];
+  function makeLevel(level) {
+    var R = rng(level * 5303 + 17), name = level < ORDER.length ? ORDER[level] : ORDER[Math.floor(R() * ORDER.length)], pair = PAIRS[Math.floor(R() * PAIRS.length)];
+    return { name: name, pts: SHAPES[name](R), pair: pair, w: widthFor(level) };
+  }
+  function build() {
+    var r = $('board').getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = Math.floor(r.width), h = Math.floor(r.height); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
+    var pad = Math.min(w, h) * .1, bx = pad, by = pad * .8, bw = w - pad * 2, bh = h - pad * 1.6;
+    var pts = L.pts.map(function (p) { return [bx + p[0] * bw, by + p[1] * bh]; }), cum = [0];
+    for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    G = { w: w, h: h, pts: pts, cum: cum, len: cum[cum.length - 1], tol: Math.min(w, h) * L.w };
+  }
+  function pointAt(d) { var pts = G.pts, cum = G.cum; for (var i = 1; i < pts.length; i++) if (cum[i] >= d) { var f = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } return pts[pts.length - 1]; }
+  function project(x, y, from, to) {
+    var best = { d: 1e9, at: from }, pts = G.pts, cum = G.cum;
+    for (var i = 1; i < pts.length; i++) {
+      if (cum[i] < from || cum[i - 1] > to) continue;
+      var a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2));
+      var at = cum[i - 1] + t * Math.sqrt(L2); if (at < from || at > to) { at = Math.max(from, Math.min(to, at)); t = (at - cum[i - 1]) / Math.sqrt(L2); }
+      var px = a[0] + dx * t, py = a[1] + dy * t, d = Math.hypot(x - px, y - py); if (d < best.d) best = { d: d, at: at };
+    }
+    return best;
+  }
+  function open(p, announce) {
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); L.p = solved[pos] ? 1e9 : 0; L.done = !!solved[pos];
+    $('winCover').hidden = true; tracing = false; saidHalf = false; hintAnim = null; lastAct = performance.now(); build(); if (L.done) L.p = G.len; renderBar();
+    if (announce) { if (L.done) speak(['solved']); else if (pos > 0 && widthFor(pos) < widthFor(pos - 1) - .004) speak(['narrow']); else speak(['start']); }
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = '길 ' + (pos + 1) + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = pos <= 0;
+  }
+  function xy(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!L || L.done) return; unlock(); e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
+    var q = xy(e), here = pointAt(L.p);
+    if (Math.hypot(q[0] - here[0], q[1] - here[1]) <= Math.max(G.tol * 1.8, 34)) { tracing = true; move(e); }
+    else if (performance.now() - nudgeAt > 3500) { nudgeAt = performance.now(); speak(['start']); }
+  });
+  function move(e) {
+    if (!tracing || L.done) return;
+    var q = xy(e), pr = project(q[0], q[1], Math.max(0, L.p - G.tol), Math.min(G.len, L.p + G.tol * 2.5));
+    if (pr.d <= G.tol * 1.15) { if (pr.at > L.p) { L.p = pr.at; lastAct = performance.now(); if ((L.p / G.len) % .05 < .01) tone(500 + L.p / G.len * 500, .04, .03); } }
+    else if (pr.d > G.tol * 1.6) { tracing = false; tone(240, .15, .05); if (performance.now() - outAt > 3000) { outAt = performance.now(); speak(['out']); } return; }
+    if (!saidHalf && L.p > G.len * .5 && G.len > 600) { saidHalf = true; speak(['half']); }
+    if (L.p >= G.len - G.tol * .5) { L.p = G.len; win(); }
+  }
+  cv.addEventListener('pointermove', move);
+  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { tracing = false; }); });
+  function win() {
+    L.done = true; tracing = false; solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
+    [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
+    var end = pointAt(G.len); for (var i = 0; i < 70; i++) confetti.push({ x: end[0], y: end[1], vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: ['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0'][i % 5], life: 1 });
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.pair[0] + L.pair[1]; $('winText').textContent = '길 ' + (pos + 1) + ' 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1800);
+  }
+  function showHow() { if (!L || L.done) return; hintAnim = { t0: performance.now() }; lastAct = performance.now(); speak(['look']); }
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!G) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, G.w, G.h);
+    var road = function (color, width, upto) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(G.pts[0][0], G.pts[0][1]);
+      for (var i = 1; i < G.pts.length; i++) { if (upto !== undefined && G.cum[i] > upto) { var e = pointAt(upto); ctx.lineTo(e[0], e[1]); break; } ctx.lineTo(G.pts[i][0], G.pts[i][1]); }
+      ctx.stroke();
+    };
+    road('#E7DDF0', G.tol * 2 + 8);           // road edge
+    road('#FFFDF7', G.tol * 2);               // road
+    ctx.setLineDash([10, 12]); road('rgba(74,63,107,.25)', 3); ctx.setLineDash([]);
+    if (L.p > 0) road('#FF8A3D', Math.max(10, G.tol * .9), Math.min(L.p, G.len));
+    var end = pointAt(G.len), fs = Math.max(40, G.tol * 2.4);
+    ctx.font = Math.round(fs) + 'px ' + EMOJI; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(L.pair[1], end[0], end[1] - 2 + Math.sin(t / 300) * 3);
+    var here = pointAt(Math.min(L.p, G.len));
+    if (!L.done) {
+      var pulse = 1 + .15 * Math.sin(t / 200); ctx.fillStyle = 'rgba(47,181,124,.35)'; ctx.beginPath(); ctx.arc(here[0], here[1], Math.max(22, G.tol * 1.1) * pulse, 0, 7); ctx.fill();
+      if (hintAnim) { var k = ((performance.now() - hintAnim.t0) % 2600) / 2400; if (performance.now() - hintAnim.t0 > 5200) hintAnim = null; else if (k <= 1) { var hp = pointAt(L.p + (G.len - L.p) * k); ctx.fillStyle = 'rgba(47,181,124,.9)'; ctx.beginPath(); ctx.arc(hp[0], hp[1], 12, 0, 7); ctx.fill(); } }
+      var playing = $('startCover').hidden && $('winCover').hidden;
+      if (playing && performance.now() - lastAct > 15000) showHow();
+    }
+    ctx.font = Math.round(fs * 1.05) + 'px ' + EMOJI; ctx.fillText(L.pair[0], here[0], here[1] - 2);
+    if (confetti.length) { confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); }); ctx.globalAlpha = 1; confetti = confetti.filter(function (p) { return p.life > 0; }); }
+  }
+  requestAnimationFrame(frame);
+
+  function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
+  $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
+  $('hintBtn').addEventListener('click', function () { unlock(); showHow(); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
+  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  window.addEventListener('resize', function () { if (L) { var frac = G ? L.p / G.len : 0; build(); L.p = frac * G.len; } });
+  open(pos, false);
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get L() { return L; }, get G() { return G; } };
+})();
+</script>
+</body>
+</html>
