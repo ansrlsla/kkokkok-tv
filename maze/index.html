@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>꼭꼭이 미로</title>
+<meta name="referrer" content="no-referrer">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: one screen like an open activity book: a slim top bar (stars · level · help buttons)
+   over a big crayon maze. Each of the 100 themes paints its own sheet; the page stays warm paper. */
+:root {
+  --paper: #FFF6E4;
+  --sheet: #FFFDF7;
+  --ink: #2E2A3A;
+  --soft: #7B7488;
+  --line: #E9E1EF;
+  --trail: #FFB42B;
+  --m-ink: #2A2018; --m-mouth: #8A3423; --blush: #FF8F7E;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--trail); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; text-wrap: balance; }
+.level b { font-weight: 400; color: var(--ink); }
+.tools { display: flex; gap: 10px; }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round:disabled { opacity: .35; cursor: default; }
+.nav { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.left { display: flex; align-items: center; gap: 14px; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar { gap: 6px; } .tools, .nav, .left { gap: 6px; } .level { font-size: .95rem; } }
+.round.glow { animation: glow 1.2s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
+.board { position: relative; min-height: 0; display: grid; place-items: center; }
+canvas#cv { display: block; touch-action: none; }
+.bubble { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); max-width: min(96%, 54rem); padding: 8px 18px; border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; line-height: 1.3; pointer-events: none; text-wrap: balance; z-index: 2; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); text-wrap: balance; }
+.face { width: clamp(110px, 24vmin, 180px); aspect-ratio: 1; }
+.win-pic { font-size: clamp(4rem, 14vmin, 7rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.go { border: 0; border-radius: 999px; background: var(--trail); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 8px; font-size: 1rem; color: var(--soft); }
+.parent label { display: inline-flex; align-items: center; gap: 6px; }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.voice-note { margin: 0; max-width: 32rem; padding: 10px 14px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 1rem; line-height: 1.45; text-align: left; }
+.muncher { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-face { fill: var(--trail); } .m-eye { fill: var(--m-ink); } .m-cheek { fill: var(--blush); opacity: .78; } .m-mouth { fill: var(--m-mouth); }
+.m-jaw { transform-origin: 60px 76px; animation: chew .8s ease-in-out infinite; }
+@keyframes chew { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .m-jaw, .round.glow { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="left">
+    <button type="button" class="round" id="homeBtn" aria-label="처음 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+    <div class="stars" aria-label="모은 별"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 미로"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">미로 1</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 미로"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="길 알려 줘"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="sayBtn" aria-label="다시 들려 줘"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <main class="board" id="board">
+    <canvas id="cv" aria-label="미로. 손가락으로 주인공을 끌어서 도착점까지 데려가요."></canvas>
+    <div class="bubble" id="bubble" hidden></div>
+  </main>
+</div>
+
+<section class="cover" id="startCover">
+  <div class="card">
+    <span class="face" data-muncher></span>
+    <h1>꼭꼭이 미로</h1>
+    <p>예준아, 오늘은 누구를 도와줄까?</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
+      <label for="voiceMode">목소리 <select id="voiceMode"><option value="clip">꼭꼭이 목소리 (추천)</option><option value="device">태블릿 목소리</option></select></label>
+      <button type="button" class="link" id="voiceTest">목소리 시험</button>
+      <button type="button" class="link" id="resetBtn">처음 미로부터</button>
+    </div>
+    <p class="voice-note" id="voiceNote" hidden></p>
+  </div>
+</section>
+
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="win-pic" id="winPic" aria-hidden="true"></div>
+    <h2 id="winTitle">해냈어!</h2>
+    <p id="winText">별을 모았어요</p>
+    <button type="button" class="go" id="nextBtn">다음 미로</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kkmaze.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kkmaze.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var MUNCHER = '<svg class="muncher" viewBox="0 0 120 120" aria-hidden="true"><circle class="m-face" cx="60" cy="60" r="54"/><ellipse class="m-eye" cx="41" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-eye" cx="79" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-cheek" cx="27" cy="71" rx="9" ry="6"/><ellipse class="m-cheek" cx="93" cy="71" rx="9" ry="6"/><g class="m-jaw"><path class="m-mouth" d="M43 76 Q60 99 77 76 Q60 83 43 76 Z"/></g></svg>';
+  document.querySelectorAll('[data-muncher]').forEach(function (el) { el.innerHTML = MUNCHER; });
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  var NAME = '예준아';
+  var state = { level: store.get('level', 1), stars: store.get('stars', 0), diff: store.get('diff', 'normal') };
+
+  // ================= 100 themes: hero | hero name | goal | goal name | sound word =================
+  var THEME_LIST = [
+    '꼭꼭이|꼭꼭이|🍪|쿠키|냠냠', '🐰|토끼|🥕|당근|깡충깡충', '🐶|강아지|🦴|뼈다귀|멍멍', '🐱|고양이|🐟|생선|야옹',
+    '🐻|곰돌이|🍯|꿀단지|뒤뚱뒤뚱', '🐵|원숭이|🍌|바나나|우끼끼', '🐼|판다|🎋|대나무|데굴데굴', '🐿️|다람쥐|🌰|도토리|쪼르르',
+    '🐭|생쥐|🧀|치즈|찍찍', '🐷|아기 돼지|🍎|사과|꿀꿀', '🐸|개구리|🍃|연잎|개굴개굴', '🐝|꿀벌|🌻|해바라기|윙윙',
+    '🦋|나비|🌸|벚꽃|팔랑팔랑', '🐢|거북이|🌊|바다|엉금엉금', '🐧|펭귄|🧊|얼음 섬|뒤뚱뒤뚱', '🦁|사자|👑|왕관|어흥',
+    '🐘|코끼리|💧|물웅덩이|뿌우', '🦒|기린|🌳|큰 나무|성큼성큼', '🐨|코알라|🌿|유칼립투스 잎|꼼지락꼼지락', '🦊|여우|🍇|포도|살금살금',
+    '🐔|암탉|🌽|옥수수|꼬꼬댁', '🐥|병아리|🌾|모이|삐약삐약', '🦆|오리|🏞️|연못|꽥꽥', '🐄|젖소|🥛|우유 통|음매',
+    '🐑|아기 양|☁️|구름 언덕|매에', '🐴|망아지|🍀|클로버 들판|히힝', '🦔|고슴도치|🍓|딸기|또르르', '🐳|고래|🌈|무지개|첨벙첨벙',
+    '🐬|돌고래|🏖️|해변|끼룩끼룩', '🐙|문어|💎|보석|꼬물꼬물', '🦀|꽃게|🐚|조개|옆으로 옆으로', '🐠|열대어|🧜‍♀️|인어 공주|뽀글뽀글',
+    '🦈|아기 상어|🏡|집|뚜루루뚜루', '🐊|악어|🍉|수박|쩝쩝', '🦖|공룡|🥚|공룡 알|쿵쿵', '🦕|목 긴 공룡|🌴|야자수|쿵쿵쿵',
+    '🐉|용|🔮|구슬|휘리릭', '🦄|유니콘|🌟|반짝 별|따각따각', '🚗|자동차|🏠|집|빵빵', '🚒|소방차|🔥|불|삐뽀삐뽀',
+    '🚓|경찰차|🏢|경찰서|애앵애앵', '🚑|구급차|🏥|병원|삐뽀삐뽀', '🚌|버스|🚏|정류장|부릉부릉', '🚜|트랙터|🌾|밀밭|털털털',
+    '🚂|기차|🚉|기차역|칙칙폭폭', '🚀|로켓|🪐|토성|슝', '✈️|비행기|🌏|지구 반대편|위이잉', '🚁|헬리콥터|🏔️|산꼭대기|두두두',
+    '⛵|돛단배|🏝️|무인도|살랑살랑', '🚲|자전거|🌷|꽃 공원|따르릉', '🛸|비행접시|👽|외계인 친구|삐리삐리', '🚤|보트|⚓|항구|부우웅',
+    '🛵|오토바이|🍕|피자|부릉', '🚛|트럭|📦|택배 상자|덜컹덜컹', '🍙|주먹밥|🍱|도시락|데굴데굴', '🍦|아이스크림|⛄|눈사람|살살',
+    '🧁|컵케이크|🎂|생일 케이크|폴짝', '🍩|도넛|🍫|초콜릿|동글동글', '🧙|마법사|🪄|요술 지팡이|수리수리', '🧚|요정|🌼|꽃밭|반짝반짝',
+    '🤴|왕자님|👸|공주님|두근두근', '👸|공주님|🏰|성|사뿐사뿐', '🦸|슈퍼 히어로|🌆|도시|슈웅', '🤖|로봇|🔋|배터리|삐빅',
+    '👻|꼬마 유령|🎃|호박|부우', '🧑‍🚀|우주인|🛰️|인공위성|둥실둥실', '🧑‍🚒|소방관|🧯|소화기|영차영차', '🧑‍🍳|요리사|🍳|프라이팬|지글지글',
+    '🧑‍🌾|농부|🍅|토마토|영차', '🎅|산타 할아버지|🎁|선물|허허허', '⛄|눈사람|🧣|목도리|오들오들', '🏴‍☠️|해적|💰|보물 주머니|요호호',
+    '🦉|부엉이|🌙|달님|부엉부엉', '🦇|박쥐|🍒|체리|파닥파닥', '🐞|무당벌레|☘️|세 잎 클로버|꼬물꼬물', '🐌|달팽이|🥬|상추|느릿느릿',
+    '🐛|애벌레|🍏|풋사과|꿈틀꿈틀', '🦜|앵무새|🥜|땅콩|안녕안녕', '🦩|홍학|🦐|새우|사뿐사뿐', '🦭|물개|🏐|공|짝짝짝',
+    '🐹|햄스터|🌻|해바라기씨|오물오물', '🦘|캥거루|🪃|부메랑|껑충껑충', '🐯|호랑이|🍖|고기|어흥', '🐺|늑대|🌕|보름달|아우우',
+    '🦓|얼룩말|🌱|풀밭|다그닥', '🦦|수달|🦪|굴|첨벙', '🦚|공작새|💐|꽃다발|활짝', '🦢|백조|🌅|노을 호수|우아하게',
+    '🐓|수탉|☀️|해님|꼬끼오', '🐐|염소|🍂|낙엽|음메에', '🦙|알파카|🧶|털실|폭신폭신', '🐻‍❄️|북극곰|❄️|눈송이|쿵쿵',
+    '🦌|사슴|🍄|버섯|사뿐', '🎈|풍선|🎪|서커스|둥실', '⚽|축구공|🥅|골대|뻥', '🖍️|크레파스|🖼️|그림|쓱쓱',
+    '🪁|연|🌬️|바람|훨훨', '🐤|아기 새|🪺|둥지|짹짹', '🐍|아기 뱀|🥚|알|스르륵', '🐡|복어|🌀|소용돌이|빙글빙글'
+  ];
+  var PALETTES = [
+    ['#FFFDF7', '#4A3F6B', 'rgba(255,180,43,.8)', '#EDE6F2'], ['#F3FBEA', '#4F7F2E', 'rgba(255,138,30,.55)', '#E0EDD2'],
+    ['#FFF8EE', '#7A4E31', 'rgba(232,184,135,.9)', '#F1E4D2'], ['#1E2A57', '#C9D8FF', 'rgba(255,201,74,.75)', '#2B3A73'],
+    ['#DDF3FF', '#1F5E8C', 'rgba(255,159,67,.7)', '#C6E2F2'], ['#EEF5E6', '#55606B', 'rgba(255,210,74,.9)', '#DCE6D2'],
+    ['#FFF0F4', '#9C3B5A', 'rgba(255,170,60,.7)', '#F5DCE4'], ['#F1EEFF', '#5B48A8', 'rgba(255,190,70,.75)', '#E2DCF7'],
+    ['#FFF7D6', '#8C6E14', 'rgba(255,120,80,.6)', '#F2E8BE'], ['#E8FBF6', '#1F7A63', 'rgba(255,170,60,.7)', '#D3F0E8'],
+    ['#2B1F3A', '#FFD2F0', 'rgba(255,214,90,.8)', '#3B2D50'], ['#FDF3EA', '#B4552E', 'rgba(94,160,255,.55)', '#F3E1D2']
+  ];
+  function hasBatchim(word) { var c = word.charCodeAt(word.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; }
+  function j(word, a, b) { return word + (hasBatchim(word) ? a : b); }
+  var THEMES = THEME_LIST.map(function (s, i) {
+    var p = s.split('|'), pal = PALETTES[i % PALETTES.length];
+    return { i: i, hero: p[0], heroName: p[1], goal: p[2], goalName: p[3], fx: p[4],
+      sheet: pal[0], wall: pal[1], trail: pal[2], dead: pal[3],
+      title: j(p[1], '과', '와') + ' ' + p[3],
+      intro: p[4] + '! ' + j(p[1], '이', '가') + ' ' + j(p[3], '을', '를') + ' 찾고 있어. ' + j(p[1], '을', '를') + ' ' + p[3] + '까지 데려다줘!',
+      win: j(p[1], '이', '가') + ' ' + p[3] + '에 도착했어! ' + p[4] + '!' };
+  });
+  // play every theme once, in random order, before any repeats
+  function nextTheme() {
+    var order = store.get('order', []), last = store.get('lastTheme', -1);
+    if (!order.length) {
+      order = THEMES.map(function (t) { return t.i; });
+      for (var k = order.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), tmp = order[k]; order[k] = order[r]; order[r] = tmp; }
+      if (order[0] === last && order.length > 1) order.push(order.shift());
+    }
+    var i = order.shift(); store.set('order', order); store.set('lastTheme', i);
+    return THEMES[i] || THEMES[0];
+  }
+
+  // ================= drawing kit =================
+  var ctx;
+  var EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+  function E(x, y, rx, ry, rot, fill, stroke, lw) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.stroke(); } }
+  function RR(x, y, w, h, r, fill) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.fillStyle = fill; ctx.fill(); }
+  function star5(x, y, r, fill, stroke) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); }
+  }
+  function drawMuncher(x, y, s, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100);
+    E(0, 0, 38, 38, 0, '#FFB42B', '#C98410', 4);
+    E(-12, -8, 4, 5.5, 0, '#2A2018'); E(12, -8, 4, 5.5, 0, '#2A2018');
+    E(-22, 8, 6, 4, 0, 'rgba(255,143,126,.85)'); E(22, 8, 6, 4, 0, 'rgba(255,143,126,.85)');
+    ctx.translate(0, 11); ctx.scale(1, .35 + .65 * Math.abs(Math.sin(t / 260)));
+    ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(0, 16, 12, 0); ctx.quadraticCurveTo(0, 5, -12, 0); ctx.fillStyle = '#8A3423'; ctx.fill();
+    ctx.restore();
+  }
+  function drawEmoji(ch, x, y, s, wob) {
+    ctx.save(); ctx.translate(x, y); if (wob) ctx.rotate(wob);
+    ctx.font = Math.round(s * .78) + 'px ' + EMOJI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 0, s * .04); ctx.restore();
+  }
+  function drawHero(th, x, y, s, t) { if (th.hero === '꼭꼭이') drawMuncher(x, y, s, t); else drawEmoji(th.hero, x, y, s, Math.sin(t / 220) * .08); }
+  function drawGoal(th, x, y, s, t) { var k = 1 + .06 * Math.sin(t / 300); drawEmoji(th.goal, x, y, s * k, 0); }
+
+  // ================= voice =================
+  // Every sentence is a recorded clip in voice/ next to this page, played through Web Audio
+  // (the same path as the sound effects). The tablet's own reader is only a fallback.
+  var LINES = {
+    yejun: '예준아,', stars: '반짝이는 숨은 별도 찾아봐!', bigger: '이번엔 미로가 조금 더 커졌어!',
+    great0: '해냈어!', great1: '최고야!', great2: '대단해!',
+    found1: '숨은 별도 한 개나 찾았네!', found2: '숨은 별도 두 개나 찾았네!', found3: '숨은 별도 세 개나 찾았네!',
+    hintA0: '초록 점을 따라가 볼까?', hintA1: '여기로 가 보자! 초록 점 보이지?', hint0: '초록 점을 따라가 봐!', hint1: '이쪽으로 가 볼까?',
+    starDead0: '숨은 별을 찾았다! 이제 파란 점을 따라 돌아가자.', starDead1: '와, 반짝 별이다! 다시 돌아가서 길을 찾아보자.',
+    dead0: '앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', dead1: '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', dead2: '막힌 길이야! 탐험가는 다시 돌아가면 돼.',
+    star0: '숨은 별을 찾았다!', star1: '반짝 별 하나 찾았어!', half0: '반이나 왔어! 잘하고 있어!', half1: '와, 도착점이 가까워졌어!',
+    nudge: '친구가 있는 곳을 꾹 누르고 끌어 봐!', solved: '여기는 벌써 깬 미로야! 다음 미로로 가 볼까?', test: '안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?'
+  };
+  function textOf(id) {
+    var m = /^(intro|win)(\d+)$/.exec(id);
+    if (m) return THEMES[+m[2]][m[1]];
+    return LINES[id] || '';
+  }
+  var voiceMode = store.get('voiceMode2', 'clip');
+  var lastIds = null, bubbleTimer = 0, audio = null, voiceGain = null, koVoice = null, clipCache = {}, playing = [], token = 0;
+  function loadClip(id) {
+    if (!clipCache[id]) {
+      clipCache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+        .then(function (buf) { return new Promise(function (res, rej) { audio.decodeAudioData(buf, res, rej); }); });
+      clipCache[id].catch(function () { delete clipCache[id]; });
+    }
+    return clipCache[id];
+  }
+  function stopVoice() {
+    playing.forEach(function (src) { try { src.stop(); } catch (e) { /* already done */ } }); playing = [];
+    try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+  function playClips(ids, text) {
+    var my = ++token;
+    stopVoice();
+    if (!audio) { sayDevice(text); return; }
+    Promise.all(ids.map(loadClip)).then(function (bufs) {
+      if (my !== token) return;
+      var t = audio.currentTime + 0.05;
+      bufs.forEach(function (b) {
+        var src = audio.createBufferSource(); src.buffer = b; src.connect(voiceGain); src.start(t);
+        playing.push(src); t += b.duration + 0.12;
+      });
+      if (testing) { testing = false; showNote('꼭꼭이 목소리가 나오고 있어요. 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); }
+    }, function () {
+      if (my !== token) return;
+      if (testing) { testing = false; showNote('목소리 파일을 찾지 못했어요. GitHub에 voice 폴더가 올라가 있는지 확인해 주세요. 지금은 태블릿 목소리로 읽어요.'); }
+      sayDevice(text);
+    });
+  }
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    var ko = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
+    koVoice = ko.filter(function (v) { return v.localService; })[0] || ko[0] || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+  function sayDevice(text) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      if (!koVoice) pickVoice();
+      var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 0.92; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    } catch (e) { /* the bubble still shows the words */ }
+  }
+  var testing = false;
+  // speak(['yejun', 'intro12', 'stars']): shows the words and plays the clips in order
+  function speak(ids) {
+    ids = ids.filter(function (id) { return !!textOf(id); });
+    if (!ids.length) return;
+    lastIds = ids;
+    var text = ids.map(textOf).join(' ');
+    var b = $('bubble'); b.textContent = text; b.hidden = false;
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
+    if (voiceMode === 'device') { stopVoice(); sayDevice(text); } else playClips(ids, text);
+  }
+  function preload(ids) { if (audio) ids.forEach(function (id) { loadClip(id).catch(function () {}); }); }
+  function showNote(text) { $('voiceNote').textContent = text; $('voiceNote').hidden = false; }
+  function r(n) { return Math.floor(Math.random() * n); }
+
+  // ================= sound effects =================
+  function tone(freq, dur, type, vol) {
+    if (!audio) return;
+    try {
+      var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* ignore */ }
+  }
+  function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
+  function sparkle() { [988, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 'sine', 0.08); }, i * 70); }); }
+  function unlockAudio() {
+    try {
+      if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
+      if (audio.resume) audio.resume();
+    } catch (e) { audio = null; }
+  }
+
+  // ================= maze =================
+  var N = 1, Ea = 2, S = 4, W = 8, DX = {}, DY = {}, OPP = {};
+  DX[N] = 0; DY[N] = -1; DX[Ea] = 1; DY[Ea] = 0; DX[S] = 0; DY[S] = 1; DX[W] = -1; DY[W] = 0;
+  OPP[N] = S; OPP[S] = N; OPP[Ea] = W; OPP[W] = Ea;
+  // rows: starting height · every: wins per size step · branch: how often the maze forks (more forks = more wrong turns)
+  var DIFF = {
+    easy:   { label: '쉬움',   rows: 5,  every: 3, max: 8,  branch: 0,   hintAfter: 10000, hintSteps: 4, stars: 2 },
+    normal: { label: '보통',   rows: 7,  every: 2, max: 11, branch: .15, hintAfter: 16000, hintSteps: 3, stars: 3 },
+    hard:   { label: '어려움', rows: 10, every: 1, max: 14, branch: .45, hintAfter: 28000, hintSteps: 2, stars: 3 }
+  };
+  function D() { return DIFF[state.diff] || DIFF.normal; }
+  var maze = null, MIN_CELL = 42;
+  function sizeFor(level) {
+    var r = $('board').getBoundingClientRect(), top = 64, pad = 28, d = D();
+    var maxRows = Math.max(4, Math.min(d.max, Math.floor((r.height - top - pad) / MIN_CELL)));
+    var maxCols = Math.max(4, Math.min(22, Math.floor((r.width - pad) / MIN_CELL)));
+    var rows = Math.min(d.rows + Math.floor((level - 1) / d.every), maxRows);
+    var aspect = r.width / Math.max(1, r.height - top);
+    var cols = Math.max(Math.min(rows, maxCols), Math.min(maxCols, Math.round(rows * aspect * 0.95)));
+    return { cols: cols, rows: rows };
+  }
+  function makeMaze(cols, rows) {
+    var n = cols * rows, open = new Uint8Array(n), seen = new Uint8Array(n), branch = D().branch;
+    var first = Math.floor(Math.random() * rows) * cols;
+    var active = [first]; seen[first] = 1;
+    while (active.length) {
+      // growing tree: mostly the newest cell (long winding roads), sometimes a random one (extra forks)
+      var ai = Math.random() < branch ? Math.floor(Math.random() * active.length) : active.length - 1;
+      var c = active[ai], x = c % cols, y = (c / cols) | 0, opts = [];
+      [N, Ea, S, W].forEach(function (d) {
+        var nx = x + DX[d], ny = y + DY[d];
+        if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx]) opts.push(d);
+      });
+      if (!opts.length) { active.splice(ai, 1); continue; }
+      var d = pick(opts), nn = (y + DY[d]) * cols + x + DX[d];
+      open[c] |= d; open[nn] |= OPP[d]; seen[nn] = 1; active.push(nn);
+    }
+    maze = { cols: cols, rows: rows, open: open, start: first, goal: 0, items: [] };
+    var dist = distances(first), far = 0;
+    for (var i = 0; i < n; i++) if (dist[i] > dist[far]) far = i;
+    maze.goal = far;
+    var ends = [];
+    for (var k = 0; k < n; k++) if (k !== maze.start && k !== maze.goal && degree(k) === 1) ends.push(k);
+    ends.sort(function () { return Math.random() - .5; });
+    maze.items = ends.slice(0, D().stars);
+  }
+  function neighbors(c) {
+    var out = [], x = c % maze.cols, y = (c / maze.cols) | 0;
+    [N, Ea, S, W].forEach(function (d) { if (maze.open[c] & d) out.push((y + DY[d]) * maze.cols + x + DX[d]); });
+    return out;
+  }
+  function degree(c) { return neighbors(c).length; }
+  function distances(from) {
+    var d = new Int32Array(maze.cols * maze.rows).fill(-1), q = [from]; d[from] = 0;
+    for (var qi = 0; qi < q.length; qi++) { var c = q[qi]; neighbors(c).forEach(function (n) { if (d[n] < 0) { d[n] = d[c] + 1; q.push(n); } }); }
+    return d;
+  }
+  function bfs(from, to) {
+    var prev = new Int32Array(maze.cols * maze.rows).fill(-2), q = [from]; prev[from] = -1;
+    for (var qi = 0; qi < q.length; qi++) {
+      var c = q[qi]; if (c === to) break;
+      neighbors(c).forEach(function (n) { if (prev[n] === -2) { prev[n] = c; q.push(n); } });
+    }
+    if (prev[to] === -2) return null;
+    var route = []; for (var c2 = to; c2 !== -1; c2 = prev[c2]) route.push(c2);
+    return route.reverse();
+  }
+
+  // ================= play state =================
+  var TH = THEMES[0], path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false, found = 0, totalItems = 0;
+  var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0, bounce = 0, confetti = [];
+
+  // Every maze played is kept, so the child can go back and forth with ◀ ▶.
+  // A solved maze keeps its drawn line; an unsolved one starts clean each time it is opened.
+  var hist = store.get('hist', []), cur = store.get('cur', -1);
+  if (!Array.isArray(hist)) hist = [];
+  if (cur >= hist.length) cur = hist.length - 1;
+  function saveHist() { store.set('hist', hist); store.set('cur', cur); }
+  function createEntry() {
+    var solved = hist.filter(function (e) { return e.w; }).length;
+    var sz = sizeFor(1 + solved);
+    makeMaze(sz.cols, sz.rows);
+    var th = nextTheme(), seq = store.get('seq', 0) + 1; store.set('seq', seq);
+    return { n: seq, t: th.i, c: maze.cols, r: maze.rows, o: Array.prototype.slice.call(maze.open), s: maze.start, g: maze.goal,
+      it: maze.items.slice(), k: maze.items.length, w: false, p: null };
+  }
+  function openEntry(i, announce) {
+    cur = i; saveHist();
+    var e = hist[i];
+    maze = { cols: e.c, rows: e.r, open: Uint8Array.from(e.o), start: e.s, goal: e.g, items: e.it };
+    TH = THEMES[e.t] || THEMES[0];
+    dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
+    autoHints = 0; saidHalf = false; confetti = []; totalItems = e.k; found = e.k - e.it.length;
+    if (e.w && e.p) { path = e.p.slice(); won = true; } else { path = [maze.start]; won = false; }
+    startDist = bfs(maze.start, maze.goal).length - 1;
+    lastMove = performance.now();
+    $('winCover').hidden = true;
+    renderBar(); resize();
+    if (!announce) return;
+    if (e.w) speak(['solved']);
+    else {
+      var prevE = hist[i - 1], bigger = prevE && e.r > prevE.r && i === hist.length - 1;
+      speak(['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']));
+    }
+    preload(['win' + TH.i, 'great0', 'great1', 'great2', 'dead0', 'dead1', 'dead2', 'hint0', 'hint1', 'hintA0', 'hintA1', 'star0', 'star1', 'starDead0', 'starDead1', 'half0', 'half1', 'found1', 'found2', 'found3', 'solved']);
+  }
+  function goNext() {
+    if (cur < hist.length - 1) { openEntry(cur + 1, true); return; }
+    hist.push(createEntry());
+    while (hist.length > 40) { hist.shift(); }
+    openEntry(hist.length - 1, true);
+  }
+  function goPrev() { if (cur > 0) openEntry(cur - 1, true); }
+  function newLevel() {   // background maze for the start screen before anything was played
+    if (hist.length && cur >= 0) { openEntry(cur, false); return; }
+    var sz = sizeFor(1); makeMaze(sz.cols, sz.rows);
+    path = [maze.start]; dead = new Set(); won = false; found = 0; totalItems = maze.items.length; confetti = [];
+    startDist = bfs(maze.start, maze.goal).length - 1; renderBar(); resize();
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren();
+    var e = hist[cur];
+    var b = document.createElement('b'); b.textContent = '미로 ' + (e ? e.n : 1) + (e && e.w ? ' ✓' : ''); lt.appendChild(b);
+    lt.appendChild(document.createTextNode(' · ' + TH.title + (totalItems ? ' · 숨은 별 ' + found + '/' + totalItems : '')));
+    $('prevBtn').disabled = !(cur > 0);
+  }
+
+  function showHint(cells, kind, ms) { hints = { cells: cells, kind: kind, until: performance.now() + (ms || 5000) }; }
+  function helpMe(auto) {
+    if (won) return;
+    var cur = path[path.length - 1], route = bfs(cur, maze.goal);
+    if (!route) return;
+    var steps = D().hintSteps + (auto && autoHints > 2 ? 2 : 0);
+    showHint(route.slice(1, 1 + steps), 'go', 6000);
+    lastMove = performance.now();
+    speak(auto ? ['yejun', 'hintA' + r(2)] : ['hint' + r(2)]);
+    tone(880, 0.15, 'sine', 0.06);
+  }
+
+  function hitDeadEnd(gotStar) {
+    var i = path.length - 1, back = [];
+    while (i > 0) { back.push(path[i]); i--; if (degree(path[i]) >= 3) break; }
+    var junction = path[i];
+    back.forEach(function (b) { dead.add(b); });
+    var fresh = neighbors(junction).filter(function (n) { return !dead.has(n) && path.indexOf(n) < 0; });
+    showHint(back.slice(1).concat([junction]).concat(fresh), 'back', 6000);
+    if (gotStar) speak(['starDead' + r(2)]);
+    else { speak(['dead' + r(3)]); tone(330, 0.25, 'triangle', 0.07); }
+  }
+
+  function onMove(forward) {
+    lastMove = performance.now(); autoHints = 0; bounce = 1;
+    var cur = path[path.length - 1];
+    if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
+    if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
+    var gotStar = false, k = maze.items.indexOf(cur);
+    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 30); renderBar(); }
+    if (cur === maze.goal) { win(); return; }
+    if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
+    if (gotStar) speak(['star' + r(2)]);
+    if (forward && !saidHalf && startDist >= 10) {
+      var rt = bfs(cur, maze.goal);
+      if (rt && rt.length - 1 <= startDist / 2) { saidHalf = true; speak(['half' + r(2)]); }
+    }
+  }
+
+  // Moves only forward to a new cell or one step back along the trail.
+  // Touching an older part of the trail never erases the way already walked.
+  function stepOnce(next) {
+    var cur = path[path.length - 1];
+    if (next === cur) return true;
+    if (path.length > 1 && next === path[path.length - 2]) { path.pop(); onMove(false); return true; }
+    if (path.indexOf(next) >= 0) return false;
+    if (neighbors(cur).indexOf(next) < 0) return false;
+    path.push(next); onMove(true); return true;
+  }
+  function tryStep(c) {
+    if (won || c < 0) return;
+    var cur = path[path.length - 1];
+    if (c === cur) return;
+    if (neighbors(cur).indexOf(c) >= 0) { stepOnce(c); return; }
+    var route = bfs(cur, c);
+    if (route && route.length <= 4) {        // fast swipe: follow the open road a few cells at a time
+      for (var k = 1; k < route.length; k++) {
+        if (!stepOnce(route[k]) || won) break;
+        var at = path[path.length - 1];
+        if (degree(at) === 1 && at !== maze.start) break;
+      }
+    }
+  }
+
+  function burst(cell, n) {
+    var p = center(cell);
+    for (var i = 0; i < n; i++) confetti.push({ x: p[0], y: p[1], vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6,
+      c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
+  }
+
+  function win() {
+    won = true; hints.cells = [];
+    state.stars++; store.set('stars', state.stars); renderBar();
+    chime(); burst(maze.goal, 90);
+    speak(['yejun', 'great' + r(3), 'win' + TH.i].concat(found ? ['found' + Math.min(found, 3)] : []));
+    var e = hist[cur]; if (e) { e.w = true; e.p = path.slice(); saveHist(); renderBar(); }
+    var shownFor = cur;
+    setTimeout(function () {
+      $('winPic').textContent = TH.hero === '꼭꼭이' ? '🍪' : TH.hero + TH.goal;
+      $('winTitle').textContent = pick(['해냈어!', '최고야!', '대단해!']);
+      $('winText').textContent = '지금까지 별을 ' + state.stars + '개 모았어요';
+      if (cur === shownFor) $('winCover').hidden = false;
+    }, 2400);
+  }
+
+  function goFull() {
+    var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return;
+    try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* not available */ }
+  }
+  function toggleFull() {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ }
+    } else goFull();
+  }
+  function play() {      // start / resume from the start screen
+    unlockAudio(); goFull();
+    $('startCover').hidden = true; $('winCover').hidden = true;
+    if (hist.length && cur >= 0 && !hist[cur].w) openEntry(cur, true); else goNext();
+  }
+
+  // ================= drawing the board =================
+  var cv = $('cv'), bctx = cv.getContext('2d'), dpr = 1, G = null;
+  function resize() {
+    if (!maze) return;
+    var r = $('board').getBoundingClientRect();
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    var pad = 14, top = 64;
+    var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - top) / maze.rows));
+    cs = Math.max(cs, 24);
+    var w = Math.min(r.width, maze.cols * cs + pad * 2), h = Math.min(r.height, maze.rows * cs + pad * 2 + top);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    G = { cs: cs, ox: (w - maze.cols * cs) / 2, oy: top + (h - top - maze.rows * cs) / 2, w: w, h: h };
+  }
+  window.addEventListener('resize', resize);
+  function center(c) { return [G.ox + (c % maze.cols + .5) * G.cs, G.oy + (((c / maze.cols) | 0) + .5) * G.cs]; }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!maze || !G) return;
+    ctx = bctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, G.w, G.h);
+    var cs = G.cs, W2 = maze.cols * cs, H2 = maze.rows * cs;
+    RR(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16, 18, TH.sheet);
+    ctx.fillStyle = TH.dead;
+    dead.forEach(function (c) { if (path.indexOf(c) < 0) ctx.fillRect(G.ox + (c % maze.cols) * cs + 2, G.oy + ((c / maze.cols) | 0) * cs + 2, cs - 4, cs - 4); });
+    var now = performance.now();
+    if (hints.cells.length && now < hints.until) {
+      var pulse = .55 + .45 * Math.sin(now / 180);
+      hints.cells.forEach(function (c, i) {
+        var p = center(c), rad = cs * (.16 + .04 * pulse) * (1 - i * .05);
+        E(p[0], p[1], rad, rad, 0, hints.kind === 'back' ? 'rgba(61,143,214,' + (.6 + .4 * pulse) + ')' : 'rgba(47,181,124,' + (.6 + .4 * pulse) + ')');
+      });
+    }
+    if (path.length > 1) {
+      ctx.strokeStyle = TH.trail; ctx.lineWidth = cs * .28; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); path.forEach(function (c, i) { var p = center(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+    }
+    ctx.strokeStyle = TH.wall; ctx.lineWidth = Math.max(4, cs * .11); ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (var c = 0; c < maze.cols * maze.rows; c++) {
+      var x = G.ox + (c % maze.cols) * cs, y = G.oy + ((c / maze.cols) | 0) * cs, o = maze.open[c];
+      if (!(o & N)) { ctx.moveTo(x, y); ctx.lineTo(x + cs, y); }
+      if (!(o & W)) { ctx.moveTo(x, y); ctx.lineTo(x, y + cs); }
+      if ((c % maze.cols) === maze.cols - 1 && !(o & Ea)) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); }
+      if (((c / maze.cols) | 0) === maze.rows - 1 && !(o & S)) { ctx.moveTo(x, y + cs); ctx.lineTo(x + cs, y + cs); }
+    }
+    ctx.stroke();
+    maze.items.forEach(function (it) {
+      var p = center(it), k = 1 + .12 * Math.sin(t / 170);
+      star5(p[0], p[1], cs * .3 * k, '#FFD23C', '#E0A21F');
+    });
+    var gp = center(maze.goal);
+    if (!won) drawGoal(TH, gp[0], gp[1], cs, t);
+    var hp = center(path[path.length - 1]);
+    bounce *= .86;
+    drawHero(TH, hp[0], hp[1], cs * (1 + bounce * .15), t);
+    if (confetti.length) {
+      confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); });
+      ctx.globalAlpha = 1;
+      confetti = confetti.filter(function (p) { return p.life > 0; });
+    }
+    var playing = !won && $('startCover').hidden && $('winCover').hidden;
+    if (playing && now - lastMove > D().hintAfter) { autoHints++; helpMe(true); }
+    $('hintBtn').classList.toggle('glow', playing && now - lastMove > D().hintAfter * .65);
+  }
+  requestAnimationFrame(frame);
+
+  // ================= touch =================
+  function cellAt(e) {
+    var r = cv.getBoundingClientRect(), x = e.clientX - r.left - G.ox, y = e.clientY - r.top - G.oy;
+    if (x < 0 || y < 0) return -1;
+    var cx = Math.floor(x / G.cs), cy = Math.floor(y / G.cs);
+    if (cx >= maze.cols || cy >= maze.rows) return -1;
+    return cy * maze.cols + cx;
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    if (!maze || won) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    var c = cellAt(e), cur = path[path.length - 1];
+    var near = c === cur || neighbors(cur).indexOf(c) >= 0;
+    if (near) { dragging = true; tryStep(c); }
+    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); speak(['yejun', 'nudge']); }
+  });
+  cv.addEventListener('pointermove', function (e) { if (dragging) tryStep(cellAt(e)); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
+
+  // ================= buttons =================
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); });
+  $('voiceMode').value = voiceMode;
+  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode2', voiceMode); $('voiceNote').hidden = true; });
+  $('resetBtn').addEventListener('click', function () {
+    state.stars = 0; store.set('stars', 0); store.set('order', []); store.set('seq', 0); hist = []; cur = -1; saveHist(); newLevel();
+    $('resetBtn').textContent = '처음 미로부터 시작해요';
+  });
+  $('voiceTest').addEventListener('click', function () {
+    unlockAudio(); $('voiceNote').hidden = true;
+    testing = voiceMode !== 'device';
+    speak(['test']);
+    if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "꼭꼭이 목소리"를 골라 주세요.');
+  });
+  $('startBtn').addEventListener('click', play);
+  $('nextBtn').addEventListener('click', function () { unlockAudio(); goFull(); goNext(); });
+  $('fwdBtn').addEventListener('click', function () { unlockAudio(); goNext(); });
+  $('prevBtn').addEventListener('click', function () { unlockAudio(); goPrev(); });
+  $('homeBtn').addEventListener('click', function () { stopVoice(); $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('fullBtn').addEventListener('click', toggleFull);
+  $('hintBtn').addEventListener('click', function () { helpMe(false); });
+  $('sayBtn').addEventListener('click', function () { unlockAudio(); if (lastIds) speak(lastIds); });
+
+  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
+  newLevel();
+})();
+</script>
+</body>
+</html>
