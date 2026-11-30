@@ -13,19 +13,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 /* Layout: one screen like an open activity book: a slim top bar (stars · level · help buttons)
-   over a big crayon maze on warm paper. Deliberately one light "paper" look in every theme. */
+   over a big crayon maze. Each theme paints its own sheet; the page itself stays warm paper. */
 :root {
-  --paper: #FFF6E4;       /* activity-book paper */
+  --paper: #FFF6E4;
   --sheet: #FFFDF7;
-  --ink: #2E2A3A;         /* crayon pencil */
+  --ink: #2E2A3A;
   --soft: #7B7488;
-  --wall: #4A3F6B;        /* purple crayon walls */
-  --trail: #FFB42B;       /* yolk trail, same as 꼭꼭 TV */
-  --hint: #2FB57C;        /* green "go here" dots */
-  --back: #3D8FD6;        /* blue "go back" dots */
-  --dead: #E9E1EF;        /* explored dead end */
-  --cookie: #C98A4B;
-  --chip: #5A3418;
+  --line: #E9E1EF;
+  --trail: #FFB42B;
   --m-ink: #2A2018; --m-mouth: #8A3423; --blush: #FF8F7E;
   --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   color-scheme: light;
@@ -34,37 +29,43 @@
 html, body { height: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-button { font: inherit; color: inherit; }
+button, select, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 4px solid var(--trail); outline-offset: 3px; }
-.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px;
-  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
 .stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
 .stars svg { width: 40px; height: 40px; }
-.level { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+.level { font-size: clamp(1.1rem, 3vw, 1.5rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
 .tools { display: flex; gap: 10px; }
 .round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
 .round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
-.round svg { width: 32px; height: 32px; fill: none; stroke: var(--wall); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .round.glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
 .board { position: relative; min-height: 0; display: grid; place-items: center; }
-canvas { display: block; touch-action: none; }
-.bubble { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); max-width: min(92%, 34rem); padding: 10px 18px; border-radius: 18px;
-  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; line-height: 1.3; pointer-events: none; text-wrap: balance; }
-.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; background: rgb(255 246 228 / .94); text-align: center; overflow-y: auto; }
-.card { display: grid; justify-items: center; gap: 16px; max-width: 32rem; }
-.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; text-wrap: balance; }
+canvas#cv { display: block; touch-action: none; }
+.bubble { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); max-width: min(92%, 36rem); padding: 10px 18px; border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; line-height: 1.3; pointer-events: none; text-wrap: balance; z-index: 2; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 14px; width: min(100%, 46rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.1rem, 6.5vw, 3.4rem); line-height: 1.1; text-wrap: balance; }
 .card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); text-wrap: balance; }
-.face { width: clamp(120px, 26vmin, 190px); aspect-ratio: 1; }
-.go { border: 0; border-radius: 999px; background: var(--trail); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 48px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
-.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
-.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 1rem; color: var(--soft); }
-.parent input { width: 8em; font: 1rem var(--font); padding: 8px 10px; border-radius: 10px; border: 2px solid var(--dead); background: var(--sheet); color: var(--ink); -webkit-user-select: text; user-select: text; }
-.voice-note { margin: 0; max-width: 30rem; padding: 10px 14px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 1rem; line-height: 1.45; text-align: left; }
+.face { width: clamp(96px, 20vmin, 150px); aspect-ratio: 1; }
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+@media (max-width: 520px) { .themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.theme { display: grid; justify-items: center; gap: 6px; padding: 12px 8px 10px; border: 0; border-radius: 20px; background: var(--sheet); box-shadow: 0 4px 0 rgb(74 63 107 / .18); cursor: pointer; font-size: clamp(1.2rem, 3.2vw, 1.5rem); }
+.theme:active { transform: translateY(3px); box-shadow: 0 1px 0 rgb(74 63 107 / .18); }
+.theme canvas { width: 100%; max-width: 150px; aspect-ratio: 3 / 2; border-radius: 14px; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; margin-top: 6px; font-size: 1rem; color: var(--soft); }
+.parent label { display: inline-flex; align-items: center; gap: 6px; }
+.parent input, .parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); -webkit-user-select: text; user-select: text; }
+.parent input { width: 7em; }
 .link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.voice-note { margin: 0; max-width: 32rem; padding: 10px 14px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 1rem; line-height: 1.45; text-align: left; }
 .muncher { display: block; width: 100%; height: 100%; overflow: visible; }
 .m-face { fill: var(--trail); } .m-eye { fill: var(--m-ink); } .m-cheek { fill: var(--blush); opacity: .78; } .m-mouth { fill: var(--m-mouth); }
 .m-jaw { transform-origin: 60px 76px; animation: chew .8s ease-in-out infinite; }
@@ -83,7 +84,7 @@ canvas { display: block; touch-action: none; }
     </div>
   </header>
   <main class="board" id="board">
-    <canvas id="cv" aria-label="미로. 손가락으로 꼭꼭이를 쿠키까지 끌어 주세요."></canvas>
+    <canvas id="cv" aria-label="미로. 손가락으로 주인공을 끌어서 도착점까지 데려가요."></canvas>
     <div class="bubble" id="bubble" hidden></div>
   </main>
 </div>
@@ -92,13 +93,13 @@ canvas { display: block; touch-action: none; }
   <div class="card">
     <span class="face" data-muncher></span>
     <h1>꼭꼭이 미로</h1>
-    <p>꼭꼭이를 손가락으로 끌어서 쿠키까지 데려다줘요</p>
-    <button type="button" class="go" id="startBtn">시작!</button>
+    <p>뭐 하고 놀까? 그림을 눌러 봐!</p>
+    <div class="themes" id="startThemes"></div>
     <div class="parent">
-      <label for="kidName">아이 이름</label>
-      <input type="text" id="kidName" maxlength="10" autocomplete="off" placeholder="예: 하준">
-      <button type="button" class="link" id="resetBtn">처음 미로부터</button>
+      <label for="kidName">아이 이름 <input type="text" id="kidName" maxlength="10" autocomplete="off" placeholder="예: 하준"></label>
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (4~5살)</option><option value="normal">보통 (5~6살)</option><option value="hard">어려움 (7살~)</option></select></label>
       <button type="button" class="link" id="voiceTest">목소리 시험</button>
+      <button type="button" class="link" id="resetBtn">처음 미로부터</button>
     </div>
     <p class="voice-note" id="voiceNote" hidden></p>
   </div>
@@ -106,10 +107,10 @@ canvas { display: block; touch-action: none; }
 
 <section class="cover" id="winCover" hidden>
   <div class="card">
-    <span class="face" data-muncher></span>
     <h2 id="winTitle">해냈어!</h2>
-    <p id="winText">꼭꼭이가 쿠키를 냠냠 먹었어요</p>
-    <button type="button" class="go" id="nextBtn">다음 미로</button>
+    <p id="winText">별을 모았어요</p>
+    <p>다음엔 뭐 하고 놀까?</p>
+    <div class="themes" id="winThemes"></div>
   </div>
 </section>
 
@@ -123,8 +124,9 @@ canvas { display: block; touch-action: none; }
   };
   var MUNCHER = '<svg class="muncher" viewBox="0 0 120 120" aria-hidden="true"><circle class="m-face" cx="60" cy="60" r="54"/><ellipse class="m-eye" cx="41" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-eye" cx="79" cy="50" rx="5.5" ry="7.5"/><ellipse class="m-cheek" cx="27" cy="71" rx="9" ry="6"/><ellipse class="m-cheek" cx="93" cy="71" rx="9" ry="6"/><g class="m-jaw"><path class="m-mouth" d="M43 76 Q60 99 77 76 Q60 83 43 76 Z"/></g></svg>';
   document.querySelectorAll('[data-muncher]').forEach(function (el) { el.innerHTML = MUNCHER; });
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
-  var state = { level: store.get('level', 1), stars: store.get('stars', 0), name: store.get('name', '') };
+  var state = { level: store.get('level', 1), stars: store.get('stars', 0), name: store.get('name', ''), diff: store.get('diff', 'normal'), theme: null };
   function voc() {
     var n = (state.name || '').trim(); if (!n) return '';
     var c = n.charCodeAt(n.length - 1);
@@ -133,18 +135,165 @@ canvas { display: block; touch-action: none; }
   }
   function withName(text) { var v = voc(); return v ? v + ', ' + text : text; }
 
-  // ---------------- voice + sounds ----------------
-  var koVoice = null, lastLine = '', bubbleTimer = 0, audio = null;
+  // ================= drawing kit: heroes, goals, treasure =================
+  var ctx;   // set per drawing target
+  function E(x, y, rx, ry, rot, fill, stroke, lw) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.stroke(); } }
+  function RR(x, y, w, h, r, fill, stroke, lw) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.stroke(); } }
+  function poly(pts, fill, stroke, lw) { ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.lineJoin = 'round'; ctx.stroke(); } }
+  // every drawer works in a 100×100 box centred on (0,0)
+  function at(x, y, s, fn, t, dir) { ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100); fn(t || 0, dir || { dx: 1, dy: 0 }); ctx.restore(); }
+  function star5(x, y, r, fill, stroke) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); }
+  }
+
+  var DRAW = {
+    muncher: function (t) {
+      E(0, 0, 38, 38, 0, '#FFB42B', '#C98410', 4);
+      E(-12, -8, 4, 5.5, 0, '#2A2018'); E(12, -8, 4, 5.5, 0, '#2A2018');
+      E(-22, 8, 6, 4, 0, 'rgba(255,143,126,.85)'); E(22, 8, 6, 4, 0, 'rgba(255,143,126,.85)');
+      var o = .35 + .65 * Math.abs(Math.sin(t / 260));
+      ctx.save(); ctx.translate(0, 11); ctx.scale(1, o);
+      ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(0, 16, 12, 0); ctx.quadraticCurveTo(0, 5, -12, 0); ctx.fillStyle = '#8A3423'; ctx.fill();
+      ctx.restore();
+    },
+    cookie: function (t) {
+      var w = 1 + .05 * Math.sin(t / 300); ctx.scale(w, w);
+      E(0, 0, 34, 34, 0, '#C98A4B', '#9C6430', 4);
+      [[-12, -10], [10, -14], [2, 6], [-14, 12], [15, 10]].forEach(function (p) { E(p[0], p[1], 4.5, 4.5, 0, '#5A3418'); });
+    },
+    bunny: function (t) {
+      var wig = Math.sin(t / 220) * .08;
+      [-1, 1].forEach(function (k) {
+        E(k * 13, -26, 9, 24, k * (.15 + wig), '#FFFFFF', '#B9A9C9', 3);
+        E(k * 13, -26, 4, 15, k * (.15 + wig), '#FFB3C7');
+      });
+      E(0, 10, 30, 27, 0, '#FFFFFF', '#B9A9C9', 3);
+      E(-10, 6, 3.5, 4.5, 0, '#2A2018'); E(10, 6, 3.5, 4.5, 0, '#2A2018');
+      E(0, 15, 4, 3, 0, '#FF8FA8');
+      E(-18, 18, 5, 3.5, 0, 'rgba(255,143,168,.6)'); E(18, 18, 5, 3.5, 0, 'rgba(255,143,168,.6)');
+    },
+    carrot: function (t) {
+      ctx.rotate(.25 + .06 * Math.sin(t / 300));
+      [-9, 0, 9].forEach(function (dx, i) { E(dx * .8, -26, 5, 14, dx * .04, i === 1 ? '#3BAA4A' : '#55C063'); });
+      poly([[-16, -16], [16, -16], [0, 36]], '#FF8A1E', '#D8640B', 3);
+      ctx.strokeStyle = '#D8640B'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-8, -4); ctx.lineTo(0, -4); ctx.moveTo(2, 8); ctx.lineTo(8, 8); ctx.moveTo(-4, 18); ctx.lineTo(2, 18); ctx.stroke();
+    },
+    puppy: function (t) {
+      E(-29, 0, 11, 22, .3, '#8A5A3B'); E(29, 0, 11, 22, -.3, '#8A5A3B');
+      E(0, 4, 30, 28, 0, '#E8B887', '#B9875A', 3);
+      E(-11, -2, 3.5, 4.5, 0, '#2A2018'); E(11, -2, 3.5, 4.5, 0, '#2A2018');
+      E(0, 10, 6, 4.5, 0, '#2A2018');
+      E(0, 22 + Math.sin(t / 180) * 1.5, 5, 6, 0, '#FF7B8A');
+    },
+    bone: function (t) {
+      ctx.rotate(-.45 + .05 * Math.sin(t / 300));
+      [[-24, -8], [-24, 8], [24, -8], [24, 8]].forEach(function (p) { E(p[0], p[1], 10, 10, 0, '#FFFFFF', '#C9B89A', 3); });
+      RR(-26, -9, 52, 18, 6, '#FFFFFF');
+      ctx.strokeStyle = '#C9B89A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-16, -9); ctx.lineTo(16, -9); ctx.moveTo(-16, 9); ctx.lineTo(16, 9); ctx.stroke();
+    },
+    rocket: function (t, dir) {
+      ctx.rotate(Math.atan2(dir.dy, dir.dx) + Math.PI / 2);
+      var f = 10 + 6 * Math.abs(Math.sin(t / 90));
+      poly([[-8, 26], [8, 26], [0, 26 + f]], '#FFB42B');
+      poly([[-13, 8], [-24, 26], [-10, 22]], '#E84A5F'); poly([[13, 8], [24, 26], [10, 22]], '#E84A5F');
+      E(0, 0, 14, 28, 0, '#F4F4FA', '#9AA3C7', 3);
+      ctx.beginPath(); ctx.moveTo(-12, -14); ctx.quadraticCurveTo(0, -42, 12, -14); ctx.closePath(); ctx.fillStyle = '#E84A5F'; ctx.fill();
+      E(0, -2, 7, 7, 0, '#5BC0EB', '#2F6F9C', 3);
+    },
+    planet: function (t) {
+      E(0, 0, 25, 25, 0, '#FFC94A', '#E0A21F', 3);
+      E(-8, -6, 5, 4, 0, 'rgba(224,162,31,.6)'); E(8, 8, 4, 3, 0, 'rgba(224,162,31,.6)');
+      ctx.save(); ctx.rotate(-.35); ctx.beginPath(); ctx.ellipse(0, 0, 42, 11, 0, Math.PI * 1.05, Math.PI * 1.95, true); ctx.strokeStyle = '#FF8A3D'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+      ctx.globalAlpha = .5 + .5 * Math.sin(t / 200); star5(30, -28, 7, '#FFFFFF'); ctx.globalAlpha = 1;
+    },
+    fish: function (t, dir) {
+      if (dir.dx < 0) ctx.scale(-1, 1);
+      var sw = Math.sin(t / 150) * 6;
+      poly([[-20, 0], [-40, -16 + sw * .3], [-40, 16 + sw * .3]], '#FF7A2F', '#D85A15', 3);
+      E(4, 0, 28, 18, 0, '#FF9F43', '#D85A15', 3);
+      poly([[0, -16], [12, -26], [16, -14]], '#FF7A2F');
+      E(16, -4, 4, 4, 0, '#2A2018');
+      ctx.strokeStyle = '#D85A15'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(-4, 0, 10, -1, 1); ctx.stroke();
+      E(38, -14 - (t / 40 % 12), 3, 3, 0, null, 'rgba(255,255,255,.9)', 2);
+    },
+    chest: function (t) {
+      RR(-26, -6, 52, 30, 4, '#A0522D', '#6E3518', 3);
+      RR(-26, -24, 52, 20, 8, '#C0703A', '#6E3518', 3);
+      RR(-4, -24, 8, 48, 2, '#FFD24A');
+      RR(-6, -6, 12, 10, 2, '#FFD24A', '#C9A01E', 2);
+      ctx.globalAlpha = .5 + .5 * Math.sin(t / 160); star5(26, -30, 7, '#FFF3A0'); star5(-30, -26, 5, '#FFF3A0'); ctx.globalAlpha = 1;
+    },
+    car: function (t, dir) {
+      if (dir.dx < 0) ctx.scale(-1, 1);
+      var b = Math.sin(t / 120) * 1.2;
+      ctx.translate(0, b);
+      RR(-34, -6, 68, 22, 8, '#E84A5F', '#A8293B', 3);
+      RR(-18, -24, 34, 20, 7, '#E84A5F', '#A8293B', 3);
+      RR(-13, -20, 11, 12, 3, '#BFE6FF'); RR(1, -20, 11, 12, 3, '#BFE6FF');
+      E(30, 2, 4, 3, 0, '#FFE27A');
+      [-18, 18].forEach(function (x) { E(x, 18 - b, 10, 10, 0, '#333333'); E(x, 18 - b, 4, 4, 0, '#CCCCCC'); });
+    },
+    house: function () {
+      RR(-24, -4, 48, 32, 3, '#FFD8A8', '#B9875A', 3);
+      poly([[-32, -4], [0, -32], [32, -4]], '#D9534F', '#A83A36', 3);
+      RR(-6, 10, 12, 18, 2, '#8B5A2B');
+      RR(10, 2, 9, 9, 2, '#BFE6FF', '#7FA8C9', 2);
+      E(0, -12, 5, 5, 0, '#BFE6FF', '#7FA8C9', 2);
+    },
+    treasure: function (t) {
+      var s = 1 + .12 * Math.sin(t / 170);
+      ctx.scale(s, s); star5(0, 0, 22, '#FFD23C', '#E0A21F');
+      ctx.globalAlpha = .6 + .4 * Math.sin(t / 120); star5(16, -16, 5, '#FFFFFF'); ctx.globalAlpha = 1;
+    }
+  };
+
+  var THEMES = [
+    { id: 'cookie', name: '쿠키 냠냠', hero: 'muncher', goal: 'cookie', sheet: '#FFFDF7', wall: '#4A3F6B', trail: 'rgba(255,180,43,.85)', dead: '#EDE6F2',
+      intro: '꼭꼭이가 맛있는 쿠키를 먹고 싶대! 꼭꼭이를 쿠키까지 데려다줘.', win: '꼭꼭이가 쿠키를 냠냠 먹었어!' },
+    { id: 'bunny', name: '토끼와 당근', hero: 'bunny', goal: 'carrot', sheet: '#F3FBEA', wall: '#4F7F2E', trail: 'rgba(255,138,30,.55)', dead: '#E0EDD2',
+      intro: '배고픈 토끼가 당근을 찾고 있어! 깡충깡충, 토끼를 당근까지 데려다줘.', win: '토끼가 당근을 아삭아삭 먹었어!' },
+    { id: 'puppy', name: '강아지 뼈다귀', hero: 'puppy', goal: 'bone', sheet: '#FFF8EE', wall: '#7A4E31', trail: 'rgba(232,184,135,.9)', dead: '#F1E4D2',
+      intro: '강아지가 뼈다귀를 잃어버렸대! 킁킁, 같이 찾으러 가자.', win: '강아지가 뼈다귀를 찾았어! 멍멍!' },
+    { id: 'space', name: '우주 여행', hero: 'rocket', goal: 'planet', sheet: '#1E2A57', wall: '#C9D8FF', trail: 'rgba(255,201,74,.75)', dead: '#2B3A73',
+      intro: '로켓을 타고 우주 여행을 떠나자! 노란 별나라까지 날아가 보자. 슝!', win: '로켓이 별나라에 도착했어! 슝!' },
+    { id: 'sea', name: '바닷속 보물', hero: 'fish', goal: 'chest', sheet: '#DDF3FF', wall: '#1F5E8C', trail: 'rgba(255,159,67,.7)', dead: '#C6E2F2',
+      intro: '바닷속 물고기가 보물 상자를 찾고 있어! 뽀글뽀글, 물고기를 보물까지 데려다줘.', win: '물고기가 보물 상자를 찾았어! 반짝반짝!' },
+    { id: 'car', name: '자동차 집에 가기', hero: 'car', goal: 'house', sheet: '#EEF5E6', wall: '#55606B', trail: 'rgba(255,210,74,.9)', dead: '#DCE6D2',
+      intro: '빵빵! 자동차가 집에 가고 싶대. 길을 따라 집까지 운전해 보자.', win: '자동차가 집에 무사히 도착했어! 빵빵!' }
+  ];
+  function themeById(id) { return THEMES.filter(function (t) { return t.id === id; })[0] || THEMES[0]; }
+
+  function themeButtons(boxId) {
+    var box = $(boxId); box.replaceChildren();
+    THEMES.forEach(function (th) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'theme';
+      var c = document.createElement('canvas'); c.width = 300; c.height = 200; c.setAttribute('aria-hidden', 'true');
+      var saved = ctx; ctx = c.getContext('2d');
+      ctx.fillStyle = th.sheet; ctx.fillRect(0, 0, 300, 200);
+      ctx.strokeStyle = th.wall; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(150, 30); ctx.lineTo(150, 120); ctx.moveTo(40, 170); ctx.lineTo(260, 170); ctx.stroke();
+      at(80, 95, 120, DRAW[th.hero], 0, { dx: 1, dy: 0 }); at(222, 95, 105, DRAW[th.goal], 0);
+      ctx = saved;
+      var label = document.createElement('span'); label.textContent = th.name;
+      b.append(c, label);
+      b.addEventListener('click', function () { startTheme(th.id, boxId === 'winThemes'); });
+      box.appendChild(b);
+    });
+  }
+
+  // ================= voice + sounds =================
+  var koVoice = null, lastLine = '', bubbleTimer = 0, audio = null, useDefaultVoice = false;
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
-    var vs = speechSynthesis.getVoices();
-    var ko = vs.filter(function (v) { return /^ko/i.test(v.lang); });
+    var ko = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
     // a voice stored on the tablet works offline; "network" voices can start and then stay silent
     koVoice = ko.filter(function (v) { return v.localService; })[0] || ko[0] || null;
   }
-  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', pickVoice); }
-  var useDefaultVoice = false;
+  if ('speechSynthesis' in window) { pickVoice(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice); }
   function say(text, retry) {
+    if (!text) return;
     lastLine = text;
     var b = $('bubble'); b.textContent = text; b.hidden = false;
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
@@ -153,20 +302,19 @@ canvas { display: block; touch-action: none; }
       if (!koVoice) pickVoice();
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR'; if (koVoice && !useDefaultVoice) u.voice = koVoice;
+      u.rate = 0.92; u.pitch = 1.15; u.volume = 1;
       var t0 = 0;
       u.addEventListener('start', function () { t0 = performance.now(); });
       u.addEventListener('end', function () {
         // a sentence that "ends" almost at once was not really spoken: try the tablet's default voice once
-        if (!retry && t0 && performance.now() - t0 < 120 + text.length * 25 && !useDefaultVoice) { useDefaultVoice = true; say(text, true); }
+        if (!retry && t0 && !useDefaultVoice && performance.now() - t0 < 120 + text.length * 25) { useDefaultVoice = true; say(text, true); }
       });
-      u.rate = 0.92; u.pitch = 1.15; u.volume = 1;
-      // Safari drops an utterance queued right after cancel(); only cancel when something is talking,
-      // and keep the very first one inside the tap so iPad unlocks speech.
       watchSpeech(u);
+      // Safari drops an utterance queued right after cancel(); only cancel when something is talking
       if (speechSynthesis.speaking || speechSynthesis.pending) {
         speechSynthesis.cancel();
-        setTimeout(function () { speechSynthesis.speak(u); speechSynthesis.resume && speechSynthesis.resume(); }, 80);
-      } else { speechSynthesis.speak(u); speechSynthesis.resume && speechSynthesis.resume(); }
+        setTimeout(function () { speechSynthesis.speak(u); if (speechSynthesis.resume) speechSynthesis.resume(); }, 80);
+      } else { speechSynthesis.speak(u); if (speechSynthesis.resume) speechSynthesis.resume(); }
     } catch (e) { /* speech not available: the bubble still shows the words */ }
   }
   // If the tablet has no Korean voice, Chrome stays silent without an error: notice that and tell the parent.
@@ -183,8 +331,8 @@ canvas { display: block; touch-action: none; }
     var hasKo = vs.some(function (v) { return /^ko/i.test(v.lang); });
     $('voiceNote').textContent = !('speechSynthesis' in window)
       ? '이 브라우저는 읽어 주기를 지원하지 않아요. 크롬이나 사파리로 열어 주세요.'
-      : (hasKo ? '목소리가 나오지 않았어요. 볼륨(미디어 볼륨)을 올리고 앱을 다시 열어 보세요.'
-               : '태블릿에 한국어 읽어 주기 음성이 없어요. 설정 → 일반 관리 → 텍스트 음성 변환(TTS)에서 한국어 음성 데이터를 설치하고, 크롬을 완전히 닫았다가 다시 열어 주세요.');
+      : (hasKo ? '목소리가 나오지 않았어요. 미디어 볼륨을 올리고 크롬을 다시 열어 보세요.'
+               : '태블릿에 한국어 읽어 주기 음성이 없어요. 설정에서 "텍스트 음성"을 검색해 한국어 음성 데이터를 설치하고, 크롬을 완전히 닫았다가 다시 열어 주세요.');
     $('voiceNote').hidden = false;
   }
   function tone(freq, dur, type, vol) {
@@ -197,45 +345,67 @@ canvas { display: block; touch-action: none; }
     } catch (e) { /* ignore */ }
   }
   function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
-  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function sparkle() { [988, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 'sine', 0.08); }, i * 70); }); }
+  function unlockAudio() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { audio = null; }
+  }
 
-  // ---------------- maze ----------------
-  var N = 1, E = 2, S = 4, W = 8, DX = {}, DY = {}, OPP = {};
-  DX[N] = 0; DY[N] = -1; DX[E] = 1; DY[E] = 0; DX[S] = 0; DY[S] = 1; DX[W] = -1; DY[W] = 0;
-  OPP[N] = S; OPP[S] = N; OPP[E] = W; OPP[W] = E;
-  var maze = null;    // { cols, rows, open: Uint8Array (bitmask of open sides), start, goal }
+  // ================= maze =================
+  var N = 1, Ea = 2, S = 4, W = 8, DX = {}, DY = {}, OPP = {};
+  DX[N] = 0; DY[N] = -1; DX[Ea] = 1; DY[Ea] = 0; DX[S] = 0; DY[S] = 1; DX[W] = -1; DY[W] = 0;
+  OPP[N] = S; OPP[S] = N; OPP[Ea] = W; OPP[W] = Ea;
+  var maze = null;
+  var BASE = { easy: 4, normal: 6, hard: 8 };
+  var MIN_CELL = 44;   // big enough for a small finger
   function sizeFor(level) {
-    var rows = Math.min(3 + Math.floor((level - 1) / 2), 9);
-    var board = $('board').getBoundingClientRect();
-    var wide = board.width > board.height * 1.15;
-    var cols = wide ? Math.min(rows + Math.ceil(rows / 2), 13) : rows;
+    var r = $('board').getBoundingClientRect(), top = 64, pad = 28;
+    var maxRows = Math.max(4, Math.min(14, Math.floor((r.height - top - pad) / MIN_CELL)));
+    var maxCols = Math.max(4, Math.min(20, Math.floor((r.width - pad) / MIN_CELL)));
+    var rows = Math.min((BASE[state.diff] || 6) + Math.floor((level - 1) / 2), maxRows);
+    var aspect = r.width / Math.max(1, r.height - top);
+    var cols = Math.max(Math.min(rows, maxCols), Math.min(maxCols, Math.round(rows * aspect * 0.95)));
     return { cols: cols, rows: rows };
   }
   function makeMaze(cols, rows) {
-    var open = new Uint8Array(cols * rows), seen = new Uint8Array(cols * rows);
-    var stack = [0]; seen[0] = 1;
+    var n = cols * rows, open = new Uint8Array(n), seen = new Uint8Array(n);
+    var first = Math.floor(Math.random() * rows) * cols;      // somewhere on the left edge
+    var stack = [first]; seen[first] = 1;
     while (stack.length) {
       var c = stack[stack.length - 1], x = c % cols, y = (c / cols) | 0, opts = [];
-      [N, E, S, W].forEach(function (d) {
+      [N, Ea, S, W].forEach(function (d) {
         var nx = x + DX[d], ny = y + DY[d];
         if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny * cols + nx]) opts.push(d);
       });
       if (!opts.length) { stack.pop(); continue; }
-      var d = pick(opts), n = (y + DY[d]) * cols + x + DX[d];
-      open[c] |= d; open[n] |= OPP[d]; seen[n] = 1; stack.push(n);
+      var d = pick(opts), nn = (y + DY[d]) * cols + x + DX[d];
+      open[c] |= d; open[nn] |= OPP[d]; seen[nn] = 1; stack.push(nn);
     }
-    return { cols: cols, rows: rows, open: open, start: 0, goal: cols * rows - 1 };
+    maze = { cols: cols, rows: rows, open: open, start: first, goal: 0, items: [] };
+    // goal = the cell farthest from the start, so the trip is long
+    var dist = distances(first), far = 0;
+    for (var i = 0; i < n; i++) if (dist[i] > dist[far]) far = i;
+    maze.goal = far;
+    // hidden stars at the end of side roads: dead ends become places to explore
+    var ends = [];
+    for (var j = 0; j < n; j++) if (j !== maze.start && j !== maze.goal && degree(j) === 1) ends.push(j);
+    ends.sort(function () { return Math.random() - .5; });
+    maze.items = ends.slice(0, rows >= 7 ? 3 : 2);
   }
   function neighbors(c) {
     var out = [], x = c % maze.cols, y = (c / maze.cols) | 0;
-    [N, E, S, W].forEach(function (d) { if (maze.open[c] & d) out.push((y + DY[d]) * maze.cols + x + DX[d]); });
+    [N, Ea, S, W].forEach(function (d) { if (maze.open[c] & d) out.push((y + DY[d]) * maze.cols + x + DX[d]); });
     return out;
   }
   function degree(c) { return neighbors(c).length; }
-  function bfs(from, to) {   // shortest route as a list of cells, from → to inclusive
+  function distances(from) {
+    var d = new Int32Array(maze.cols * maze.rows).fill(-1), q = [from]; d[from] = 0;
+    for (var qi = 0; qi < q.length; qi++) { var c = q[qi]; neighbors(c).forEach(function (n) { if (d[n] < 0) { d[n] = d[c] + 1; q.push(n); } }); }
+    return d;
+  }
+  function bfs(from, to) {
     var prev = new Int32Array(maze.cols * maze.rows).fill(-2), q = [from]; prev[from] = -1;
-    while (q.length) {
-      var c = q.shift(); if (c === to) break;
+    for (var qi = 0; qi < q.length; qi++) {
+      var c = q[qi]; if (c === to) break;
       neighbors(c).forEach(function (n) { if (prev[n] === -2) { prev[n] = c; q.push(n); } });
     }
     if (prev[to] === -2) return null;
@@ -243,60 +413,77 @@ canvas { display: block; touch-action: none; }
     return route.reverse();
   }
 
-  // ---------------- play state ----------------
-  var path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false;
+  // ================= play state =================
+  var TH = THEMES[0], path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false, found = 0;
   var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0;
-  var bounce = 0, confetti = [];
+  var bounce = 0, confetti = [], heading = { dx: 1, dy: 0 }, faceX = 1;
 
   function newLevel(intro) {
     var sz = sizeFor(state.level);
-    maze = makeMaze(sz.cols, sz.rows);
+    makeMaze(sz.cols, sz.rows);
     path = [maze.start]; dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
-    won = false; autoHints = 0; saidHalf = false; confetti = [];
+    won = false; autoHints = 0; saidHalf = false; confetti = []; found = 0; heading = { dx: 1, dy: 0 }; faceX = 1;
     startDist = bfs(maze.start, maze.goal).length - 1;
     lastMove = performance.now();
-    $('levelText').textContent = '미로 ' + state.level;
-    $('starCount').textContent = state.stars;
+    renderBar();
     resize();
     if (intro) say(intro);
   }
-
-  function showHint(cells, kind, ms) {
-    hints = { cells: cells, kind: kind, until: performance.now() + (ms || 5000) };
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren();
+    var b = document.createElement('b'); b.textContent = '미로 ' + state.level; lt.appendChild(b);
+    if (maze && (maze.items.length + found)) lt.appendChild(document.createTextNode(' · 숨은 별 ' + found + '/' + (maze.items.length + found)));
   }
+
+  function showHint(cells, kind, ms) { hints = { cells: cells, kind: kind, until: performance.now() + (ms || 5000) }; }
   function helpMe(auto) {
     if (won) return;
     var cur = path[path.length - 1], route = bfs(cur, maze.goal);
     if (!route) return;
-    var steps = auto && autoHints > 2 ? 6 : 4;
+    var steps = auto && autoHints > 2 ? 5 : 3;
     showHint(route.slice(1, 1 + steps), 'go', 6000);
     lastMove = performance.now();
     say(auto ? withName(pick(['초록 점을 따라가 볼까?', '여기로 가 보자! 초록 점 보이지?'])) : pick(['초록 점을 따라가 봐!', '이쪽으로 가 볼까?']));
     tone(880, 0.15, 'sine', 0.06);
   }
 
-  function hitDeadEnd(c) {
-    // walk back along the trail to the last place where the road splits
+  function hitDeadEnd(gotStar) {
     var i = path.length - 1, back = [];
     while (i > 0) { back.push(path[i]); i--; if (degree(path[i]) >= 3) break; }
-    back.forEach(function (b) { dead.add(b); });
     var junction = path[i];
+    back.forEach(function (b) { dead.add(b); });
     var fresh = neighbors(junction).filter(function (n) { return !dead.has(n) && path.indexOf(n) < 0; });
     showHint(back.slice(1).concat([junction]).concat(fresh), 'back', 6000);
-    say(pick(['앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', '막힌 길이야! 탐험가는 다시 돌아가면 돼.']));
-    tone(330, 0.25, 'triangle', 0.07);
+    if (gotStar) {
+      say(pick(['숨은 별을 찾았다! 이제 파란 점을 따라 돌아가자.', '와, 반짝 별이다! 다시 돌아가서 길을 찾아보자.']));
+    } else {
+      say(pick(['앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', '막힌 길이야! 탐험가는 다시 돌아가면 돼.']));
+      tone(330, 0.25, 'triangle', 0.07);
+    }
   }
 
-  function onMove(forward) {
+  function onMove(forward, from) {
     lastMove = performance.now(); autoHints = 0; bounce = 1;
     var cur = path[path.length - 1];
+    if (from !== undefined && from !== cur) {
+      var dx = (cur % maze.cols) - (from % maze.cols), dy = ((cur / maze.cols) | 0) - ((from / maze.cols) | 0);
+      heading = { dx: dx, dy: dy }; if (dx) faceX = dx;
+    }
     if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
     if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
+    var gotStar = false, k = maze.items.indexOf(cur);
+    if (k >= 0) {
+      maze.items.splice(k, 1); found++; gotStar = true;
+      state.stars++; store.set('stars', state.stars); sparkle(); burst(cur, 30);
+      renderBar();
+    }
     if (cur === maze.goal) { win(); return; }
-    if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(cur); return; }
-    if (forward && !saidHalf && startDist >= 6) {
+    if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
+    if (gotStar) say(pick(['숨은 별을 찾았다!', '반짝 별 하나 찾았어!']));
+    if (forward && !saidHalf && startDist >= 8) {
       var r = bfs(cur, maze.goal);
-      if (r && r.length - 1 <= startDist / 2) { saidHalf = true; say(pick(['반이나 왔어! 잘하고 있어!', '와, 쿠키가 가까워졌어!'])); }
+      if (r && r.length - 1 <= startDist / 2) { saidHalf = true; say(pick(['반이나 왔어! 잘하고 있어!', '와, 도착점이 가까워졌어!'])); }
     }
   }
 
@@ -305,43 +492,54 @@ canvas { display: block; touch-action: none; }
     var cur = path[path.length - 1];
     if (c === cur) return;
     var idx = path.indexOf(c);
-    if (idx >= 0) { path.length = idx + 1; onMove(false); return; }
+    if (idx >= 0) { path.length = idx + 1; onMove(false, cur); return; }
     var route = bfs(cur, c);
     // follow the finger only along open road, up to 3 cells at a time (fast swipes)
     if (route && route.length <= 4) {
       for (var k = 1; k < route.length; k++) {
-        var j = path.indexOf(route[k]);
+        var prev = path[path.length - 1], j = path.indexOf(route[k]);
         if (j >= 0) path.length = j + 1; else path.push(route[k]);
-        onMove(j < 0);
-        if (won || hints.kind === 'back' && performance.now() < hints.until && degree(route[k]) === 1) break;
+        onMove(j < 0, prev);
+        if (won || (degree(route[k]) === 1 && j < 0)) break;
       }
     }
   }
 
-  function win() {
-    won = true; hints.cells = [];
-    state.stars++; store.set('stars', state.stars); $('starCount').textContent = state.stars;
-    chime();
-    var g = geom();
-    for (var i = 0; i < 90; i++) confetti.push({ x: g.ox + (maze.goal % maze.cols + .5) * g.cs, y: g.oy + (((maze.goal / maze.cols) | 0) + .5) * g.cs,
-      vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
-    var line = withName(pick(['해냈어! 꼭꼭이가 쿠키를 냠냠 먹었어!', '최고야! 쿠키에 도착했어!', '대단해! 혼자서 길을 찾았네!']));
-    say(line);
-    setTimeout(function () {
-      $('winTitle').textContent = pick(['해냈어!', '최고야!', '대단해!']);
-      $('winText').textContent = '별을 ' + state.stars + '개 모았어요';
-      $('winCover').hidden = false;
-    }, 1600);
+  function burst(cell, n) {
+    var p = center(cell);
+    for (var i = 0; i < n; i++) confetti.push({ x: p[0], y: p[1], vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6,
+      c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
   }
 
-  // ---------------- drawing ----------------
-  var cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null;
-  function geom() { return G; }
+  function win() {
+    won = true; hints.cells = [];
+    state.stars++; store.set('stars', state.stars); renderBar();
+    chime(); burst(maze.goal, 90);
+    var extra = found ? ' 숨은 별도 ' + found + '개나 찾았네!' : '';
+    say(withName(pick(['해냈어! ', '최고야! ', '대단해! ']) + TH.win + extra));
+    state.level++; store.set('level', state.level);
+    setTimeout(function () {
+      $('winTitle').textContent = pick(['해냈어!', '최고야!', '대단해!']);
+      $('winText').textContent = '지금까지 별을 ' + state.stars + '개 모았어요';
+      $('winCover').hidden = false;
+    }, 2200);
+  }
+
+  function startTheme(id, fromWin) {
+    unlockAudio();
+    TH = themeById(id); state.theme = id;
+    $('startCover').hidden = true; $('winCover').hidden = true;
+    var bigger = fromWin && state.level % 2 === 1 ? ' 이번엔 미로가 조금 더 커졌어!' : '';
+    newLevel(withName(TH.intro) + bigger + ' 반짝이는 숨은 별도 찾아봐!');
+  }
+
+  // ================= drawing the board =================
+  var cv = $('cv'), bctx = cv.getContext('2d'), dpr = 1, G = null;
   function resize() {
     if (!maze) return;
     var r = $('board').getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    var pad = 14, top = 64;   // room for the speech bubble
+    var pad = 14, top = 64;
     var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - top) / maze.rows));
     cs = Math.max(cs, 24);
     var w = Math.min(r.width, maze.cols * cs + pad * 2), h = Math.min(r.height, maze.rows * cs + pad * 2 + top);
@@ -349,90 +547,65 @@ canvas { display: block; touch-action: none; }
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     G = { cs: cs, ox: (w - maze.cols * cs) / 2, oy: top + (h - top - maze.rows * cs) / 2, w: w, h: h };
   }
-  window.addEventListener('resize', function () { resize(); });
-
+  window.addEventListener('resize', resize);
   function center(c) { return [G.ox + (c % maze.cols + .5) * G.cs, G.oy + (((c / maze.cols) | 0) + .5) * G.cs]; }
-  function drawFace(x, y, s, t) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(s / 120, s / 120); ctx.translate(-60, -60);
-    ctx.fillStyle = '#FFB42B'; ctx.beginPath(); ctx.arc(60, 60, 54, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#C98410'; ctx.lineWidth = 5; ctx.stroke();
-    ctx.fillStyle = '#2A2018'; [[41, 50], [79, 50]].forEach(function (e) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 5.5, 7.5, 0, 0, 7); ctx.fill(); });
-    ctx.fillStyle = 'rgba(255,143,126,.8)'; [[27, 71], [93, 71]].forEach(function (e) { ctx.beginPath(); ctx.ellipse(e[0], e[1], 9, 6, 0, 0, 7); ctx.fill(); });
-    var open = .35 + .65 * Math.abs(Math.sin(t / 260));
-    ctx.save(); ctx.translate(60, 76); ctx.scale(1, open); ctx.translate(-60, -76);
-    ctx.fillStyle = '#8A3423'; ctx.beginPath(); ctx.moveTo(43, 76); ctx.quadraticCurveTo(60, 99, 77, 76); ctx.quadraticCurveTo(60, 83, 43, 76); ctx.fill();
-    ctx.restore(); ctx.restore();
-  }
-  function drawCookie(x, y, s, t) {
-    var wob = 1 + .05 * Math.sin(t / 300);
-    ctx.save(); ctx.translate(x, y); ctx.scale(wob, wob);
-    ctx.fillStyle = '#C98A4B'; ctx.beginPath(); ctx.arc(0, 0, s * .36, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#9C6430'; ctx.lineWidth = s * .04; ctx.stroke();
-    ctx.fillStyle = '#5A3418';
-    [[-.12, -.1], [.1, -.14], [.02, .06], [-.14, .12], [.15, .1]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0] * s, p[1] * s, s * .045, 0, 7); ctx.fill(); });
-    ctx.restore();
-  }
 
   function frame(t) {
     requestAnimationFrame(frame);
     if (!maze || !G) return;
+    ctx = bctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, G.w, G.h);
     var cs = G.cs, W2 = maze.cols * cs, H2 = maze.rows * cs;
-    // sheet
-    ctx.fillStyle = '#FFFDF7'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16, 18) : ctx.rect(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16); ctx.fill();
-    // explored dead ends
-    ctx.fillStyle = '#E9E1EF';
+    RR(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16, 18, TH.sheet);
+    if (TH.id === 'space') {   // a few twinkles on the night sheet
+      for (var s = 0; s < 18; s++) { var sx = G.ox + ((s * 97) % 100) / 100 * W2, sy = G.oy + ((s * 61) % 100) / 100 * H2;
+        ctx.globalAlpha = .25 + .25 * Math.sin(t / 400 + s); E(sx, sy, 1.6, 1.6, 0, '#FFFFFF'); } ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = TH.dead;
     dead.forEach(function (c) { if (path.indexOf(c) < 0) ctx.fillRect(G.ox + (c % maze.cols) * cs + 2, G.oy + ((c / maze.cols) | 0) * cs + 2, cs - 4, cs - 4); });
-    // start pad
-    var s0 = center(maze.start);
-    ctx.fillStyle = 'rgba(255,180,43,.18)'; ctx.beginPath(); ctx.arc(s0[0], s0[1], cs * .42, 0, 7); ctx.fill();
-    // hints
     var now = performance.now();
     if (hints.cells.length && now < hints.until) {
       var pulse = .55 + .45 * Math.sin(now / 180);
       hints.cells.forEach(function (c, i) {
-        var p = center(c);
-        ctx.fillStyle = hints.kind === 'back' ? 'rgba(61,143,214,' + (.6 + .4 * pulse) + ')' : 'rgba(47,181,124,' + (.6 + .4 * pulse) + ')';
-        ctx.beginPath(); ctx.arc(p[0], p[1], cs * (.16 + .04 * pulse) * (1 - i * .05), 0, 7); ctx.fill();
+        var p = center(c), rad = cs * (.16 + .04 * pulse) * (1 - i * .05);
+        E(p[0], p[1], rad, rad, 0, hints.kind === 'back' ? 'rgba(61,143,214,' + (.6 + .4 * pulse) + ')' : 'rgba(47,181,124,' + (.6 + .4 * pulse) + ')');
       });
     }
-    // trail (the crayon line)
     if (path.length > 1) {
-      ctx.strokeStyle = 'rgba(255,180,43,.85)'; ctx.lineWidth = cs * .28; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = TH.trail; ctx.lineWidth = cs * .28; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); path.forEach(function (c, i) { var p = center(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
     }
-    // walls
-    ctx.strokeStyle = '#4A3F6B'; ctx.lineWidth = Math.max(4, cs * .11); ctx.lineCap = 'round';
+    ctx.strokeStyle = TH.wall; ctx.lineWidth = Math.max(4, cs * .11); ctx.lineCap = 'round';
     ctx.beginPath();
     for (var c = 0; c < maze.cols * maze.rows; c++) {
       var x = G.ox + (c % maze.cols) * cs, y = G.oy + ((c / maze.cols) | 0) * cs, o = maze.open[c];
       if (!(o & N)) { ctx.moveTo(x, y); ctx.lineTo(x + cs, y); }
       if (!(o & W)) { ctx.moveTo(x, y); ctx.lineTo(x, y + cs); }
-      if ((c % maze.cols) === maze.cols - 1 && !(o & E)) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); }
+      if ((c % maze.cols) === maze.cols - 1 && !(o & Ea)) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); }
       if (((c / maze.cols) | 0) === maze.rows - 1 && !(o & S)) { ctx.moveTo(x, y + cs); ctx.lineTo(x + cs, y + cs); }
     }
     ctx.stroke();
-    // goal + hero
+    maze.items.forEach(function (it) { var p = center(it); at(p[0], p[1], cs * .7, DRAW.treasure, t); });
     var gp = center(maze.goal);
-    if (!won) drawCookie(gp[0], gp[1], cs, t);
+    if (!won) at(gp[0], gp[1], cs * .95, DRAW[TH.goal], t);
     var hp = center(path[path.length - 1]);
     bounce *= .86;
-    drawFace(hp[0], hp[1], cs * .78 * (1 + bounce * .18), t);
-    // confetti
+    var heroDir = TH.hero === 'rocket' ? heading : { dx: faceX, dy: 0 };
+    at(hp[0], hp[1], cs * .9 * (1 + bounce * .15), DRAW[TH.hero], t, heroDir);
     if (confetti.length) {
       confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012;
         ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); });
       ctx.globalAlpha = 1;
       confetti = confetti.filter(function (p) { return p.life > 0; });
     }
-    // help when stuck: nothing happened for a while
-    if (!won && $('startCover').hidden && $('winCover').hidden && now - lastMove > (autoHints ? 12000 : 9000)) { autoHints++; helpMe(true); }
-    $('hintBtn').classList.toggle('glow', !won && now - lastMove > 6000);
+    var playing = !won && $('startCover').hidden && $('winCover').hidden;
+    if (playing && now - lastMove > 14000) { autoHints++; helpMe(true); }
+    $('hintBtn').classList.toggle('glow', playing && now - lastMove > 9000);
   }
   requestAnimationFrame(frame);
 
-  // ---------------- touch ----------------
+  // ================= touch =================
   function cellAt(e) {
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left - G.ox, y = e.clientY - r.top - G.oy;
     if (x < 0 || y < 0) return -1;
@@ -446,38 +619,31 @@ canvas { display: block; touch-action: none; }
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     var c = cellAt(e), cur = path[path.length - 1];
     if (c === cur || path.indexOf(c) >= 0 || neighbors(cur).indexOf(c) >= 0) { dragging = true; tryStep(c); }
-    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); say('꼭꼭이를 손가락으로 꾹 누르고 끌어 봐!'); }
+    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); say('친구를 손가락으로 꾹 누르고 끌어 봐!'); }
   });
   cv.addEventListener('pointermove', function (e) { if (dragging) tryStep(cellAt(e)); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
 
-  // ---------------- buttons ----------------
+  // ================= buttons =================
   $('kidName').value = state.name;
   $('kidName').addEventListener('input', function (e) { state.name = e.target.value.trim(); store.set('name', state.name); });
-  $('startBtn').addEventListener('click', function () {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume && audio.resume(); } catch (e) { audio = null; }
-    $('startCover').hidden = true;
-    newLevel(withName('꼭꼭이가 맛있는 쿠키를 먹고 싶대! 손가락으로 꼭꼭이를 끌어서 쿠키까지 데려다줘.'));
-  });
-  $('nextBtn').addEventListener('click', function () {
-    $('winCover').hidden = true;
-    state.level++; store.set('level', state.level);
-    var bigger = state.level % 2 === 1;
-    newLevel(bigger ? '이번엔 조금 더 큰 미로야! 출발!' : pick(['새 미로야! 쿠키를 찾아 가 보자!', '이번 쿠키는 어디 있을까? 출발!']));
-  });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); state.level = 1; store.set('level', 1); });
   $('resetBtn').addEventListener('click', function () {
-    state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0);
+    state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0); renderBar();
     $('resetBtn').textContent = '처음 미로부터 시작해요';
   });
   $('voiceTest').addEventListener('click', function () {
+    unlockAudio();
     speechOk = false; speechChecks = 0; $('voiceNote').hidden = true;
     say('안녕! 나는 꼭꼭이야. 내 목소리 들리니?');
     setTimeout(function () { if (speechOk) { $('voiceNote').textContent = '목소리가 잘 나와요.'; $('voiceNote').hidden = false; } }, 2600);
   });
   $('hintBtn').addEventListener('click', function () { helpMe(false); });
   $('sayBtn').addEventListener('click', function () { if (lastLine) say(lastLine); });
+  themeButtons('startThemes'); themeButtons('winThemes');
 
-  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get hints() { return hints; }, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
+  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get hints() { return hints; }, get found() { return found; }, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
   // draw a maze behind the start screen so the first frame already shows the game
   newLevel('');
 })();
