@@ -95,7 +95,7 @@ canvas#cv { display: block; touch-action: none; }
     <button type="button" class="go" id="startBtn">시작!</button>
     <div class="parent">
       <label for="diff">어려움 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
-      <label for="voiceMode">목소리 <select id="voiceMode"><option value="net">인터넷 목소리 (추천)</option><option value="device">태블릿 목소리</option></select></label>
+      <label for="voiceMode">목소리 <select id="voiceMode"><option value="clip">꼭꼭이 목소리 (추천)</option><option value="device">태블릿 목소리</option></select></label>
       <button type="button" class="link" id="voiceTest">목소리 시험</button>
       <button type="button" class="link" id="resetBtn">처음 미로부터</button>
     </div>
@@ -213,36 +213,55 @@ canvas#cv { display: block; touch-action: none; }
   function drawGoal(th, x, y, s, t) { var k = 1 + .06 * Math.sin(t / 300); drawEmoji(th.goal, x, y, s * k, 0); }
 
   // ================= voice =================
-  // Main voice: Korean speech audio from Google Translate, played like any sound effect (works on
-  // tablets whose built-in reader stays silent). Falls back to the tablet's own reader if it fails.
-  var TTS_URL = 'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ko&client=gtx&q=';
-  var voiceMode = store.get('voiceMode', 'net');
-  var player = new Audio(); player.preload = 'auto';
-  var queue = [], current = '', netBroken = false, lastLine = '', bubbleTimer = 0, audio = null, koVoice = null;
-  function chunks(text) {
-    var parts = text.match(/[^.!?]+[.!?]*/g) || [text], out = [], buf = '';
-    parts.forEach(function (p) { p = p.trim(); if (!p) return; if ((buf + ' ' + p).length > 180) { if (buf) out.push(buf); buf = p; } else buf = buf ? buf + ' ' + p : p; });
-    if (buf) out.push(buf);
-    return out;
+  // Every sentence is a recorded clip in voice/ next to this page, played through Web Audio
+  // (the same path as the sound effects). The tablet's own reader is only a fallback.
+  var LINES = {
+    yejun: '예준아,', stars: '반짝이는 숨은 별도 찾아봐!', bigger: '이번엔 미로가 조금 더 커졌어!',
+    great0: '해냈어!', great1: '최고야!', great2: '대단해!',
+    found1: '숨은 별도 한 개나 찾았네!', found2: '숨은 별도 두 개나 찾았네!', found3: '숨은 별도 세 개나 찾았네!',
+    hintA0: '초록 점을 따라가 볼까?', hintA1: '여기로 가 보자! 초록 점 보이지?', hint0: '초록 점을 따라가 봐!', hint1: '이쪽으로 가 볼까?',
+    starDead0: '숨은 별을 찾았다! 이제 파란 점을 따라 돌아가자.', starDead1: '와, 반짝 별이다! 다시 돌아가서 길을 찾아보자.',
+    dead0: '앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', dead1: '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', dead2: '막힌 길이야! 탐험가는 다시 돌아가면 돼.',
+    star0: '숨은 별을 찾았다!', star1: '반짝 별 하나 찾았어!', half0: '반이나 왔어! 잘하고 있어!', half1: '와, 도착점이 가까워졌어!',
+    nudge: '친구가 있는 곳을 꾹 누르고 끌어 봐!', test: '안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?'
+  };
+  function textOf(id) {
+    var m = /^(intro|win)(\d+)$/.exec(id);
+    if (m) return THEMES[+m[2]][m[1]];
+    return LINES[id] || '';
   }
-  function playNext() {
-    current = queue.shift() || '';
-    if (!current) return;
-    player.src = TTS_URL + encodeURIComponent(current);
-    var pr = player.play();
-    if (pr && pr.catch) pr.catch(function (err) { if (!err || err.name !== 'AbortError') netFail(); });
+  var voiceMode = store.get('voiceMode2', 'clip');
+  var lastIds = null, bubbleTimer = 0, audio = null, voiceGain = null, koVoice = null, clipCache = {}, playing = [], token = 0;
+  function loadClip(id) {
+    if (!clipCache[id]) {
+      clipCache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
+        .then(function (buf) { return new Promise(function (res, rej) { audio.decodeAudioData(buf, res, rej); }); });
+      clipCache[id].catch(function () { delete clipCache[id]; });
+    }
+    return clipCache[id];
   }
-  function netFail() {
-    if (netBroken) return;
-    netBroken = true;
-    var rest = [current].concat(queue).join(' '); queue = [];
-    showNote('인터넷 목소리를 쓸 수 없어서 태블릿 목소리로 바꿨어요. 소리가 안 나면 인터넷 연결을 확인해 주세요.');
-    sayDevice(rest);
+  function stopVoice() {
+    playing.forEach(function (src) { try { src.stop(); } catch (e) { /* already done */ } }); playing = [];
+    try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
-  player.addEventListener('ended', playNext);
-  var testing = false;
-  player.addEventListener('playing', function () { if (testing) { testing = false; showNote('인터넷 목소리가 나오고 있어요. 그래도 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); } });
-  player.addEventListener('error', function () { if (current) netFail(); });
+  function playClips(ids, text) {
+    var my = ++token;
+    stopVoice();
+    if (!audio) { sayDevice(text); return; }
+    Promise.all(ids.map(loadClip)).then(function (bufs) {
+      if (my !== token) return;
+      var t = audio.currentTime + 0.05;
+      bufs.forEach(function (b) {
+        var src = audio.createBufferSource(); src.buffer = b; src.connect(voiceGain); src.start(t);
+        playing.push(src); t += b.duration + 0.12;
+      });
+      if (testing) { testing = false; showNote('꼭꼭이 목소리가 나오고 있어요. 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); }
+    }, function () {
+      if (my !== token) return;
+      if (testing) { testing = false; showNote('목소리 파일을 찾지 못했어요. GitHub에 voice 폴더가 올라가 있는지 확인해 주세요. 지금은 태블릿 목소리로 읽어요.'); }
+      sayDevice(text);
+    });
+  }
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
     var ko = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
@@ -254,21 +273,23 @@ canvas#cv { display: block; touch-action: none; }
     try {
       if (!koVoice) pickVoice();
       var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 0.92; u.pitch = 1.15;
-      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(function () { speechSynthesis.speak(u); }, 80); }
-      else speechSynthesis.speak(u);
+      speechSynthesis.speak(u);
     } catch (e) { /* the bubble still shows the words */ }
   }
-  function say(text) {
-    if (!text) return;
-    lastLine = text;
+  var testing = false;
+  // speak(['yejun', 'intro12', 'stars']): shows the words and plays the clips in order
+  function speak(ids) {
+    ids = ids.filter(function (id) { return !!textOf(id); });
+    if (!ids.length) return;
+    lastIds = ids;
+    var text = ids.map(textOf).join(' ');
     var b = $('bubble'); b.textContent = text; b.hidden = false;
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
-    if (voiceMode === 'net' && !netBroken) {
-      try { player.pause(); } catch (e) { /* ignore */ }
-      queue = chunks(text); playNext();
-    } else sayDevice(text);
+    if (voiceMode === 'device') { stopVoice(); sayDevice(text); } else playClips(ids, text);
   }
+  function preload(ids) { if (audio) ids.forEach(function (id) { loadClip(id).catch(function () {}); }); }
   function showNote(text) { $('voiceNote').textContent = text; $('voiceNote').hidden = false; }
+  function r(n) { return Math.floor(Math.random() * n); }
 
   // ================= sound effects =================
   function tone(freq, dur, type, vol) {
@@ -282,7 +303,12 @@ canvas#cv { display: block; touch-action: none; }
   }
   function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
   function sparkle() { [988, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 'sine', 0.08); }, i * 70); }); }
-  function unlockAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlockAudio() {
+    try {
+      if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
+      if (audio.resume) audio.resume();
+    } catch (e) { audio = null; }
+  }
 
   // ================= maze =================
   var N = 1, Ea = 2, S = 4, W = 8, DX = {}, DY = {}, OPP = {};
@@ -364,7 +390,6 @@ canvas#cv { display: block; touch-action: none; }
     startDist = bfs(maze.start, maze.goal).length - 1;
     lastMove = performance.now();
     renderBar(); resize();
-    if (intro) say(intro);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -381,7 +406,7 @@ canvas#cv { display: block; touch-action: none; }
     var steps = D().hintSteps + (auto && autoHints > 2 ? 2 : 0);
     showHint(route.slice(1, 1 + steps), 'go', 6000);
     lastMove = performance.now();
-    say(auto ? NAME + ', ' + pick(['초록 점을 따라가 볼까?', '여기로 가 보자! 초록 점 보이지?']) : pick(['초록 점을 따라가 봐!', '이쪽으로 가 볼까?']));
+    speak(auto ? ['yejun', 'hintA' + r(2)] : ['hint' + r(2)]);
     tone(880, 0.15, 'sine', 0.06);
   }
 
@@ -392,8 +417,8 @@ canvas#cv { display: block; touch-action: none; }
     back.forEach(function (b) { dead.add(b); });
     var fresh = neighbors(junction).filter(function (n) { return !dead.has(n) && path.indexOf(n) < 0; });
     showHint(back.slice(1).concat([junction]).concat(fresh), 'back', 6000);
-    if (gotStar) say(pick(['숨은 별을 찾았다! 이제 파란 점을 따라 돌아가자.', '와, 반짝 별이다! 다시 돌아가서 길을 찾아보자.']));
-    else { say(pick(['앗, 막혔네! 괜찮아. 파란 점을 따라 돌아가 보자.', '여기는 길이 없어. 돌아가서 다른 길로 가 볼까?', '막힌 길이야! 탐험가는 다시 돌아가면 돼.'])); tone(330, 0.25, 'triangle', 0.07); }
+    if (gotStar) speak(['starDead' + r(2)]);
+    else { speak(['dead' + r(3)]); tone(330, 0.25, 'triangle', 0.07); }
   }
 
   function onMove(forward) {
@@ -405,10 +430,10 @@ canvas#cv { display: block; touch-action: none; }
     if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); sparkle(); burst(cur, 30); renderBar(); }
     if (cur === maze.goal) { win(); return; }
     if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
-    if (gotStar) say(pick(['숨은 별을 찾았다!', '반짝 별 하나 찾았어!']));
+    if (gotStar) speak(['star' + r(2)]);
     if (forward && !saidHalf && startDist >= 10) {
-      var r = bfs(cur, maze.goal);
-      if (r && r.length - 1 <= startDist / 2) { saidHalf = true; say(pick(['반이나 왔어! 잘하고 있어!', '와, 도착점이 가까워졌어!'])); }
+      var rt = bfs(cur, maze.goal);
+      if (rt && rt.length - 1 <= startDist / 2) { saidHalf = true; speak(['half' + r(2)]); }
     }
   }
 
@@ -447,8 +472,7 @@ canvas#cv { display: block; touch-action: none; }
     won = true; hints.cells = [];
     state.stars++; store.set('stars', state.stars); renderBar();
     chime(); burst(maze.goal, 90);
-    var extra = found ? ' 숨은 별도 ' + found + '개나 찾았네!' : '';
-    say(NAME + ', ' + pick(['해냈어! ', '최고야! ', '대단해! ']) + TH.win + extra);
+    speak(['yejun', 'great' + r(3), 'win' + TH.i].concat(found ? ['found' + Math.min(found, 3)] : []));
     state.level++; store.set('level', state.level);
     setTimeout(function () {
       $('winPic').textContent = TH.hero === '꼭꼭이' ? '🍪' : TH.hero + TH.goal;
@@ -460,11 +484,12 @@ canvas#cv { display: block; touch-action: none; }
 
   function play() {
     unlockAudio();
-    try { player.play().catch(function () {}); player.pause(); } catch (e) { /* unlock the voice player inside the tap */ }
     TH = nextTheme();
     $('startCover').hidden = true; $('winCover').hidden = true;
-    var bigger = state.level > 1 && (state.level - 1) % D().every === 0 ? ' 이번엔 미로가 조금 더 커졌어!' : '';
-    newLevel(NAME + ', ' + TH.intro + bigger + ' 반짝이는 숨은 별도 찾아봐!');
+    var bigger = state.level > 1 && (state.level - 1) % D().every === 0;
+    newLevel(null);
+    speak(['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']));
+    preload(['win' + TH.i, 'great0', 'great1', 'great2', 'dead0', 'dead1', 'dead2', 'hint0', 'hint1', 'hintA0', 'hintA1', 'star0', 'star1', 'starDead0', 'starDead1', 'half0', 'half1', 'found1', 'found2', 'found3']);
   }
 
   // ================= drawing the board =================
@@ -552,7 +577,7 @@ canvas#cv { display: block; touch-action: none; }
     var c = cellAt(e), cur = path[path.length - 1];
     var near = c === cur || neighbors(cur).indexOf(c) >= 0;
     if (near) { dragging = true; tryStep(c); }
-    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); say(NAME + ', ' + (TH.hero === '꼭꼭이' ? '꼭꼭이' : TH.heroName) + ' 있는 곳을 꾹 누르고 끌어 봐!'); }
+    else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); speak(['yejun', 'nudge']); }
   });
   cv.addEventListener('pointermove', function (e) { if (dragging) tryStep(cellAt(e)); });
   ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
@@ -561,25 +586,24 @@ canvas#cv { display: block; touch-action: none; }
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); state.level = 1; store.set('level', 1); newLevel(''); });
   $('voiceMode').value = voiceMode;
-  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode', voiceMode); netBroken = false; $('voiceNote').hidden = true; });
+  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode2', voiceMode); $('voiceNote').hidden = true; });
   $('resetBtn').addEventListener('click', function () {
     state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0); store.set('order', []); renderBar(); newLevel('');
     $('resetBtn').textContent = '처음 미로부터 시작해요';
   });
   $('voiceTest').addEventListener('click', function () {
-    unlockAudio(); netBroken = false; $('voiceNote').hidden = true;
-    testing = voiceMode === 'net';
-    say('안녕 예준아! 나는 꼭꼭이야. 내 목소리 들리니?');
-    if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "인터넷 목소리"를 골라 주세요.');
-    setTimeout(function () { if (testing) { testing = false; showNote('목소리 파일을 받지 못했어요. 인터넷이 연결돼 있는지, 그리고 Claude 앱이 아니라 GitHub 주소(크롬)로 열었는지 확인해 주세요.'); } }, 6000);
+    unlockAudio(); $('voiceNote').hidden = true;
+    testing = voiceMode !== 'device';
+    speak(['test']);
+    if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "꼭꼭이 목소리"를 골라 주세요.');
   });
   $('startBtn').addEventListener('click', play);
   $('nextBtn').addEventListener('click', play);
   $('hintBtn').addEventListener('click', function () { helpMe(false); });
-  $('sayBtn').addEventListener('click', function () { if (lastLine) say(lastLine); });
+  $('sayBtn').addEventListener('click', function () { unlockAudio(); if (lastIds) speak(lastIds); });
 
-  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, get src() { return player.src; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
-  newLevel('');
+  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
+  newLevel(null);
 })();
 </script>
 </body>
