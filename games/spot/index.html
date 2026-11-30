@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예준이 다른 그림 찾기</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
+:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round:disabled { opacity: .35; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
+.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
+.dot.on { background: var(--good); border-color: var(--good); }
+.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
+.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
+.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
+.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
+@keyframes pop { 50% { transform: scale(1.12); } }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
+.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
+.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.pair { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(10px, 2vw, 22px); }
+@media (orientation: portrait) { .pair { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } }
+.scene { position: relative; border-radius: 22px; overflow: hidden; background: var(--bg, #DFF2FF); box-shadow: inset 0 0 0 3px rgb(74 63 107 / .12); touch-action: manipulation; }
+.scene .it { position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1)); font-size: var(--es, 48px); line-height: 1; pointer-events: none; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.scene .it.flip { transform: translate(-50%, -50%) scale(calc(var(--s, 1) * -1), var(--s, 1)); }
+.ring { position: absolute; width: var(--rs, 80px); height: var(--rs, 80px); transform: translate(-50%, -50%); border-radius: 50%; border: 6px solid #E5533D; pointer-events: none; animation: pop .35s ease-out; }
+.ring.hint { border-color: #2FB57C; animation: breathe 1s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: translate(-50%, -50%) scale(1.15); } }
+.miss { position: absolute; transform: translate(-50%, -50%); font-size: 2rem; pointer-events: none; animation: fade 0.7s forwards; }
+@keyframes fade { to { opacity: 0; transform: translate(-50%, -90%); } }
+.shadowq { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; justify-items: center; }
+.silhouette { font-size: clamp(7rem, 30vmin, 15rem); line-height: 1; filter: brightness(0) opacity(.85); font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; align-self: center; }
+.sopts { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2vw, 20px); }
+.sopt { width: clamp(86px, 13vw, 120px); height: clamp(86px, 13vw, 120px); border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); font-size: clamp(3rem, 7vw, 4.4rem); cursor: pointer; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.sopt.wrong { animation: shake .4s; background: #FBE0DB; }
+.sopt.right { background: #DDF3E7; box-shadow: 0 0 0 6px var(--good); }
+.found { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="left">
+      <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+      <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 판"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">1판</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 판"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="힌트"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <div class="ask">
+    <button type="button" class="listen" id="listenBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span id="askText">다른 곳을 찾아봐!</span></button>
+    <span class="found" id="found"></span>
+  </div>
+  <main id="stage" style="min-height: 0; display: grid;"></main>
+</div>
+<div class="bubble" id="bubble" hidden style="bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 150px);"></div>
+
+<section class="cover" id="startCover">
+  <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
+  <div class="card">
+    <div class="big" aria-hidden="true">🔍</div>
+    <h1>예준이 다른 그림 찾기</h1>
+    <p>두 그림에서 다른 곳을 찾고, 그림자 주인도 찾아요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (다른 곳 3개)</option><option value="normal">보통 (다른 곳 5개)</option><option value="hard">어려움 (다른 곳 7개)</option></select></label>
+      <button type="button" class="link" id="resetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</section>
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="big" aria-hidden="true">🏆</div>
+    <h2>다 찾았어!</h2>
+    <p id="winText"></p>
+    <button type="button" class="go" id="nextBtn">다음 판</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kkspot.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kkspot.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var LINES = { intro: '예준아, 두 그림에서 다른 곳을 찾아 눌러 봐!', shadow: '이 그림자의 주인은 누구일까?', good0: '찾았다!', good1: '맞았어!', good2: '잘 찾았네!',
+    wrongShadow: '음, 모양을 다시 잘 봐!', hint: '반짝이는 곳을 잘 봐!', win: '다른 곳을 다 찾았어! 최고야!', winShadow: '그림자 주인을 다 찾았어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?' };
+  var SCENES = [
+    { bg: '#DFF2FF', things: ['🐟', '🐠', '🐙', '🦀', '🐚', '🐳', '🐬', '🦑', '⭐', '🌿', '🫧', '🐢'] },
+    { bg: '#E7F6DD', things: ['🌳', '🌷', '🍄', '🐰', '🦋', '🐞', '🐝', '🐿️', '🌼', '🐌', '🍀', '🐛'] },
+    { bg: '#FFF1DA', things: ['🍎', '🍌', '🍇', '🍓', '🍪', '🧁', '🍩', '🥕', '🧀', '🍉', '🍒', '🥛'] },
+    { bg: '#E9E4FF', things: ['🚀', '🪐', '⭐', '🌙', '👽', '🛸', '☄️', '🌟', '🛰️', '🌍', '✨', '🌕'] },
+    { bg: '#FDE7EE', things: ['🧸', '🎈', '🎁', '⚽', '🪀', '🚂', '🚗', '🎨', '🪁', '🎲', '🧩', '🥁'] },
+    { bg: '#E3F6F3', things: ['🐶', '🐱', '🐷', '🐮', '🐔', '🐴', '🐑', '🦆', '🐸', '🐵', '🦒', '🐘'] }
+  ];
+  var SHADOWS = ['🐘', '🦒', '🐰', '🐢', '🦕', '🐙', '🚗', '✈️', '🦋', '🐟', '🐌', '🐿️', '🦀', '🐳', '🦔', '🐓', '🚂', '🍌', '🍄', '🐝', '🦜', '🐪', '🦩', '🦖', '🐞', '🚁', '🎸', '☂️', '🦄', '🐧'];
+
+  var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
+  function speak(ids) {
+    var text = ids.map(function (i) { return LINES[i] || ''; }).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 2600);
+    if (!audio) return;
+    var my = ++token; playing.forEach(function (s) { try { s.stop(); } catch (e) { /* done */ } }); playing = [];
+    Promise.all(ids.map(load)).then(function (bufs) { if (my !== token) return; var t = audio.currentTime + .05; bufs.forEach(function (buf) { var s = audio.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(t); playing.push(s); t += buf.duration + .1; }); }, function () {});
+  }
+  function tone(f, d, v) { if (!audio) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v || .07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* ignore */ } }
+
+  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function shape(level) {
+    if (state.diff === 'easy') return { diffs: 3, items: 10 };
+    if (state.diff === 'hard') return { diffs: 7, items: 22 };
+    return { diffs: 5, items: Math.min(14 + level, 20) };
+  }
+  var L = null, found = {}, lastAct = 0, busy = false, sq = 0;
+  function makeLevel(level) {
+    var R = rng(level * 2711 + (state.diff === 'easy' ? 1 : state.diff === 'hard' ? 7 : 4));
+    if (level % 3 === 2) {     // every third level: shadow matching, 5 questions
+      var qs = []; for (var q = 0; q < 5; q++) { var pool = SHADOWS.slice(), opts = []; for (var o = 0; o < (state.diff === 'easy' ? 3 : 4); o++) opts.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); qs.push({ opts: opts, answer: opts[Math.floor(R() * opts.length)] }); }
+      return { type: 'shadow', qs: qs };
+    }
+    var S = shape(level), sc = SCENES[Math.floor(R() * SCENES.length)], items = [], minD = .17;
+    for (var tries = 0; items.length < S.items && tries < 5000; tries++) {
+      var x = .08 + R() * .84, y = .1 + R() * .8;
+      if (items.every(function (it) { return Math.hypot((it.x - x) * 1.3, it.y - y) > minD; })) items.push({ x: x, y: y, e: sc.things[Math.floor(R() * sc.things.length)], s: .8 + R() * .5, flip: R() < .3 });
+      if (tries % 700 === 699) minD *= .9;
+    }
+    // pick items to change on the right picture: swap, remove, grow, flip
+    var right = items.map(function (it) { return Object.assign({}, it); }), idx = items.map(function (_, i) { return i; }), diffs = [];
+    for (var d = 0; d < S.diffs && idx.length; d++) {
+      var i = idx.splice(Math.floor(R() * idx.length), 1)[0], kind = ['swap', 'remove', 'grow', 'flip', 'swap'][Math.floor(R() * 5)], it = right[i];
+      if (kind === 'swap') { var others = sc.things.filter(function (t) { return t !== it.e; }); it.e = others[Math.floor(R() * others.length)]; }
+      else if (kind === 'remove') it.gone = true;
+      else if (kind === 'grow') it.s = it.s > 1.05 ? .55 : 1.6;
+      else { if (/[🍄⭐🌼🍀🫧✨🌕🎁🎲]/u.test(it.e)) { var o2 = sc.things.filter(function (t) { return t !== it.e; }); it.e = o2[Math.floor(R() * o2.length)]; } else it.flip = !it.flip; }   // symmetric things can't be told apart flipped
+      diffs.push({ x: it.x, y: it.y });
+    }
+    return { type: 'spot', bg: sc.bg, left: items, right: right, diffs: diffs };
+  }
+  function open(p, announce) {
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); found = {}; sq = 0; busy = false; lastAct = performance.now(); $('winCover').hidden = true;
+    renderBar(); render();
+    if (announce) speak([solved[pos] ? 'solved' : (L.type === 'shadow' ? 'shadow' : 'intro')]);
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = (pos + 1) + '판' + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = pos <= 0;
+  }
+  function render() {
+    var st = $('stage');
+    if (L.type === 'shadow') {
+      var q = L.qs[sq]; $('askText').textContent = '그림자 주인은 누구?'; $('found').textContent = (sq + 1) + ' / ' + L.qs.length;
+      var wrap = document.createElement('div'); wrap.className = 'shadowq';
+      var sil = document.createElement('div'); sil.className = 'silhouette'; sil.textContent = q.answer;
+      var opts = document.createElement('div'); opts.className = 'sopts';
+      q.opts.forEach(function (e) { var b = document.createElement('button'); b.type = 'button'; b.className = 'sopt'; b.textContent = e; b.dataset.e = e; b.addEventListener('click', function () { pickShadow(b, e); }); opts.appendChild(b); });
+      wrap.append(sil, opts); st.replaceChildren(wrap); return;
+    }
+    $('askText').textContent = '다른 곳을 찾아봐!'; $('found').textContent = '찾은 곳 ' + Object.keys(found).length + ' / ' + L.diffs.length;
+    var pair = document.createElement('div'); pair.className = 'pair';
+    [L.left, L.right].forEach(function (list, side) {
+      var sc = document.createElement('div'); sc.className = 'scene'; sc.style.setProperty('--bg', L.bg); sc.dataset.side = side;
+      list.forEach(function (it) { if (it.gone) return; var e = document.createElement('span'); e.className = 'it' + (it.flip ? ' flip' : ''); e.textContent = it.e; e.style.left = it.x * 100 + '%'; e.style.top = it.y * 100 + '%'; e.style.setProperty('--s', it.s); sc.appendChild(e); });
+      L.diffs.forEach(function (d, i) { if (found[i]) sc.appendChild(ringAt(d, false)); });
+      sc.addEventListener('pointerdown', function (ev) { tapScene(sc, ev); });
+      pair.appendChild(sc);
+    });
+    st.replaceChildren(pair);
+    requestAnimationFrame(function () { document.querySelectorAll('.scene').forEach(function (sc) { var r = sc.getBoundingClientRect(), es = Math.max(26, Math.min(60, Math.sqrt(r.width * r.height / L.left.length) * .48)); sc.style.setProperty('--es', es + 'px'); sc.style.setProperty('--rs', es * 1.7 + 'px'); }); });
+  }
+  function ringAt(d, hint) { var r = document.createElement('div'); r.className = 'ring' + (hint ? ' hint' : ''); r.style.left = d.x * 100 + '%'; r.style.top = d.y * 100 + '%'; return r; }
+  function tapScene(sc, ev) {
+    unlock(); lastAct = performance.now();
+    var r = sc.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height, best = -1, bd = 1e9;
+    L.diffs.forEach(function (d, i) { var dd = Math.hypot((d.x - x) * r.width, (d.y - y) * r.height); if (!found[i] && dd < bd) { bd = dd; best = i; } });
+    var es = parseFloat(getComputedStyle(sc).getPropertyValue('--es')) || 48;
+    if (best >= 0 && bd < es * 1.1) {
+      found[best] = 1; tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3)]); render();
+      if (Object.keys(found).length >= L.diffs.length) win('win');
+    } else {
+      var m = document.createElement('div'); m.className = 'miss'; m.textContent = '🤔'; m.style.left = x * 100 + '%'; m.style.top = y * 100 + '%'; sc.appendChild(m); setTimeout(function () { m.remove(); }, 700); tone(260, .12, .05);
+    }
+  }
+  function pickShadow(btn, e) {
+    if (busy) return; unlock(); lastAct = performance.now();
+    if (e === L.qs[sq].answer) {
+      busy = true; btn.classList.add('right'); var sil = document.querySelector('.silhouette'); if (sil) sil.style.filter = 'none'; tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3)]);
+      setTimeout(function () { sq++; busy = false; if (sq >= L.qs.length) return win('winShadow'); render(); speak(['shadow']); }, 1300);
+    } else { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrongShadow']); }
+  }
+  function giveHint() {
+    if (!L || L.type !== 'spot') return; var i = L.diffs.findIndex(function (_, k) { return !found[k]; }); if (i < 0) return;
+    document.querySelectorAll('.scene').forEach(function (sc) { var rg = ringAt(L.diffs[i], true); sc.appendChild(rg); setTimeout(function () { rg.remove(); }, 3500); });
+    speak(['hint']); lastAct = performance.now();
+  }
+  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && L && L.type === 'spot' && performance.now() - lastAct > 20000) giveHint(); }, 1000);
+  function win(line) {
+    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak([line]); tone(1047, .4, .1);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1700);
+  }
+
+  function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
+  $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
+  $('listenBtn').addEventListener('click', function () { unlock(); speak([L.type === 'shadow' ? 'shadow' : 'intro']); });
+  $('hintBtn').addEventListener('click', function () { unlock(); giveHint(); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, true); });
+  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  window.addEventListener('resize', function () { if (L) render(); });
+  open(pos, false);
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get L() { return L; }, get sq() { return sq; } };
+})();
+</script>
+</body>
+</html>
