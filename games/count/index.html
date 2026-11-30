@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예준이 숫자 세기</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
+:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round:disabled { opacity: .35; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
+.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
+.dot.on { background: var(--good); border-color: var(--good); }
+.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
+.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
+.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
+.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
+@keyframes pop { 50% { transform: scale(1.12); } }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
+.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
+.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.field { position: relative; min-height: 0; border-radius: 24px; background: var(--sheet); box-shadow: inset 0 0 0 3px #EFE6D6; overflow: hidden; }
+.obj { position: absolute; transform: translate(-50%, -50%); border: 0; background: none; padding: 0; cursor: pointer; font-size: var(--os, 54px); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; touch-action: manipulation; }
+.obj.on { opacity: .55; }
+.obj .num { position: absolute; right: -8px; top: -10px; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; background: #4A9BE0; color: #fff; font: 1.1rem/30px "Jua", sans-serif; opacity: 1; }
+.answers { display: flex; justify-content: center; gap: clamp(10px, 2vw, 20px); flex-wrap: wrap; }
+.ans { min-width: clamp(80px, 12vw, 120px); height: clamp(70px, 11vh, 96px); border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); font-size: clamp(2.2rem, 5vw, 3rem); cursor: pointer; }
+.ans:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.ans.right { background: var(--good); color: #fff; }
+.ans.wrong { animation: shake .4s; background: #FBE0DB; }
+.counter { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+</style>
+</head>
+<body>
+<div class="app" style="grid-template-rows: auto auto minmax(0, 1fr) auto;">
+  <header class="bar">
+    <div class="left">
+      <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+      <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 판"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">1판</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 판"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="힌트"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <div class="ask">
+    <button type="button" class="listen" id="listenBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>모두 몇 개?</button>
+    <span class="counter" id="counter"></span>
+    <div class="dots" id="dots"></div>
+  </div>
+  <main class="field" id="field"></main>
+  <div class="answers" id="answers"></div>
+</div>
+<div class="bubble" id="bubble" hidden style="bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 160px);"></div>
+
+<section class="cover" id="startCover">
+  <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
+  <div class="card">
+    <div class="big" aria-hidden="true">🔢</div>
+    <h1>예준이 숫자 세기</h1>
+    <p>하나씩 눌러 가며 세고, 몇 개인지 골라요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (5~10개)</option><option value="normal">보통 (10개 → 30개)</option><option value="hard">어려움 (20~40개)</option></select></label>
+      <button type="button" class="link" id="resetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</section>
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="big" aria-hidden="true">🏆</div>
+    <h2>다 맞혔어!</h2>
+    <p id="winText"></p>
+    <button type="button" class="go" id="nextBtn">다음 판</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kkcount.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kkcount.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var ONES = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'], TENS = ['', '열', '스물', '서른', '마흔'];
+  function native(n) { return n === 20 ? '스물' : TENS[Math.floor(n / 10)] + ONES[n % 10]; }
+  var LINES = { intro: '예준아, 몇 개인지 세어 봐! 하나씩 눌러 가며 세도 돼.', q: '모두 몇 개일까?', wrong: '음, 다시 세어 볼까?',
+    good0: '딩동댕!', good1: '맞았어!', good2: '잘 셌네!', win: '세 문제를 다 맞혔어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', hint: '하나씩 눌러서 세어 봐!' };
+  var THINGS = ['🍎', '🍓', '🍌', '🍇', '🐟', '🐥', '🐞', '🦋', '⭐', '🚗', '⚽', '🎈', '🍪', '🌸', '🐢', '🐰', '🐶', '🐱', '🍩', '🧁', '🚂', '🐠', '🌼', '🍒', '🥕', '🦕', '🐝', '🍄', '🐳', '🎁'];
+  var QUESTIONS = 3;
+
+  var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
+  function textOf(id) { var m = /^n(\d+)$/.exec(id); return m ? native(+m[1]) + '!' : (LINES[id] || ''); }
+  function speak(ids, quiet) {
+    if (!quiet) { var text = ids.map(textOf).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, Math.max(2200, text.length * 160)); }
+    if (!audio) return;
+    var my = ++token; playing.forEach(function (s) { try { s.stop(); } catch (e) { /* done */ } }); playing = [];
+    Promise.all(ids.map(load)).then(function (bufs) { if (my !== token) return; var t = audio.currentTime + .03; bufs.forEach(function (buf) { var s = audio.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(t); playing.push(s); t += buf.duration + .08; }); }, function () {});
+  }
+  function tone(f, d, v) { if (!audio) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v || .07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* ignore */ } }
+
+  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function range(level) {
+    if (state.diff === 'easy') return [5, 10];
+    if (state.diff === 'hard') return [20, 40];
+    return [Math.min(10 + level, 22), Math.min(15 + level * 2, 30)];
+  }
+  function makeLevel(level) {
+    var R = rng(level * 6151 + (state.diff === 'easy' ? 3 : state.diff === 'hard' ? 9 : 6)), rg = range(level), out = [];
+    for (var q = 0; q < QUESTIONS; q++) {
+      var n = rg[0] + Math.floor(R() * (rg[1] - rg[0] + 1)), thing = THINGS[Math.floor(R() * THINGS.length)], pts = [];
+      // scatter without overlapping: try random spots, keep the ones far enough apart
+      var minD = .12; for (var tries = 0; pts.length < n && tries < 6000; tries++) {
+        var x = .06 + R() * .88, y = .08 + R() * .84;
+        if (pts.every(function (p) { return Math.hypot((p[0] - x) * 1.5, p[1] - y) > minD; })) pts.push([x, y]);
+        if (tries % 800 === 799) minD *= .85;
+      }
+      var opts = [n]; while (opts.length < 4) { var o = n + (Math.floor(R() * 7) - 3); if (o > 0 && opts.indexOf(o) < 0) opts.push(o); }
+      opts.sort(function (a, b) { return a - b; });
+      out.push({ n: n, thing: thing, pts: pts, opts: opts });
+    }
+    return out;
+  }
+  var qs = [], qi = 0, tapped = [], busy = false, lastAct = 0;
+  function open(p, announce) {
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; busy = false; $('winCover').hidden = true;
+    renderBar(); renderQ();
+    if (announce) speak([solved[pos] ? 'solved' : 'q']);
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = (pos + 1) + '판' + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = pos <= 0;
+    $('dots').replaceChildren.apply($('dots'), qs.map(function (_, i) { var d = document.createElement('span'); d.className = 'dot' + (i < qi ? ' on' : ''); return d; }));
+  }
+  function renderQ() {
+    var q = qs[qi], f = $('field'), r = f.getBoundingClientRect();
+    tapped = []; lastAct = performance.now(); $('counter').textContent = '';
+    f.style.setProperty('--os', Math.round(Math.max(34, Math.min(70, Math.sqrt(r.width * r.height / q.n) * .42))) + 'px');
+    f.replaceChildren.apply(f, q.pts.map(function (p, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'obj'; b.textContent = q.thing; b.style.left = (p[0] * 100) + '%'; b.style.top = (p[1] * 100) + '%';
+      b.addEventListener('click', function () { tap(b, i); }); return b;
+    }));
+    $('answers').replaceChildren.apply($('answers'), q.opts.map(function (n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ans'; b.textContent = n; b.dataset.n = n;
+      b.addEventListener('click', function () { answer(b, n); }); return b;
+    }));
+  }
+  function tap(btn, i) {
+    unlock(); lastAct = performance.now();
+    if (tapped.indexOf(i) >= 0) return;
+    tapped.push(i); btn.classList.add('on');
+    var tag = document.createElement('span'); tag.className = 'num'; tag.textContent = tapped.length; btn.appendChild(tag);
+    $('counter').textContent = tapped.length + '개 셌어요';
+    speak(['n' + tapped.length], true); tone(520 + tapped.length * 12, .06, .04);
+  }
+  function answer(btn, n) {
+    if (busy) return; unlock(); lastAct = performance.now();
+    var q = qs[qi];
+    if (n === q.n) {
+      busy = true; btn.classList.add('right'); tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3), 'n' + n]);
+      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak(['q']); }, 1500);
+    } else {
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrong']);
+    }
+  }
+  function win() {
+    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+  }
+  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && qi < qs.length && performance.now() - lastAct > 18000) { speak(['hint']); lastAct = performance.now(); } }, 1000);
+
+  function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
+  $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
+  $('listenBtn').addEventListener('click', function () { unlock(); speak(['q']); });
+  $('hintBtn').addEventListener('click', function () { unlock(); speak(['hint']); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
+  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  window.addEventListener('resize', function () { if (qs.length && qi < qs.length) renderQ(); });
+  open(pos, false);
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get q() { return qs[qi]; }, get qi() { return qi; } };
+})();
+</script>
+</body>
+</html>
