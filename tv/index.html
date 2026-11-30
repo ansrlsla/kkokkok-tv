@@ -152,6 +152,10 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
 .player-mount, .player-mount > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #000; }
 .player-mount video { object-fit: contain; }
 .lock { position: absolute; inset: 0; z-index: 2; }
+/* invisible covers over the YouTube buttons that leave the app (title/share at the top, logo at the bottom right) */
+.shield { position: absolute; z-index: 2; }
+.shield-top { left: 0; right: 0; top: 0; height: clamp(56px, 14%, 90px); }
+.shield-logo { right: 0; bottom: 0; width: clamp(150px, 22%, 220px); height: clamp(52px, 11%, 72px); }
 .tap-hint { position: absolute; z-index: 3; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 12px 18px; border-radius: 999px; background: var(--yolk); color: var(--yolk-ink); font: 1.15rem/1.2 var(--font-display); white-space: nowrap; pointer-events: none; box-shadow: 0 6px 20px rgb(0 0 0 / .35); }
 .overlay { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 24px; text-align: center; background: rgb(5 12 10 / .8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .overlay-card { display: grid; justify-items: center; gap: 14px; max-width: 36rem; }
@@ -320,7 +324,7 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
       <hr class="divider">
       <label class="toggle" for="showCam"><span><b>재생 중에 카메라 화면 보이기</b><span class="hint">아이가 자기 얼굴을 보면서 씹는 걸 확인할 수 있어요.</span></span><input type="checkbox" id="showCam"></label>
       <label class="toggle" for="pick"><span><b>아이가 직접 고르기</b><span class="hint">링크를 여러 줄 넣으면, 시작할 때 큰 그림이 나와서 아이가 눌러 골라요.</span></span><input type="checkbox" id="pick"></label>
-      <label class="toggle" for="lock"><span><b>영상 화면 잠그기</b><span class="hint">아이가 영상을 넘기거나 유튜브로 나가지 못하게 막아요.</span></span><input type="checkbox" id="lock"></label>
+      <label class="toggle" for="lockAll"><span><b>영상 화면 전부 잠그기</b><span class="hint">켜면 영상 더보기도 못 눌러요. 끄면 유튜브로 나가는 버튼(제목·공유·유튜브 로고)만 막아요.</span></span><input type="checkbox" id="lockAll"></label>
     </section>
   </div>
 
@@ -339,6 +343,8 @@ input[type="range"] { width: 100%; accent-color: var(--yolk); height: 30px; marg
 <section id="watch" class="watch" hidden aria-label="재생 화면">
   <div class="stage" id="stage">
     <div class="player-mount" id="playerMount"></div>
+    <div class="shield shield-top" id="shieldTop" hidden></div>
+    <div class="shield shield-logo" id="shieldLogo" hidden></div>
     <div class="lock" id="lock" hidden></div>
     <div class="tap-hint" id="tapHint" hidden>영상을 한 번 눌러 주세요</div>
     <div class="overlay player-msg" id="playerMsg" hidden><div class="overlay-card"><h2 id="playerMsgTitle"></h2><p id="playerMsgText"></p></div></div>
@@ -396,7 +402,7 @@ const QS = new URLSearchParams(location.search);
 const DEBUG = QS.has('debug');
 const FORCE_DELEGATE = QS.get('delegate');       // 'CPU' or 'GPU' (testing)
 const MIN_FRAME_MS = 45;                          // analyse at most ~20 frames/s
-const DEFAULTS = { name: '', grace: 10, perChew: 1.5, resumeChews: 3, sens: 6, showCam: true, lock: true, pick: true, source: 'yt', ytText: '' };
+const DEFAULTS = { name: '', grace: 10, perChew: 1.5, resumeChews: 3, sens: 6, showCam: true, lockAll: false, pick: true, source: 'yt', ytText: '' };
 
 // ================= helpers =================
 const $ = (sel) => document.querySelector(sel);
@@ -764,7 +770,7 @@ class FileSource {
   constructor(file, onState) { this.file = file; this.onState = onState; }
   start(mount) {
     const v = this.v = document.createElement('video');
-    v.playsInline = true; v.setAttribute('playsinline', ''); v.controls = !S.lock;
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.controls = !S.lockAll;
     v.src = this.url = URL.createObjectURL(this.file);
     v.addEventListener('playing', () => this.onState('playing'));
     v.addEventListener('pause', () => this.onState('paused'));
@@ -854,7 +860,7 @@ function onPlayerState(state) {
   if (state === 'playing') {
     hideTapHint();
     watch.started = true;
-    $('#lock').hidden = !S.lock;
+    $('#lock').hidden = !S.lockAll;
     clearTimeout(watch.endTimer); $('#ended').hidden = true; $('#playerMsg').hidden = true;
     if (watch.gate) watch.src.pause();                     // play pressed while the gate is up
     rememberPlaylistThumb();
@@ -928,6 +934,7 @@ async function startWatching(spec) {
   $('#swapBtn').hidden = !(watch.plan && watch.plan.pick); $('#swapBtn').disabled = false;
   ['#gate', '#ended', '#playerMsg', '#tapHint', '#good'].forEach((s) => { $(s).hidden = true; });
   $('#lock').hidden = true;                                 // stays open until the video first plays
+  $('#shieldTop').hidden = $('#shieldLogo').hidden = !!spec.file;     // YouTube only
   $('#railCam').classList.toggle('covered', !S.showCam);
   $('#setup').hidden = true; $('#watch').hidden = false;
   placeCamera($('#railCam'));
@@ -1106,7 +1113,7 @@ for (const key of ['grace', 'perChew', 'resumeChews', 'sens']) {
   const el = $('#' + key); el.value = S[key];
   el.addEventListener('input', () => { S[key] = Number(el.value); saveSettings(); renderRules(); });
 }
-for (const key of ['showCam', 'lock', 'pick']) {
+for (const key of ['showCam', 'lockAll', 'pick']) {
   const el = $('#' + key); el.checked = !!S[key];
   el.addEventListener('change', () => { S[key] = el.checked; saveSettings(); renderYtPreview(); });
 }
