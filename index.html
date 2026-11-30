@@ -952,6 +952,7 @@ function parseYouTube(text) {
   const ids = []; let list = null; let unknown = 0;
   for (const raw of (text || '').split(/[\s,]+/)) {
     if (!raw) continue;
+    if (/^UC[\w-]{22}$/.test(raw)) { if (!list) list = 'UU' + raw.slice(2); continue; }   // channel ID → all its videos
     if (/^[\w-]{11}$/.test(raw)) { ids.push(raw); continue; }
     let url; try { url = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); } catch { unknown++; continue; }
     const host = url.hostname.replace(/^(www|m|music)\./, '');
@@ -960,11 +961,23 @@ function parseYouTube(text) {
     if (host === 'youtu.be') id = url.pathname.split('/')[1];
     else if (url.pathname === '/watch') id = url.searchParams.get('v');
     else { const m = url.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) id = m[2]; }
-    const l = url.searchParams.get('list');
+    const ch = url.pathname.match(/^\/channel\/(UC[\w-]{22})/);
+    const l = ch ? 'UU' + ch[1].slice(2) : url.searchParams.get('list');
     if (l && !list && !/^(RD|WL$|LL$)/.test(l)) list = l;    // mixes and private lists can't be embedded
     if (id && /^[\w-]{11}$/.test(id)) ids.push(id); else if (!l) unknown++;
   }
   return { ids: [...new Set(ids)], list, unknown };
+}
+// Channels that are always on the choosing screen. A channel's "UU…" list holds all of its
+// videos, newest first, so new episodes show up without adding links.
+const CHANNELS = '뽀로로 https://www.youtube.com/channel/UCPUeGC_AL-OnDQORKhRm6iA\n메탈카드봇 https://www.youtube.com/channel/UCIKTgeRySM8cQWFDGA7aC9g';
+function allItems() {
+  const seen = new Set(), out = [];
+  for (const it of parseLines(CHANNELS).concat(parseLines(S.ytText))) {
+    const key = it.spec.list || it.spec.ids.join(',');
+    if (!seen.has(key)) { seen.add(key); out.push(it); }
+  }
+  return out;
 }
 // Each line = one choice: optional name words + one or more links.
 function parseLines(text) {
@@ -996,9 +1009,10 @@ function renderYtPreview() {
   const parts = [];
   if (spec.ids.length) parts.push('영상 ' + spec.ids.length + '개');
   if (spec.list) parts.push('재생목록 1개');
-  const lines = parseLines(S.ytText).length;
-  let msg = parts.length ? parts.join(' + ') + '를 순서대로 틀어요.' : '';
-  if (S.pick && lines > 1) msg = lines + '개 중에서 아이가 골라요.';
+  const lines = allItems().length;
+  let msg = '뽀로로 · 메탈카드봇 채널은 기본으로 들어 있어요. ';
+  if (S.pick) msg += lines + '개 중에서 아이가 골라요.';
+  else if (parts.length) msg += parts.join(' + ') + '를 순서대로 틀어요.';
   if (spec.unknown && !parts.length) msg = '유튜브 링크가 아닌 것 같아요. 링크를 다시 확인해 주세요.';
   $('#ytStatus').textContent = msg;
 }
@@ -1074,9 +1088,10 @@ $('#startBtn').addEventListener('click', async () => {
     if (!pickedFile) { showError('#startError', '먼저 동영상 파일을 골라 주세요.'); return; }
     plan = { pick: false, spec: { file: pickedFile } };
   } else {
-    const items = parseLines(S.ytText);
-    if (!items.length) { showError('#startError', '유튜브 링크를 넣어 주세요.'); $('#ytInput').focus(); return; }
-    plan = (S.pick && items.length > 1) ? { pick: true, items } : { pick: false, spec: parseYouTube(S.ytText) };
+    const items = allItems();
+    const mine = parseYouTube(S.ytText);
+    if (S.pick && items.length > 1) plan = { pick: true, items };
+    else plan = { pick: false, spec: (mine.ids.length || mine.list) ? mine : items[0].spec };
     rememberRecent(S.ytText); renderRecent();
   }
   enterFullscreen();                                         // must happen inside the tap
