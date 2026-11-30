@@ -1,7 +1,7 @@
 {
-  "id": "kkokkok-maze",
-  "name": "예준이 미로",
-  "short_name": "예준이 미로",
+  "id": "yejun-app",
+  "name": "예준이 앱",
+  "short_name": "예준이 앱",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -10,13 +10,13 @@
   "theme_color": "#FFF6E4",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "app-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "app-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
