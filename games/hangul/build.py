@@ -61,6 +61,7 @@ for k, text in lines.items():
     else: fails.append(k)
     time.sleep(0.12)
 
+json.dump(items, open(os.path.join(HERE, 'items.json'), 'w', encoding='utf-8'), ensure_ascii=False)   # shared with other games
 tpl = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
 data = json.dumps({'items': items, 'lines': GENERIC}, ensure_ascii=False).replace('<', '\\u003c')
 open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(tpl.replace('/*DATA*/null', data))
