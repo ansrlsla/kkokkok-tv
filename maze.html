@@ -63,6 +63,7 @@ canvas { display: block; touch-action: none; }
 .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
 .parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 8px; font-size: 1rem; color: var(--soft); }
 .parent input { width: 8em; font: 1rem var(--font); padding: 8px 10px; border-radius: 10px; border: 2px solid var(--dead); background: var(--sheet); color: var(--ink); -webkit-user-select: text; user-select: text; }
+.voice-note { margin: 0; max-width: 30rem; padding: 10px 14px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-size: 1rem; line-height: 1.45; text-align: left; }
 .link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
 .muncher { display: block; width: 100%; height: 100%; overflow: visible; }
 .m-face { fill: var(--trail); } .m-eye { fill: var(--m-ink); } .m-cheek { fill: var(--blush); opacity: .78; } .m-mouth { fill: var(--m-mouth); }
@@ -97,7 +98,9 @@ canvas { display: block; touch-action: none; }
       <label for="kidName">아이 이름</label>
       <input type="text" id="kidName" maxlength="10" autocomplete="off" placeholder="예: 하준">
       <button type="button" class="link" id="resetBtn">처음 미로부터</button>
+      <button type="button" class="link" id="voiceTest">목소리 시험</button>
     </div>
+    <p class="voice-note" id="voiceNote" hidden></p>
   </div>
 </section>
 
@@ -144,12 +147,36 @@ canvas { display: block; touch-action: none; }
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
     if (!('speechSynthesis' in window)) return;
     try {
-      speechSynthesis.cancel();
+      if (!koVoice) pickVoice();
       var u = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice;
-      u.rate = 0.92; u.pitch = 1.15;
-      speechSynthesis.speak(u);
+      u.rate = 0.92; u.pitch = 1.15; u.volume = 1;
+      // Safari drops an utterance queued right after cancel(); only cancel when something is talking,
+      // and keep the very first one inside the tap so iPad unlocks speech.
+      watchSpeech(u);
+      if (speechSynthesis.speaking || speechSynthesis.pending) {
+        speechSynthesis.cancel();
+        setTimeout(function () { speechSynthesis.speak(u); speechSynthesis.resume && speechSynthesis.resume(); }, 80);
+      } else { speechSynthesis.speak(u); speechSynthesis.resume && speechSynthesis.resume(); }
     } catch (e) { /* speech not available: the bubble still shows the words */ }
+  }
+  // If the tablet has no Korean voice, Chrome stays silent without an error: notice that and tell the parent.
+  var speechOk = false, speechChecks = 0;
+  function watchSpeech(u) {
+    var started = false;
+    u.onstart = function () { started = true; speechOk = true; $('voiceNote').hidden = true; };
+    if (speechOk || speechChecks > 2) return;
+    speechChecks++;
+    setTimeout(function () { if (!started && !speechOk) voiceTrouble(); }, 2500);
+  }
+  function voiceTrouble() {
+    var vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices() : [];
+    var hasKo = vs.some(function (v) { return /^ko/i.test(v.lang); });
+    $('voiceNote').textContent = !('speechSynthesis' in window)
+      ? '이 브라우저는 읽어 주기를 지원하지 않아요. 크롬이나 사파리로 열어 주세요.'
+      : (hasKo ? '목소리가 나오지 않았어요. 볼륨(미디어 볼륨)을 올리고 앱을 다시 열어 보세요.'
+               : '태블릿에 한국어 읽어 주기 음성이 없어요. 설정 → 일반 관리 → 텍스트 음성 변환(TTS)에서 한국어 음성 데이터를 설치하고, 크롬을 완전히 닫았다가 다시 열어 주세요.');
+    $('voiceNote').hidden = false;
   }
   function tone(freq, dur, type, vol) {
     if (!audio) return;
@@ -432,6 +459,11 @@ canvas { display: block; touch-action: none; }
   $('resetBtn').addEventListener('click', function () {
     state.level = 1; state.stars = 0; store.set('level', 1); store.set('stars', 0);
     $('resetBtn').textContent = '처음 미로부터 시작해요';
+  });
+  $('voiceTest').addEventListener('click', function () {
+    speechOk = false; speechChecks = 0; $('voiceNote').hidden = true;
+    say('안녕! 나는 꼭꼭이야. 내 목소리 들리니?');
+    setTimeout(function () { if (speechOk) { $('voiceNote').textContent = '목소리가 잘 나와요.'; $('voiceNote').hidden = false; } }, 2600);
   });
   $('hintBtn').addEventListener('click', function () { helpMe(false); });
   $('sayBtn').addEventListener('click', function () { if (lastLine) say(lastLine); });
