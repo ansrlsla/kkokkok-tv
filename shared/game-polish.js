@@ -245,6 +245,7 @@
   }
 
   // "+2 콤보!" rising above the mascot
+  var comboTimer = 0;
   function comboFloat(n) {
     mount();
     if (!document.body) return;
@@ -259,6 +260,8 @@
     box.classList.remove('is-on');
     void box.offsetWidth;
     box.classList.add('is-on');
+    clearTimeout(comboTimer);
+    comboTimer = setTimeout(function () { if (box) box.classList.remove('is-on'); }, 2700);
   }
 
   function itemLabel(o) {
@@ -279,7 +282,7 @@
     if (combo >= 2) {
       comboFloat(combo);
       if (combo === 2) say('좋아, 연속!', 1200);
-      else if (combo === 3) say('두 번 연속!', 1200);
+      else if (combo === 3) say('연속으로 최고!', 1300);
       else if (combo === 5) say('최고야!', 1400);
       if (combo >= 4 && combo % 3 === 0) sfx('sparkle');
     }
