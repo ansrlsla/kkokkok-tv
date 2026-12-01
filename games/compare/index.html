@@ -86,6 +86,7 @@ button, select { font: inherit; color: inherit; }
   transition: transform .1s ease-out, box-shadow .1s ease-out; overflow: hidden; }
 .panel:active { transform: translateY(5px); box-shadow: 0 3px 0 rgb(150 95 50 / .3), inset 0 0 0 3px #fff; }
 .panel::before { content: ''; position: absolute; inset: 6px; border-radius: 20px; border: 3px dashed rgb(201 138 75 / .35); pointer-events: none; }
+.choices.is-group .panel { aspect-ratio: 1 / 1.45; }
 .panel .plate { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; }
 .plates { display: grid; justify-content: center; align-content: center; gap: 4px; }
 .bit { display: grid; place-items: center; width: var(--b, 34px); height: var(--b, 34px); font-size: calc(var(--b, 34px) * .82); line-height: 1;
@@ -336,6 +337,7 @@ button, select { font: inherit; color: inherit; }
     var q = qs[qi], box = $('choices'), n = q.vals.length;
     $('qtext').textContent = LINES[q.kind];
     box.replaceChildren();
+    box.classList.toggle('is-group', q.kind === 'more' || q.kind === 'fewer');
     var panels = [];
     q.vals.forEach(function (v, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'panel'; b.dataset.i = i;
@@ -372,16 +374,17 @@ button, select { font: inherit; color: inherit; }
       if (!r.width) continue;
       var grid = p.querySelector('.plates');
       if (grid) {
-        var n = q.vals[+p.dataset.i], gap = 4, pad = 26, best = { b: 0, cols: 5 };
-        for (var c = Math.min(5, n); c >= 2; c--) {
-          var rr = Math.ceil(n / c);
-          var b = Math.min((r.width - pad - gap * (c - 1)) / c, (r.height - pad - 46 - gap * (rr - 1)) / rr);
-          // 5칸 상자 모양을 먼저 살리고, 너무 작아지면 칸을 줄인다
-          var score = b * (c === 5 ? 1.08 : c === 4 ? 1.02 : 1);
-          if (b >= 22 && score > best.b * (best.cols === 5 ? 1.08 : 1)) best = { b: b, cols: c };
-          else if (!best.b) best = { b: b, cols: c };
+        // 5칸 상자(ten-frame) 모양을 먼저 살리고, 좁아서 너무 작아질 때만 칸을 줄인다
+        var n = q.vals[+p.dataset.i], gap = 4, pad = 26;
+        function fit(c) { var rr = Math.ceil(n / c); return Math.min((r.width - pad - gap * (c - 1)) / c, (r.height - pad - 46 - gap * (rr - 1)) / rr); }
+        var cols2 = n <= 5 ? n : 5, bb = fit(cols2);
+        if (bb < 20) {
+          var bestC = 2, bestB = 0;
+          for (var c = 2; c <= Math.min(4, n); c++) { var v = fit(c); if (v > bestB) { bestB = v; bestC = c; } }
+          cols2 = bestC; bb = bestB;
         }
-        var bb = Math.floor(Math.max(8, best.b)), cols2 = best.cols, rows2 = Math.ceil(n / cols2);
+        var rows2 = Math.ceil(n / cols2);
+        bb = Math.floor(Math.max(8, bb));
         grid.style.setProperty('--b', bb + 'px');
         grid.style.gridTemplateColumns = 'repeat(' + cols2 + ', ' + bb + 'px)';
         grid.dataset.rows = rows2;
