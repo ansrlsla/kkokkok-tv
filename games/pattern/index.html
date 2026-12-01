@@ -103,7 +103,7 @@ button, select { font: inherit; color: inherit; }
     repeating-linear-gradient(90deg, #C9A275 0 10px, #B98A5A 10px 20px);
   box-shadow: inset 0 2px 0 rgb(255 255 255 / .35), 0 3px 0 rgb(90 60 30 / .25); }
 /* 고르는 칸 */
-.tray { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 2vw, 20px); flex-wrap: wrap; padding: 8px clamp(8px, 2vw, 18px) 10px;
+.tray { display: flex; justify-content: center; align-items: center; gap: clamp(10px, 2vw, 20px); flex-wrap: wrap; padding: 8px clamp(8px, 2vw, 18px) 10px; margin-bottom: 4px;
   border-radius: 24px; background: linear-gradient(180deg, #FFFCF1, #FFF0D4); box-shadow: 0 6px 0 rgb(150 95 50 / .28), inset 0 0 0 3px rgb(255 255 255 / .8); }
 .opt { width: clamp(66px, 10vw, 96px); height: clamp(66px, 10vw, 96px); border: 0; border-radius: 18px; cursor: pointer; padding: 0;
   background: linear-gradient(180deg, #FFFFFF, #FFF6E4); box-shadow: 0 5px 0 rgb(150 95 50 / .3), inset 0 0 0 3px #fff;
@@ -138,7 +138,7 @@ button, select { font: inherit; color: inherit; }
   min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; color: #3A2400; text-decoration: none; font-size: 1.25rem;
   background: linear-gradient(180deg, #FFD466, #FFB42B); box-shadow: 0 5px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 480px) { .scene .sun { right: -16px; top: 0; width: 76px; } .tray { gap: 8px; } .opt { border-radius: 15px; } .app { gap: 4px; } }
+@media (max-width: 480px) { .scene .sun { right: -16px; top: 0; width: 76px; } .tray { gap: 8px; padding-right: 42px; } .opt { border-radius: 15px; } .app { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
 </style>
 </head>
