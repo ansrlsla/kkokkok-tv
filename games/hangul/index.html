@@ -73,7 +73,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   background: rgb(255 253 247 / .94); box-shadow: 0 4px 0 rgb(150 95 50 / .22); font-size: clamp(.98rem, 2.4vw, 1.25rem); text-align: center; pointer-events: none; }
 /* 책상 위 소품 */
 .prop { position: absolute; z-index: 1; pointer-events: none; opacity: .95; }
-.prop--pencil { left: max(6px, env(safe-area-inset-left, 0px)); bottom: 4px; width: clamp(64px, 9vw, 118px); transform: rotate(-16deg); filter: drop-shadow(0 6px 6px rgb(70 35 10 / .35)); }
+.prop--pencil { right: max(8px, env(safe-area-inset-right, 0px)); bottom: 118px; width: clamp(64px, 8vw, 106px); transform: rotate(18deg); filter: drop-shadow(0 6px 6px rgb(70 35 10 / .35)); }
 .prop--jar { right: max(4px, env(safe-area-inset-right, 0px)); top: 2px; width: clamp(52px, 7vw, 84px); transform: rotate(6deg); filter: drop-shadow(0 6px 6px rgb(70 35 10 / .28)); }
 @media (max-width: 700px), (max-height: 560px) { .prop { display: none; } }
 .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); text-align: center; overflow-y: auto;
