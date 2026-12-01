@@ -79,9 +79,9 @@ button, select { font: inherit; color: inherit; }
   font-size: clamp(.95rem, 2.4vw, 1.2rem); text-align: center; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 두 쟁반 */
-.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; padding-bottom: 2px; }
 .choices { min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 20px); padding: 2px 4px; }
-.panel { position: relative; flex: 1 1 0; min-width: 0; height: min(100%, 480px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
+.panel { position: relative; flex: 1 1 0; min-width: 0; max-width: 470px; height: auto; aspect-ratio: 1 / 1.12; max-height: min(100%, 470px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
   background: linear-gradient(180deg, #FFFCF2, #FFF1DA); box-shadow: 0 8px 0 rgb(150 95 50 / .3), 0 14px 20px rgb(90 60 20 / .16), inset 0 0 0 3px #fff;
   transition: transform .1s ease-out, box-shadow .1s ease-out; overflow: hidden; }
 .panel:active { transform: translateY(5px); box-shadow: 0 3px 0 rgb(150 95 50 / .3), inset 0 0 0 3px #fff; }
