@@ -124,6 +124,7 @@ button, select { font: inherit; color: inherit; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .scene .sun { right: -16px; top: 0; width: 76px; } .tools-row { gap: 8px; } .app { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.side span { font-size: clamp(1.1rem, 2.6vw, 1.5rem) !important; padding: 6px 16px !important; }
 </style>
 </head>
 <body>
@@ -289,12 +290,12 @@ button, select { font: inherit; color: inherit; }
     var small = 1 + Math.floor(R() * Math.max(1, w - 1));
     if (small >= w) small = w - 1;
     var heavyLeft = R() < .5;
-    out.push({ type: 'pick', heavy: h[0], heavyW: w, small: unit, smallN: small, heavyLeft: heavyLeft });
+    out.push({ type: 'pick', heavy: h[0], heavyW: w, small: unit, smallN: small, heavyLeft: heavyLeft, ask: R() < .5 || level < 2 ? 'heavy' : 'light' });
     // 2)(3) 똑같이 맞추기
     for (var i = 1; i < QUESTIONS; i++) {
       var t = heavies[(i + 1) % heavies.length];
       var tw = targetWeight(level + i - 1);
-      out.push({ type: 'balance', target: t[0], w: tw, unit: unit });
+      out.push({ type: 'balance', target: t[0], w: tw, unit: unit, show: state.diff !== 'hard' });
     }
     return out;
   }
@@ -355,14 +356,15 @@ button, select { font: inherit; color: inherit; }
     $('winCover').hidden = true;
     var leftItems = [], rightItems = [];
     if (q.type === 'pick') {
-      $('qtext').textContent = '어느 쪽이 더 무거울까?';
+      $('qtext').textContent = q.ask === 'heavy' ? '어느 쪽이 더 무거울까?' : '어느 쪽이 더 가벼울까?';
       leftItems = q.heavyLeft ? [{ e: q.heavy }] : Array.from({ length: q.smallN }, function () { return { e: q.small }; });
       rightItems = q.heavyLeft ? Array.from({ length: q.smallN }, function () { return { e: q.small }; }) : [{ e: q.heavy }];
       $('pickL').hidden = false; $('pickR').hidden = false;
       $('addBtn').hidden = true; $('minusBtn').hidden = true;
-      tilt(0);
+      ['L', 'R'].forEach(function (k) { var b = $('pick' + k); b.firstChild.textContent = '👆 이쪽!'; b.setAttribute('aria-label', (k === 'L' ? '왼쪽' : '오른쪽') + (q.ask === 'heavy' ? '이 더 무거워요' : '이 더 가벼워요')); });
+      tilt(0); setTimeout(function () { if (L && L[qi] === q) tilt(q.heavyLeft ? -12 : 12); }, 450);
     } else {
-      $('qtext').textContent = '똑같이 무겁게 만들어 볼까?';
+      $('qtext').textContent = q.show ? q.target + ' 무게는 ' + q.unit + ' ' + q.w + '개! 똑같이 놓아 봐' : '똑같이 무겁게 만들어 볼까?';
       leftItems = [{ e: q.target }];
       rightItems = [];
       $('pickL').hidden = true; $('pickR').hidden = true;
@@ -374,7 +376,7 @@ button, select { font: inherit; color: inherit; }
     if (q.type === 'balance') { q._placed = q._placed || []; panItems($('itemsR'), q._placed); }
     else panItems($('itemsR'), rightItems);
     renderAddState();
-    speak(q.type === 'pick' ? ['qheavy'] : ['balance']);
+    speak(q.type === 'pick' ? ['q' + q.ask] : ['balance']);
   }
   function storePan(q) { panItems($('itemsR'), q._placed || (q._placed = [])); }
   function placedCount() { var q = L[qi]; return q._placed ? q._placed.length : 0; }
@@ -395,12 +397,13 @@ button, select { font: inherit; color: inherit; }
     panItems($('itemsR'), q._placed);
     tone(420 + placedCount() * 60, .07, .05);
     var diff = placedCount() - q.w;
-    tilt(Math.max(-16, Math.min(16, diff * 8)));
+    tilt(Math.max(-16, Math.min(16, diff / q.w * 16)));
     $('seesaw').classList.remove('level');
     renderAddState();
     lastAct = performance.now();
     if (diff === 0) balanceDone();
-    else speak([diff > 0 ? 'over' : 'light']);
+    else if (diff > 0) { speak(['over']); if (P()) P().wrong({ game: 'seesaw', key: '균형', label: '무게 같게 맞추기', area: 'number' }); }
+    else if (performance.now() - saidAt > 4000) { saidAt = performance.now(); speak(['light']); }
     void ev;
   }
   function removeUnit() {
@@ -411,10 +414,11 @@ button, select { font: inherit; color: inherit; }
     panItems($('itemsR'), q._placed);
     tone(360, .07, .04);
     var diff = placedCount() - q.w;
-    tilt(Math.max(-16, Math.min(16, diff * 8)));
+    tilt(Math.max(-16, Math.min(16, diff / q.w * 16)));
     $('seesaw').classList.remove('level');
     renderAddState();
   }
+  var saidAt = 0;
   function balanceDone() {
     busy = true;
     $('seesaw').classList.add('level');
@@ -428,19 +432,18 @@ button, select { font: inherit; color: inherit; }
     unlock(); lastAct = performance.now();
     var q = L[qi];
     if (busy || !q || q.type !== 'pick') return;
-    var heavySide = q.heavyLeft ? 'l' : 'r';
-    if (side === heavySide) {
+    var heavySide = q.heavyLeft ? 'l' : 'r', want = q.ask === 'light' ? (heavySide === 'l' ? 'r' : 'l') : heavySide;
+    if (side === want) {
       busy = true;
-      tilt(heavySide === 'l' ? 12 : -12);
+      tilt(heavySide === 'l' ? -12 : 12);
       if (P()) P().right({ game: 'seesaw', key: '무거운 쪽', label: '무거운 쪽 고르기', area: 'number', el: side === 'l' ? $('pickL') : $('pickR') });
       speak(['good' + (1 + Math.floor(Math.random() * 2))]);
       setTimeout(function () { qi++; busy = false; if (qi >= QUESTIONS) return win(); renderBar(); renderQ(); }, 1900);
     } else {
-      tilt(heavySide === 'l' ? 12 : -12);
+      tilt(heavySide === 'l' ? -12 : 12);
       if (P()) P().wrong({ game: 'seesaw', key: '무거운 쪽', label: '무거운 쪽 고르기', area: 'number' });
       speak(['wrong']);
-      if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'seesaw', key: '무거운 쪽', label: '무거운 쪽 고르기', area: 'number' }); }
-      setTimeout(function () { tilt(0); }, 1200);
+      $('seesaw').classList.add('glow'); setTimeout(function () { $('seesaw').classList.remove('glow'); }, 1600);
     }
   }
   function hint() {
