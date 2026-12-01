@@ -470,10 +470,12 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     }
     return out;
   }
-  function guide(st, width) {   // dotted light line the child should follow
-    var lw = Math.max(5, width * .22);
-    ctx.save(); ctx.strokeStyle = '#D8C8AF'; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.setLineDash([0.1, lw * 1.9]); trace(st); ctx.stroke(); ctx.restore();
+  function guide(st, width) {   // a soft "road" the child traces inside, with a dotted centre line
+    ctx.save(); ctx.strokeStyle = 'rgb(228 214 192 / .75)'; ctx.lineWidth = Math.max(14, width * 1.5); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    trace(st); ctx.stroke(); ctx.restore();
+    var lw = Math.max(3, width * .13);
+    ctx.save(); ctx.strokeStyle = '#CDBA9C'; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash([0.1, lw * 2.1]); trace(st); ctx.stroke(); ctx.restore();
   }
   function ink(st, width) {     // a stroke the child already finished: chunky blue with a sheen
     ctx.save(); ctx.strokeStyle = '#3D8FD6'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -481,12 +483,12 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     ctx.save(); ctx.strokeStyle = 'rgb(255 255 255 / .45)'; ctx.lineWidth = width * .26; ctx.lineCap = 'round';
     ctx.translate(0, -width * .17); trace(st); ctx.stroke(); ctx.restore();
   }
-  function crayon(st, upto, width, t) {   // the glowing rainbow crayon trail under the finger
-    var segs = segsOf(st, upto), span = Math.max(1, st.len);
+  function crayon(st, upto, width, t, base) {   // the glowing rainbow crayon trail under the finger
+    var segs = segsOf(st, upto), span = Math.max(1, st.len), hue0 = base || 0;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.shadowColor = 'rgb(255 186 110 / .9)'; ctx.shadowBlur = width * 1.1;
     segs.forEach(function (s, i) {
-      var hue = (s[4] / span * 290 + t / 24) % 360;
+      var hue = (hue0 + s[4] / span * 90 + t / 26) % 360;
       ctx.strokeStyle = 'hsl(' + hue.toFixed(0) + ' 92% 62%)';
       ctx.lineWidth = width * (0.94 + 0.1 * Math.sin(i * 1.7));
       ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
@@ -522,7 +524,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     }
     cur.strokes.forEach(function (st, i) {
       if (i < cur.s || cur.done) ink(st, W);
-      else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t); }
+      else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
     });
     if (!cur.done) {
       var st = cur.strokes[cur.s], here = pointAt(st, cur.p), ahead = pointAt(st, Math.min(st.len, cur.p + S * .18));
@@ -531,7 +533,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
       ctx.save(); ctx.translate(ahead[0], ahead[1]); ctx.rotate(ang); ctx.fillStyle = 'rgba(47,181,124,.65)';
       ctx.beginPath(); ctx.moveTo(S * .036, 0); ctx.lineTo(-S * .022, -S * .026); ctx.lineTo(-S * .022, S * .026); ctx.closePath(); ctx.fill(); ctx.restore();
       // 시작점: 숨 쉬는 초록 점 + 물결 고리
-      var pulse = .5 + .5 * Math.sin(t / 260), ring = S * .07 + S * .06 * pulse;
+      var pulse = .5 + .5 * Math.sin(t / 260), ring = S * .055 + S * .045 * pulse;
       ctx.save(); ctx.strokeStyle = 'rgb(47 181 124 / ' + (.42 - pulse * .3).toFixed(2) + ')'; ctx.lineWidth = Math.max(2, S * .012);
       ctx.beginPath(); ctx.arc(here[0], here[1], ring, 0, 7); ctx.stroke(); ctx.restore();
       ctx.save(); ctx.shadowColor = 'rgb(47 181 124 / .7)'; ctx.shadowBlur = S * .05;
