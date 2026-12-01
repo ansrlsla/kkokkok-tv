@@ -32,7 +32,7 @@ button, select { font: inherit; color: inherit; }
 .scene .birds { left: 16%; top: 22%; width: clamp(60px, 9vw, 110px); opacity: .7; }
 @keyframes sunSpin { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translateX(26px); } }
-.app { position: relative; z-index: 1; width: 100%; max-width: 1240px; margin-inline: auto; height: 100%; display: grid;
+.app { position: relative; z-index: 1; width: 100%; max-width: 1240px; margin-inline: auto; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 6px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
