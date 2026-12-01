@@ -79,7 +79,7 @@ button, select { font: inherit; color: inherit; }
   font-size: clamp(.95rem, 2.4vw, 1.2rem); text-align: center; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity .2s, transform .2s; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 두 쟁반 */
-.stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; padding-bottom: 2px; }
+.stage { position: relative; min-height: 0; display: grid; place-items: center; }
 .choices { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(4px, 1.2vw, 14px); padding: 2px 4px; }
 .panel { position: relative; flex: 1 1 0; min-width: 0; max-width: 470px; height: auto; aspect-ratio: 1 / 2; max-height: min(100%, 560px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
   background: linear-gradient(180deg, #FFFCF2, #FFF1DA); box-shadow: 0 8px 0 rgb(150 95 50 / .3), 0 14px 20px rgb(90 60 20 / .16), inset 0 0 0 3px #fff;
@@ -106,7 +106,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes panelPop { 45% { transform: scale(1.04) rotate(-1.2deg); } }
 @keyframes wiggle { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(9px) rotate(1.5deg); } }
 /* 가운데에 툭 떨어지는 비교 표 */
-.sign { position: absolute; left: 50%; top: 4%; z-index: 3; width: clamp(46px, 6.6vw, 70px); height: clamp(46px, 6.6vw, 70px); display: grid; place-items: center;
+.sign { position: absolute; z-index: 3; width: clamp(46px, 6.6vw, 70px); height: clamp(46px, 6.6vw, 70px); display: grid; place-items: center;
   border-radius: 50%; font-size: clamp(1.8rem, 4.8vw, 2.8rem); color: #fff; background: linear-gradient(180deg, #6FD3F0, #2C9EC4);
   box-shadow: 0 6px 0 #1C7C9C, 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25); opacity: 0; transform: translate(-50%, -50%); }
 .sign.on { animation: signDrop .55s cubic-bezier(.2, 1.5, .45, 1) forwards; }
@@ -116,23 +116,24 @@ button, select { font: inherit; color: inherit; }
   100% { opacity: 1; transform: translate(-50%, -50%); }
 }
 /* 악어: 입 턱을 눌러 고른 쪽으로 고개를 기울여요 */
-.gator { position: relative; flex: 0 0 auto; align-self: center; width: clamp(70px, 12vw, 104px); height: clamp(84px, 15vh, 132px); }
-.gator svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 86%;
-  transition: transform .5s cubic-bezier(.2, 1.5, .35, 1); filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
-.gator.tilt-l svg { transform: rotate(-15deg) translate(-2px, -2px); }
-.gator.tilt-r svg { transform: rotate(15deg) translate(2px, -2px); }
-.gator.level svg { animation: gatorLevel .6s ease-in-out; }
-@keyframes gatorLevel { 40% { transform: scale(1.06); } }
-.gator .jaw { position: absolute; top: 2%; width: 48%; height: 96%; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: 40% 40% 46% 46%; }
-.gator .jaw.l { left: -2%; } .gator .jaw.r { right: -2%; }
-.gator .jaw:active { background: rgb(255 255 255 / .28); }
+.gator { position: relative; flex: 0 0 auto; align-self: center; width: clamp(86px, 13.5vw, 124px); display: grid; justify-items: center; gap: 4px; }
+.gator__head { position: relative; width: 100%; height: clamp(96px, 16vh, 148px); }
+.gator__head svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 88%;
+  transition: transform .5s cubic-bezier(.2, 1.5, .35, 1); filter: drop-shadow(0 6px 6px rgb(30 80 60 / .24)); }
+.gator.tilt-l .gator__head svg { transform: rotate(-15deg) translate(-2px, -2px); }
+.gator.tilt-r .gator__head svg { transform: rotate(15deg) translate(2px, -2px); }
+.gator.level .gator__head svg { animation: gatorLevel .6s ease-in-out; }
+@keyframes gatorLevel { 40% { transform: scale(1.07); } }
+.gator .jaw { position: absolute; top: 4%; width: 46%; height: 92%; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: 44% 44% 50% 50%; }
+.gator .jaw.l { left: -4%; } .gator .jaw.r { right: -4%; }
+.gator .jaw:active { background: rgb(255 255 255 / .3); }
 .gator .jaw:focus-visible { outline: 4px solid #FFB42B; outline-offset: 2px; }
-.gator .jaw span { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  font-size: .68rem; color: #2E7D52; background: rgb(255 253 247 / .9); border-radius: 999px; padding: 1px 6px; box-shadow: 0 2px 0 rgb(60 110 60 / .2); }
-.gator .nose { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); border: 0; cursor: pointer;
-  padding: 2px 10px; border-radius: 999px; font-size: .72rem; color: #7A5B00; background: #FFF0BE; box-shadow: 0 2px 0 #E3BE5E; }
-.gator .nose:active { transform: translate(-50%, 2px); box-shadow: none; }
+.gator .jaw span { position: absolute; bottom: -2px; font-size: .66rem; color: #2E7D52; background: rgb(255 253 247 / .95); border-radius: 999px; padding: 1px 6px; box-shadow: 0 2px 0 rgb(60 110 60 / .18); }
+.gator .jaw.l span { left: -6px; } .gator .jaw.r span { right: -6px; }
+.gator .nose { border: 0; cursor: pointer; padding: 2px 10px; border-radius: 999px; font-size: .74rem; color: #7A5B00; background: #FFF0BE; box-shadow: 0 3px 0 #E3BE5E; }
+.gator .nose:active { transform: translateY(2px); box-shadow: 0 1px 0 #E3BE5E; }
 .gator .nose:focus-visible { outline: 4px solid #FFB42B; outline-offset: 2px; }
+.gator .sign { position: absolute; left: 50%; top: -12%; }
 .croc { --ch: clamp(74px, 10.5vh, 116px); position: relative; display: grid; place-items: center; height: var(--ch); padding-bottom: 4px; margin-top: -4px; }
 .croc svg { display: block; height: var(--ch); width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
 .croc .jaw-up, .croc .jaw-lo { transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 150px 74px; }
@@ -226,28 +227,6 @@ button, select { font: inherit; color: inherit; }
   <div class="say"><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
   <main class="stage">
     <div class="choices" id="choices"></div>
-    <div class="croc" id="croc" aria-hidden="true">
-      <svg viewBox="0 0 300 130">
-        <ellipse cx="150" cy="124" rx="96" ry="7" fill="#2C6E52" opacity=".16"/>
-        <g class="jaw-lo">
-          <path d="M42 78c0-14 12-22 30-22h150c26 0 44 10 44 24 0 12-16 20-42 20H78c-22 0-36-8-36-22z" fill="#8FD98A" stroke="#3E8F55" stroke-width="3"/>
-          <path d="M60 92h180" stroke="#EAF7D8" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-        </g>
-        <g class="jaw-up">
-          <path d="M34 74c0-26 20-42 52-42h136c30 0 48 14 48 34 0 8-6 14-16 14H62c-18 0-28-2-28-6z" fill="#A7E39C" stroke="#3E8F55" stroke-width="3"/>
-          <g fill="#FFFDF3" stroke="#3E8F55" stroke-width="2.4" stroke-linejoin="round">
-            <path d="M78 66l9 14 9-14zM110 66l9 14 9-14zM142 66l9 14 9-14zM174 66l9 14 9-14zM206 66l9 14 9-14z"/>
-          </g>
-          <ellipse cx="98" cy="46" rx="15" ry="13" fill="#A7E39C" stroke="#3E8F55" stroke-width="3"/>
-          <ellipse class="eye" cx="98" cy="44" rx="7" ry="9" fill="#FFFDF3"/><circle cx="98" cy="45" r="4.4" fill="#2E2A3A"/><circle cx="99.6" cy="43" r="1.5" fill="#fff"/>
-          <ellipse class="eye eye2" cx="136" cy="46" rx="15" ry="13" fill="#A7E39C" stroke="#3E8F55" stroke-width="3"/>
-          <ellipse class="eye" cx="136" cy="44" rx="7" ry="9" fill="#FFFDF3"/><circle cx="136" cy="45" r="4.4" fill="#2E2A3A"/><circle cx="137.6" cy="43" r="1.5" fill="#fff"/>
-          <path d="M226 44c6-6 14-7 20-3" stroke="#3E8F55" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <circle cx="60" cy="42" r="3.4" fill="#3E8F55"/><circle cx="48" cy="48" r="2.6" fill="#3E8F55"/>
-        </g>
-        <g class="bubble-now"><rect x="196" y="2" width="82" height="34" rx="17" fill="#FFFDF3" stroke="#3E8F55" stroke-width="2.6"/><text x="237" y="26" text-anchor="middle" font-size="20" fill="#2E7D52" font-family="Jua, sans-serif">냠!</text></g>
-      </svg>
-    </div>
   </main>
 </div>
 
@@ -402,15 +381,15 @@ button, select { font: inherit; color: inherit; }
       box.appendChild(b); panels.push(b);
       if (i === 0 && n === 2) {
         var g = document.createElement('div'); g.className = 'gator'; g.id = 'gator';
-        g.innerHTML = GATOR_SVG +
+        g.innerHTML = '<div class="gator__head">' + GATOR_SVG +
           '<button type="button" class="jaw l" data-side="0" aria-label="악어가 왼쪽 그릇을 먹어요"><span>냠</span></button>' +
-          '<button type="button" class="jaw r" data-side="1" aria-label="악어가 오른쪽 그릇을 먹어요"><span>냠</span></button>' +
+          '<button type="button" class="jaw r" data-side="1" aria-label="악어가 오른쪽 그릇을 먹어요"><span>냠</span></button></div>' +
           '<button type="button" class="nose" data-side="-1" aria-label="두 그릇이 똑같아요">= 똑같아</button>';
         box.appendChild(g);
         g.querySelectorAll('[data-side]').forEach(function (el) {
           el.addEventListener('click', function () { choose(el, +el.dataset.side); });
         });
-        var s = document.createElement('div'); s.className = 'sign'; s.id = 'sign'; s.textContent = '?'; box.appendChild(s);
+        var s = document.createElement('div'); s.className = 'sign'; s.id = 'sign'; s.textContent = '?'; g.appendChild(s);
       }
     });
     var sign = $('sign');
