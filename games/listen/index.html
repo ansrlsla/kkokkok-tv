@@ -84,7 +84,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
 
 /* 무대 위 카드: 구름 위에 앉은 글자 */
-.grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 18px); align-content: center; justify-content: center; padding-bottom: 4px; }
+.grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 18px); align-content: center; justify-content: center; padding-bottom: 58px; }
 .cardbtn { position: relative; border: 0; border-radius: 26px; color: #26415C; cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 8px; min-width: 0;
   background: linear-gradient(178deg, var(--c1, #FFFFFF) 0%, var(--c2, #EFF8FF) 100%);
   box-shadow: 0 7px 0 var(--c3, rgb(70 120 160 / .28)), 0 14px 22px rgb(60 110 150 / .16), inset 0 0 0 3px rgb(255 255 255 / .85), inset 0 -6px 0 rgb(255 255 255 / .35);
@@ -108,7 +108,7 @@ button, select { font: inherit; color: inherit; }
 .echo b { font-size: clamp(3.2rem, 12vmin, 4.6rem); line-height: 1; color: #1F9468; }
 .echo span { font-size: clamp(1.05rem, 3.2vw, 1.3rem); color: #3B5C77; }
 @keyframes echoIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-.bubble { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); max-width: min(56%, 22rem); padding: 7px 14px; border-radius: 16px; background: rgb(255 253 247 / .96); box-shadow: 0 4px 0 rgb(70 120 160 / .22); font-size: clamp(.95rem, 2.5vw, 1.2rem); text-align: left; pointer-events: none; z-index: 3; }
+.bubble { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); max-width: min(46%, 20rem); padding: 7px 14px; border-radius: 16px; background: rgb(255 253 247 / .96); box-shadow: 0 4px 0 rgb(70 120 160 / .22); font-size: clamp(.95rem, 2.5vw, 1.2rem); text-align: left; pointer-events: none; z-index: 3; }
 .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); text-align: center; overflow-y: auto;
   background: radial-gradient(90% 70% at 50% 0%, rgb(232 248 255 / .98), rgb(176 224 255 / .98)); }
 .card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 40px); border-radius: 30px;
