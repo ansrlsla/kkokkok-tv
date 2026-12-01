@@ -111,6 +111,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 .card .howto { display: grid; gap: 8px; width: 100%; }
 .card .howto div { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #FFF6E4; font-size: 1rem; color: #6B5A45; }
 .card .howto span { font-size: 1.35rem; }
+.pot.freetg { width: auto !important; min-width: 0; padding: 0 14px; font-size: clamp(.95rem, 2.2vw, 1.15rem); white-space: nowrap; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 rgb(74 63 107 / .2); }
 </style>
 </head>
 <body>
@@ -183,7 +184,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     get: function (k, d) { try { var v = localStorage.getItem('kkcolor.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkcolor.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
-  var LINES = { intro: '예준아, 아래에서 색을 고르고 같은 숫자 칸을 칠해 봐!', pick: '먼저 아래에서 색을 골라 봐!', cdone: '이 색은 다 칠했어! 다른 색을 골라 볼까?', half: '반이나 칠했어! 잘하고 있어!',
+  var LINES = { freeon: '자유 색칠이야! 좋아하는 색으로 마음대로 칠해 봐!', intro: '예준아, 아래에서 색을 고르고 같은 숫자 칸을 칠해 봐!', pick: '먼저 아래에서 색을 골라 봐!', cdone: '이 색은 다 칠했어! 다른 색을 골라 볼까?', half: '반이나 칠했어! 잘하고 있어!',
     win: '와, 그림이 완성됐어! 정말 멋지다!', look: '반짝이는 칸을 칠해 봐!', solved: '벌써 완성한 그림이야! 다음 그림으로 가 볼까?', more: '이번엔 칸이 조금 더 많아졌어!' };
   for (var n = 1; n <= 8; n++) LINES['c' + n] = '이 칸은 ' + n + '번 색이야!';
 
@@ -331,10 +332,13 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   img.width = W; img.height = H;
   function weakOf() { return { game: 'color', key: Lv.scene.name, label: '색칠: ' + Lv.scene.name, area: 'art' }; }
   function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  // 자유 색칠: 숫자 없이 아무 칸이나 마음대로 (별·깬 판과는 따로)
+  var free = false, FREE = ['#F0524A', '#FF9A3C', '#FFE066', '#6CCB5F', '#2FB57C', '#8FD3FF', '#3D8FD6', '#9B6FE0', '#FF8FB8', '#9A6236', '#FFFFFF', '#4A3F6B'], fsel = 0;
+  function setFree(on) { free = on; if (on && !Lv.fc) Lv.fc = new Int8Array(Lv.n).fill(-1); renderPal(); paintImage(); speak([on ? 'freeon' : 'pick']); }
   function paintImage() {
-    var id = ictx.createImageData(W, H), d = id.data, rgb = Lv.cols.map(hex), done = Lv.done, N = W * H;
+    var id = ictx.createImageData(W, H), d = id.data, rgb = Lv.cols.map(hex), done = Lv.done, N = W * H, frgb = FREE.map(hex);
     for (var k = 0; k < N; k++) { var r = Lv.id[k], o = k * 4, c;
-      if (Lv.border[k]) c = done ? [90, 80, 120] : [74, 63, 107]; else if (Lv.painted[r]) c = rgb[Lv.num[r] - 1]; else c = [255, 255, 255];
+      if (Lv.border[k]) c = done ? [90, 80, 120] : [74, 63, 107]; else if (free) c = Lv.fc && Lv.fc[r] >= 0 ? frgb[Lv.fc[r]] : [255, 255, 255]; else if (Lv.painted[r]) c = rgb[Lv.num[r] - 1]; else c = [255, 255, 255];
       d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; }
     ictx.putImageData(id, 0, 0);
   }
@@ -371,6 +375,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   }
   function renderPal() {
     var pal = $('pal'); pal.replaceChildren();
+    var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'pot freetg'; tg.textContent = free ? '🔢 숫자 색칠' : '🎨 자유 색칠'; tg.addEventListener('click', function () { unlock(); setFree(!free); });
+    if (free) { FREE.forEach(function (c, i) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pot' + (fsel === i ? ' sel' : ''); b.setAttribute('aria-label', '색 ' + (i + 1));
+      b.innerHTML = '<span class="lid"></span><span class="jar" style="--c:' + c + '"></span>'; b.addEventListener('click', function () { unlock(); fsel = i; tone(600 + i * 40, .08, .05); renderPal(); }); pal.appendChild(b); }); pal.appendChild(tg); return; }
     Lv.cols.forEach(function (c, i) {
       var b = document.createElement('button'); b.type = 'button';
       b.className = 'pot' + (sel === i + 1 ? ' sel' : '') + (colourDone(i + 1) ? ' done' : '');
@@ -379,6 +386,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       b.addEventListener('click', function () { unlock(); sel = i + 1; lastAct = performance.now(); tone(600 + i * 60, .08, .05); renderPal(); });
       pal.appendChild(b);
     });
+    pal.appendChild(tg);
   }
   function colourDone(n) { for (var r = 0; r < Lv.n; r++) if (Lv.num[r] === n && !Lv.painted[r]) return false; return true; }
   function savePaint() {
@@ -392,7 +400,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     $('plaqueText').textContent = name ? name + ' 완성!' : '완성!';
   }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); Lv = makeLevel(pos); Lv.done = !!solved[pos]; sel = 0; saidHalf = false; hintAt = 0; confetti = []; hintedThis = false; history = [];
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); Lv = makeLevel(pos); if (free) Lv.fc = new Int8Array(Lv.n).fill(-1); Lv.done = !!solved[pos]; sel = 0; saidHalf = false; hintAt = 0; confetti = []; hintedThis = false; history = [];
     var saved = store.get('paint.' + state.diff + '.' + pos, null);
     if (Lv.done) Lv.painted.fill(1); else if (saved && saved.n === Lv.n && saved.r.length < Lv.n) saved.r.forEach(function (r) { if (r < Lv.n) Lv.painted[r] = 1; });
     if (!Lv.done && saved && saved.n === Lv.n && saved.r.length < Lv.n) history = saved.r.slice();
@@ -418,6 +426,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     }
   }
   function tryPaint(r, tap, ev) {
+    if (free) { if (r < 0 || Lv.fc[r] === fsel) return; Lv.fc[r] = fsel; tone(520 + Math.random() * 300, .08, .05); if (ev) crayonSpark(ev); paintImage(); return; }
     if (r < 0 || Lv.done || Lv.painted[r]) return;
     if (!sel) { if (tap && performance.now() - nudgeAt > 2500) { nudgeAt = performance.now(); speak(['pick']); pulseSw(0); } return; }
     if (Lv.num[r] !== sel) { if (tap && performance.now() - wrongAt > 1500) { wrongAt = performance.now(); tone(240, .15, .05); speak(['c' + Lv.num[r]]); pulseSw(Lv.num[r]); if (pol()) pol().wrong(weakOf()); } return; }
@@ -464,7 +473,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var blink = hintAt && performance.now() - hintAt < 4000;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (var r = 0; r < Lv.n; r++) {
-      if (Lv.painted[r]) continue;
+      if (Lv.painted[r] || free) continue;
       var fs = Math.max(13 / G.s, Math.min(Lv.rad[r] * 1.1, 34 / G.s, 42)), mine = sel && Lv.num[r] === sel;
       if (blink && mine) { var a = .35 + .3 * Math.sin(t / 130); ctx.fillStyle = 'rgba(255,200,40,' + a + ')'; ctx.beginPath(); ctx.arc(Lv.lx[r], Lv.ly[r], Math.min(Lv.rad[r], 60), 0, 7); ctx.fill(); }
       ctx.font = '800 ' + Math.round(fs) + 'px system-ui, sans-serif'; ctx.fillStyle = mine ? '#4A3F6B' : 'rgba(74,63,107,.55)'; ctx.fillText(Lv.num[r], Lv.lx[r], Lv.ly[r] + 1);
