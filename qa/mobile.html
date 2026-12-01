@@ -18,7 +18,8 @@
 (function () {
   'use strict';
   var ROOT = new URL('../', location.href).href;
-  var PAGES = ['index.html', 'games/listen/index.html', 'games/count/index.html', 'games/pattern/index.html', 'games/compare/index.html'];
+  var PAGES = ['index.html', 'games/listen/index.html', 'games/count/index.html', 'games/pattern/index.html', 'games/compare/index.html',
+    'games/sudoku/index.html', 'games/memory/index.html', 'games/puzzle/index.html', 'games/mirror/index.html', 'games/sort/index.html', 'games/seesaw/index.html'];</n  var START = true; // 시작 화면을 지우고 논다 (시작! 단추가 있는 게임만)
   var row = document.getElementById('row');
   PAGES.forEach(function (p) {
     var fig = document.createElement('figure');
@@ -26,6 +27,7 @@
     cap.textContent = p;
     var f = document.createElement('iframe');
     f.src = ROOT + p;
+    if (START) f.onload = function () { setTimeout(function () { try { var d = f.contentDocument, w = f.contentWindow; try { w.Element.prototype.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ } var b = d.getElementById('startBtn'); if (b) b.click(); } catch (e) { /* ignore */ } }, 500); };
     fig.appendChild(cap); fig.appendChild(f);
     row.appendChild(fig);
   });
