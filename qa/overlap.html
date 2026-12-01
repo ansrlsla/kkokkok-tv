@@ -56,6 +56,7 @@
     var doc = f.contentDocument, win = f.contentWindow;
     var out = { m: false, polish: false, hits: [], err: '' };
     try {
+      if (doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen();
       out.polish = !!win.KkokkokPolish;
       out.where = (doc.title || '?') + ' ' + win.innerWidth + '×' + win.innerHeight;
       var m = doc.getElementById('kkpMascot');
@@ -93,7 +94,12 @@
     f.onload = function () {
       setTimeout(function () {
         try {
-          var d = f.contentDocument, b = d.getElementById('startBtn');
+          var d = f.contentDocument, win2 = f.contentWindow;
+          // 게임의 '시작!'은 전체 화면으로 들어간다. 재는 동안에는 그걸 막는다.
+          try { win2.Element.prototype.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+          try { win2.Element.prototype.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+          if (d.fullscreenElement && d.exitFullscreen) d.exitFullscreen();
+          var b = d.getElementById('startBtn');
           if (b) b.click();
         } catch (e) { /* start screen may be absent */ }
         setTimeout(finish, 1400);
