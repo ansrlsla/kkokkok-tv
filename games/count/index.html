@@ -150,7 +150,7 @@ button, select { font: inherit; color: inherit; }
   background: linear-gradient(180deg, #FFD466, #FFB42B); box-shadow: 0 5px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 /* 휴대폰 폭: 답 타일 아래에 마스코트 자리를 비워 둔다 */
-@media (max-width: 480px) { .answers { padding-bottom: 34px; } .field { border-radius: 22px; } }
+@media (max-width: 480px) { .answers { padding-bottom: 34px; } .field { border-radius: 22px; } .scene .sun { right: -18px; top: 2px; width: 82px; } .scene .cloud.c1 { top: 56px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
 </style>
 </head>
@@ -214,10 +214,10 @@ button, select { font: inherit; color: inherit; }
     <button type="button" class="listen" id="listenBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>모두 몇 개?</button>
     <div class="counter" id="counterBox"><span aria-hidden="true">🧺</span><span id="counter">하나씩 눌러 볼까?</span><button type="button" class="again" id="againBtn" aria-label="센 것 지우기">지우기</button></div>
   </div>
+  <div class="say"><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
   <main class="field" id="field"><div class="frames" id="frames"></div></main>
   <div class="answers" id="answers"></div>
 </div>
-<div class="say"><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
 
 <section class="cover" id="startCover">
   <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
