@@ -22,14 +22,8 @@
 <script>
 (function () {
   'use strict';
-  var PAGES = [
-    'games/hangul/index.html', 'games/listen/index.html', 'games/match/index.html', 'games/firstsound/index.html',
-    'games/count/index.html', 'games/compare/index.html', 'games/pattern/index.html', 'games/seesaw/index.html', 'games/sudoku/index.html',
-    'games/memory/index.html', 'games/simon/index.html', 'games/missing/index.html', 'games/gonogo/index.html', 'games/spot/index.html',
-    'maze/index.html',
-    'games/puzzle/index.html', 'games/tangram/index.html', 'games/mirror/index.html', 'games/robot/index.html', 'games/story/index.html',
-    'games/sort/index.html', 'games/trace/index.html', 'games/color/index.html', 'games/brush/index.html'
-  ];
+  // 점검할 게임은 shared/app-shell.js의 GAMES 목록에서 그대로 읽는다. 게임을 넣고 빼면 이 파일은 그대로 둬도 된다.
+  var PAGES = null;
   var SIZES = [{ name: '390×844', w: 390, h: 844, frame: 'frame1' }, { name: '1280×700', w: 1280, h: 700, frame: 'frame2' }];
   var ROOT = new URL('../', location.href).href;
   var tbody = document.querySelector('#tbl tbody'), status = document.getElementById('status');
@@ -152,7 +146,25 @@
   }
 
   var SHOW = /[?&]show=([^&]+)/.exec(location.search);
-  run(0);
+
+  function readGames() {
+    return fetch(ROOT + 'shared/app-shell.js').then(function (r) { return r.text(); }).then(function (js) {
+      var list = /var\s+GAMES\s*=\s*\[([\s\S]*?)\];/.exec(js);
+      if (!list) throw new Error('GAMES 목록을 찾지 못했어요');
+      var hrefs = [], m, re = /href:\s*'([^']+)'/g;
+      while ((m = re.exec(list[1]))) hrefs.push(m[1]);
+      if (!hrefs.length) throw new Error('GAMES 목록이 비었어요');
+      return hrefs.map(function (h) { return h.replace(/\/$/, '') + '/index.html'; });
+    });
+  }
+
+  readGames().then(function (pages) {
+    PAGES = pages;
+    status.textContent = pages.length + '개 게임 × 2 크기 점검 시작…';
+    run(0);
+  }).catch(function (e) {
+    status.textContent = '게임 목록을 읽지 못했어요: ' + e.message;
+  });
 })();
 </script>
 </body>

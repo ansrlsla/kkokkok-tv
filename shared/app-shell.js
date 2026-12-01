@@ -37,10 +37,12 @@
   // prefix is the game's own localStorage namespace; the shell never writes to it.
   var GAMES = [
     { id: 'hangul',    prefix: 'kkhangul',    name: '한글 쓰기',        area: 'hangul', glyph: '가',    tile: '#4A9BE0', href: 'games/hangul/' },
+    { id: 'jamo',      prefix: 'kkjamo',      name: '한글 블록 조립',   area: 'hangul', glyph: '🧱',    tile: '#5B8DEF', href: 'games/jamo/' },
     { id: 'listen',    prefix: 'kklisten',    name: '글자 찾기',        area: 'hangul', glyph: '👂',    tile: '#2FB57C', href: 'games/listen/' },
     { id: 'match',     prefix: 'kkmatch',     name: '짝 맞추기',        area: 'hangul', glyph: '🍎',    tile: '#FF8A3D', href: 'games/match/' },
     { id: 'firstsound',prefix: 'kkfirst',     name: '첫소리 놀이',      area: 'hangul', glyph: 'ㄱ',    tile: '#8A6FE0', href: 'games/firstsound/' },
     { id: 'count',     prefix: 'kkcount',     name: '숫자 세기',        area: 'number', glyph: '123',   tile: '#E5533D', href: 'games/count/' },
+    { id: 'add10',     prefix: 'kkaddten',    name: '10 만들기',        area: 'number', glyph: '10',    tile: '#F2704B', href: 'games/add10/' },
     { id: 'compare',   prefix: 'kkcompare',   name: '크다 작다',        area: 'number', glyph: '⚖️',   tile: '#1F9468', href: 'games/compare/' },
     { id: 'pattern',   prefix: 'kkpattern',   name: '패턴 놀이',        area: 'number', glyph: '🔴🔵', tile: '#3D8FD6', href: 'games/pattern/' },
     { id: 'seesaw',    prefix: 'kkseesaw',    name: '무게 시소',        area: 'number', glyph: '⚖️',   tile: '#FF9A3C', href: 'games/seesaw/' },
@@ -57,9 +59,7 @@
     { id: 'robot',     prefix: 'kkrobot',     name: '로봇 길 찾기',     area: 'think',  glyph: '🤖',    tile: '#5A6B7D', href: 'games/robot/' },
     { id: 'story',     prefix: 'kkstory',     name: '이야기 순서',      area: 'think',  glyph: '📖',    tile: '#9A6236', href: 'games/story/' },
     { id: 'sort',      prefix: 'kksort',      name: '분류 놀이',        area: 'think',  glyph: '🧺',    tile: '#D9A55C', href: 'games/sort/' },
-    { id: 'trace',     prefix: 'kktrace',     name: '선 따라 그리기',   area: 'art',    glyph: '〰️',   tile: '#2D6690', href: 'games/trace/' },
-    { id: 'color',     prefix: 'kkcolor',     name: '색칠 놀이',        area: 'art',    glyph: '🎨',    tile: '#E0497A', href: 'games/color/' },
-    { id: 'brush',     prefix: 'kkbrush',     name: '치카치카',         area: 'art',    glyph: '🪥',    tile: '#3BA7D9', href: 'games/brush/' }
+    { id: 'color',     prefix: 'kkcolor',     name: '색칠 놀이',        area: 'art',    glyph: '🎨',    tile: '#E0497A', href: 'games/color/' }
   ];
   var GAME_BY_ID = {}, GAME_BY_PREFIX = {};
   GAMES.forEach(function (g) { GAME_BY_ID[g.id] = g; GAME_BY_PREFIX[g.prefix] = g; });
