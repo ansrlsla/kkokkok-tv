@@ -631,12 +631,12 @@
   pointer-events: none;
   transform: translateY(8px) scale(.9);
 }
-.kkp-combo.is-on { animation: kkp-combo 1.7s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+.kkp-combo.is-on { animation: kkp-combo 2.6s cubic-bezier(.2, 1.3, .4, 1) forwards; }
 @keyframes kkp-combo {
   0% { opacity: 0; transform: translateY(10px) scale(.7); }
-  14% { opacity: 1; transform: translateY(0) scale(1.08); }
-  24% { transform: translateY(0) scale(1); }
-  88% { opacity: 1; transform: translateY(0) scale(1); }
+  9% { opacity: 1; transform: translateY(0) scale(1.08); }
+  16% { transform: translateY(0) scale(1); }
+  90% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-14px) scale(1); }
 }
 
