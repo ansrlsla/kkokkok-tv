@@ -162,6 +162,8 @@ button, select { font: inherit; color: inherit; }
   .bslot.full { box-shadow: 0 0 0 2px #FFC23C, 0 3px 6px rgb(150 100 40 / .18); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.echoed { animation: echoed .9s ease-out; }
+@keyframes echoed { 30% { transform: scale(1.12); box-shadow: 0 0 0 5px #FFC23C; } }
 </style>
 </head>
 <body>
@@ -427,14 +429,16 @@ button, select { font: inherit; color: inherit; }
       var left = q.answers.filter(function (a) { return !got[a]; }).length;
       if (P()) P().right({ game: 'firstsound', key: q.c, label: consLabel(q.c), area: 'hangul', el: btn });
       else tone(880, .15, .08);
-      speak(['i' + idx].concat(left ? ['more'] : ['good' + Math.floor(Math.random() * 3)]));
+      // 다 담으면 담은 낱말을 차례로 다시 읽어 주어 같은 첫소리를 귀로 비교하게
+      speak(left ? ['i' + idx, 'more'] : ['i' + idx, 'good' + Math.floor(Math.random() * 3)].concat(q.answers.map(function (a) { return 'i' + a; })));
       // 그림이 바구니 칸으로 쏙 들어간다
       var slot = slots[Object.keys(got).length - 1];
       if (slot) flyTo(btn, slot, ITEMS[idx].e);
       if (!left) {
         busy = true; showEcho(q); pulseChest();
         $('basket').classList.add('done');
-        setTimeout(function () { qi++; got = {}; misses = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; setTimeout(ask, 260); }, 1900);
+        q.answers.forEach(function (a, k) { setTimeout(function () { var b = document.querySelector('[data-idx="' + a + '"]'); if (b) { b.classList.remove('echoed'); void b.offsetWidth; b.classList.add('echoed'); } }, 1900 + k * 1000); });
+        setTimeout(function () { qi++; got = {}; misses = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; setTimeout(ask, 260); }, 2300 + q.answers.length * 1000);
       }
     } else {
       misses++;
