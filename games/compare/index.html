@@ -152,6 +152,10 @@ button, select { font: inherit; color: inherit; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .choices { gap: 6px; } .panel { border-radius: 20px; } .croc { height: 78px; } .stage { padding-bottom: 26px; } .scene .sun { right: -16px; top: 0; width: 76px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.bit.paired { position: relative; background: rgb(255 214 102 / .45); border-radius: 10px; }
+.bit.paired::after { content: attr(data-pn); position: absolute; right: -4px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #3D8FD6; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.bit.extra { animation: extraWig .5s ease-in-out 3; background: rgb(255 122 61 / .35); border-radius: 10px; }
+@keyframes extraWig { 25% { transform: rotate(-12deg) scale(1.15); } 75% { transform: rotate(12deg) scale(1.15); } }
 </style>
 </head>
 <body>
@@ -335,6 +339,18 @@ button, select { font: inherit; color: inherit; }
     '<path d="M52 112c3 5 6 7 10 7s7-2 10-7" fill="none" stroke="#3E8F55" stroke-width="2.2" stroke-linecap="round"/>' +
     '</svg>';
 
+  // 하나씩 짝짓기: 두 쟁반에서 같은 번호끼리 짝이 되고, 짝 없이 남은 것이 흔들린다 (몇 개 더 많은지 눈으로)
+  function pairUp(q) {
+    if (!q || q.vals.length !== 2 || !/^(more|fewer|same)$/.test(q.kind)) return 0;
+    var panels = document.querySelectorAll('.panel'); if (panels.length !== 2) return 0;
+    var A = panels[0].querySelectorAll('.bit'), B = panels[1].querySelectorAll('.bit'), n = Math.max(A.length, B.length), step = 110;
+    for (var k = 0; k < n; k++) (function (k) { setTimeout(function () {
+      if (A[k] && B[k]) { [A[k], B[k]].forEach(function (e) { e.classList.add('paired'); e.dataset.pn = k + 1; }); tone(500 + k * 25, .05, .04); }
+      else { var e = A[k] || B[k]; if (e) e.classList.add('extra'); }
+    }, 600 + k * step); })(k);
+    var more = Math.abs(A.length - B.length); if (more) setTimeout(function () { tone(880, .14, .07); }, 600 + n * step);
+    return n * step + 600;
+  }
   function renderQ() {
     var q = qs[qi], box = $('choices'), n = q.vals.length;
     $('qtext').textContent = LINES[q.kind];
@@ -447,7 +463,8 @@ button, select { font: inherit; color: inherit; }
       if (P()) P().right({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number', el: btn && btn.classList.contains('panel') ? btn : null });
       else tone(880, .15, .08);
       speak(['good' + Math.floor(Math.random() * 3)]);
-      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1800);
+      var pairMs = pairUp(q);
+      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1800 + pairMs);
     } else {
       if (btn && btn.classList.contains('panel')) { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
       var g = gatorEl();
