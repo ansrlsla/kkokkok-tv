@@ -80,7 +80,7 @@ button, select { font: inherit; color: inherit; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 두 쟁반 */
 .stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; padding-bottom: 2px; }
-.choices { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(58px, 8vw, 100px); padding: 2px 4px; }
+.choices { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(4px, 1.2vw, 14px); padding: 2px 4px; }
 .panel { position: relative; flex: 1 1 0; min-width: 0; max-width: 470px; height: auto; aspect-ratio: 1 / 2; max-height: min(100%, 560px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
   background: linear-gradient(180deg, #FFFCF2, #FFF1DA); box-shadow: 0 8px 0 rgb(150 95 50 / .3), 0 14px 20px rgb(90 60 20 / .16), inset 0 0 0 3px #fff;
   transition: transform .1s ease-out, box-shadow .1s ease-out; overflow: hidden; }
@@ -106,7 +106,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes panelPop { 45% { transform: scale(1.04) rotate(-1.2deg); } }
 @keyframes wiggle { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(9px) rotate(1.5deg); } }
 /* 가운데에 툭 떨어지는 비교 표 */
-.sign { position: absolute; left: 50%; top: 50%; z-index: 2; width: clamp(46px, 6.6vw, 70px); height: clamp(46px, 6.6vw, 70px); display: grid; place-items: center;
+.sign { position: absolute; left: 50%; top: 4%; z-index: 3; width: clamp(46px, 6.6vw, 70px); height: clamp(46px, 6.6vw, 70px); display: grid; place-items: center;
   border-radius: 50%; font-size: clamp(1.8rem, 4.8vw, 2.8rem); color: #fff; background: linear-gradient(180deg, #6FD3F0, #2C9EC4);
   box-shadow: 0 6px 0 #1C7C9C, 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25); opacity: 0; transform: translate(-50%, -50%); }
 .sign.on { animation: signDrop .55s cubic-bezier(.2, 1.5, .45, 1) forwards; }
@@ -115,7 +115,24 @@ button, select { font: inherit; color: inherit; }
   60% { opacity: 1; transform: translate(-50%, -46%) scale(1.12) rotate(4deg); }
   100% { opacity: 1; transform: translate(-50%, -50%); }
 }
-/* 악어 */
+/* 악어: 입 턱을 눌러 고른 쪽으로 고개를 기울여요 */
+.gator { position: relative; flex: 0 0 auto; align-self: center; width: clamp(70px, 12vw, 104px); height: clamp(84px, 15vh, 132px); }
+.gator svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 86%;
+  transition: transform .5s cubic-bezier(.2, 1.5, .35, 1); filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
+.gator.tilt-l svg { transform: rotate(-15deg) translate(-2px, -2px); }
+.gator.tilt-r svg { transform: rotate(15deg) translate(2px, -2px); }
+.gator.level svg { animation: gatorLevel .6s ease-in-out; }
+@keyframes gatorLevel { 40% { transform: scale(1.06); } }
+.gator .jaw { position: absolute; top: 2%; width: 48%; height: 96%; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: 40% 40% 46% 46%; }
+.gator .jaw.l { left: -2%; } .gator .jaw.r { right: -2%; }
+.gator .jaw:active { background: rgb(255 255 255 / .28); }
+.gator .jaw:focus-visible { outline: 4px solid #FFB42B; outline-offset: 2px; }
+.gator .jaw span { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: .68rem; color: #2E7D52; background: rgb(255 253 247 / .9); border-radius: 999px; padding: 1px 6px; box-shadow: 0 2px 0 rgb(60 110 60 / .2); }
+.gator .nose { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); border: 0; cursor: pointer;
+  padding: 2px 10px; border-radius: 999px; font-size: .72rem; color: #7A5B00; background: #FFF0BE; box-shadow: 0 2px 0 #E3BE5E; }
+.gator .nose:active { transform: translate(-50%, 2px); box-shadow: none; }
+.gator .nose:focus-visible { outline: 4px solid #FFB42B; outline-offset: 2px; }
 .croc { --ch: clamp(74px, 10.5vh, 116px); position: relative; display: grid; place-items: center; height: var(--ch); padding-bottom: 4px; margin-top: -4px; }
 .croc svg { display: block; height: var(--ch); width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
 .croc .jaw-up, .croc .jaw-lo { transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 150px 74px; }
@@ -267,7 +284,7 @@ button, select { font: inherit; color: inherit; }
     set: function (k, v) { try { localStorage.setItem('kkcompare.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
   var LINES = { intro: '예준아, 잘 보고 맞는 쪽을 눌러 봐!', more: '어느 쪽이 더 많을까?', fewer: '어느 쪽이 더 적을까?', bignum: '어느 숫자가 더 클까?', smallnum: '어느 숫자가 더 작을까?',
-    big: '어느 게 더 클까?', small: '어느 게 더 작을까?', wrong: '음, 다시 잘 봐!', good0: '딩동댕!', good1: '맞았어!', good2: '잘 찾았네!',
+    big: '어느 게 더 클까?', small: '어느 게 더 작을까?', same: '두 그릇의 수가 똑같을까?', wrong: '음, 다시 잘 봐!', good0: '딩동댕!', good1: '맞았어!', good2: '잘 찾았네!',
     win: '다섯 문제를 다 맞혔어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?' };
   var THINGS = ['🍎', '🍓', '🍌', '🐟', '🐥', '🐞', '🦋', '⭐', '🚗', '⚽', '🎈', '🍪', '🌸', '🐢', '🐰', '🐶', '🐱', '🍩', '🚂', '🐠', '🍒', '🥕', '🍄', '🐳', '🎁', '🐘', '🦁'];
   var QUESTIONS = 5;
@@ -292,7 +309,7 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return { max: 50, gap: 1, n: 3 };
     return { max: Math.min(20 + level * 2, 50), gap: Math.max(1, 5 - Math.floor(level / 3)), n: level < 10 ? 2 : 3 };
   }
-  var KIND_NAMES = { more: '더 많은 쪽 고르기', fewer: '더 적은 쪽 고르기', bignum: '큰 숫자 고르기', smallnum: '작은 숫자 고르기', big: '큰 그림 고르기', small: '작은 그림 고르기' };
+  var KIND_NAMES = { more: '더 많은 쪽 고르기', fewer: '더 적은 쪽 고르기', bignum: '큰 숫자 고르기', smallnum: '작은 숫자 고르기', big: '큰 그림 고르기', small: '작은 그림 고르기', same: '같은 수 찾기' };
   function weakKinds() {
     var p = P();
     if (!p) return [];
@@ -300,11 +317,19 @@ button, select { font: inherit; color: inherit; }
   }
   function makeLevel(level) {
     var R = rng(level * 4099 + (state.diff === 'easy' ? 2 : state.diff === 'hard' ? 8 : 5)), S = shape(level), qs = [];
-    var kinds = ['more', 'fewer', 'bignum', 'smallnum', 'big', 'small'], again = weakKinds();
+    var kinds = ['more', 'fewer', 'bignum', 'smallnum', 'big', 'small', 'same', 'more', 'fewer'], again = weakKinds();
     for (var q = 0; q < QUESTIONS; q++) {
       // 복습: 첫 문제는 지난번에 헷갈렸던 비교 방식을 다시 낸다
       var kind = (q === 0 && again.length) ? again[Math.floor(R() * again.length)] : kinds[Math.floor(R() * kinds.length)];
-      var groupMax = Math.min(S.max, kind === 'more' || kind === 'fewer' ? 20 : S.max), vals = [];
+      var isCount = kind === 'more' || kind === 'fewer' || kind === 'same';
+      if (kind === 'same' && S.n > 2) kind = 'more';
+      var groupMax = Math.min(S.max, isCount ? 20 : S.max), vals = [];
+      if (kind === 'same') {
+        var v = 2 + Math.floor(R() * (Math.min(S.max, 20) - 2));
+        vals = [v, v];
+        qs.push({ kind: kind, vals: vals, answer: -1, thing: THINGS[Math.floor(R() * THINGS.length)] });
+        continue;
+      }
       if (kind === 'big' || kind === 'small') { var sizes = [.45, .7, 1]; vals = sizes.slice(0, S.n); }
       else {
         var span = (S.gap + 1) * (S.n - 1), base = 1 + Math.floor(R() * Math.max(1, groupMax - span));   // largest stays within groupMax
@@ -337,6 +362,19 @@ button, select { font: inherit; color: inherit; }
     $('progLabel').textContent = Math.min(done + 1, qs.length) + ' / ' + qs.length + ' 문제';
     $('progStar').classList.toggle('on', done >= qs.length);
   }
+  var GATOR_SVG = '<svg viewBox="0 0 120 150" aria-hidden="true">' +
+    '<ellipse cx="60" cy="144" rx="40" ry="5" fill="#2C6E52" opacity=".14"/>' +
+    '<path d="M60 12c26 0 44 16 44 36 0 8-4 12-12 12H28c-8 0-12-4-12-12 0-20 18-36 44-36z" fill="#A7E39C" stroke="#3E8F55" stroke-width="3"/>' +
+    '<ellipse cx="38" cy="34" rx="12" ry="11" fill="#A7E39C" stroke="#3E8F55" stroke-width="3"/>' +
+    '<ellipse class="eye" cx="38" cy="33" rx="5.6" ry="7" fill="#FFFDF3"/><circle cx="38" cy="34" r="3.4" fill="#2E2A3A"/><circle cx="39.2" cy="32.4" r="1.2" fill="#fff"/>' +
+    '<ellipse class="eye" cx="76" cy="33" rx="5.6" ry="7" fill="#FFFDF3"/><circle cx="76" cy="34" r="3.4" fill="#2E2A3A"/><circle cx="77.2" cy="32.4" r="1.2" fill="#fff"/>' +
+    '<path d="M24 60h72c14 0 22 8 22 18 0 10-10 16-24 16H34c-16 0-26-6-26-16 0-6 3-11 8-14l8-4z" fill="#8FD98A" stroke="#3E8F55" stroke-width="3"/>' +
+    '<g fill="#FFFDF3" stroke="#3E8F55" stroke-width="2.2" stroke-linejoin="round"><path d="M34 62l6 10 6-10zM58 62l6 10 6-10zM82 62l6 10 6-10z"/></g>' +
+    '<path d="M18 92c14 6 70 6 84 0" fill="none" stroke="#3E8F55" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>' +
+    '<path d="M44 104c0 12 8 22 18 22s18-10 18-22z" fill="#8FD98A" stroke="#3E8F55" stroke-width="3"/>' +
+    '<path d="M52 112c3 5 6 7 10 7s7-2 10-7" fill="none" stroke="#3E8F55" stroke-width="2.2" stroke-linecap="round"/>' +
+    '</svg>';
+
   function renderQ() {
     var q = qs[qi], box = $('choices'), n = q.vals.length;
     $('qtext').textContent = LINES[q.kind];
@@ -362,7 +400,18 @@ button, select { font: inherit; color: inherit; }
       if (q.kind === 'more' || q.kind === 'fewer') { var tally = document.createElement('span'); tally.className = 'tally'; tally.textContent = v; b.appendChild(tally); }
       b.addEventListener('click', function () { choose(b, i); });
       box.appendChild(b); panels.push(b);
-      if (i < n - 1 && n === 2) { var s = document.createElement('div'); s.className = 'sign'; s.id = 'sign'; s.textContent = '?'; box.appendChild(s); }
+      if (i === 0 && n === 2) {
+        var g = document.createElement('div'); g.className = 'gator'; g.id = 'gator';
+        g.innerHTML = GATOR_SVG +
+          '<button type="button" class="jaw l" data-side="0" aria-label="악어가 왼쪽 그릇을 먹어요"><span>냠</span></button>' +
+          '<button type="button" class="jaw r" data-side="1" aria-label="악어가 오른쪽 그릇을 먹어요"><span>냠</span></button>' +
+          '<button type="button" class="nose" data-side="-1" aria-label="두 그릇이 똑같아요">= 똑같아</button>';
+        box.appendChild(g);
+        g.querySelectorAll('[data-side]').forEach(function (el) {
+          el.addEventListener('click', function () { choose(el, +el.dataset.side); });
+        });
+        var s = document.createElement('div'); s.className = 'sign'; s.id = 'sign'; s.textContent = '?'; box.appendChild(s);
+      }
     });
     var sign = $('sign');
     if (sign) { sign.style.opacity = '.9'; sign.style.transform = 'none'; sign.style.background = 'linear-gradient(180deg, #FFF3C9, #FFD979)'; sign.style.color = '#A97514'; sign.style.boxShadow = '0 5px 0 #D9A94C, 0 0 0 4px #fff'; sign.textContent = '?'; }
@@ -404,37 +453,50 @@ button, select { font: inherit; color: inherit; }
     var t = document.querySelectorAll('.tally');
     for (var i = 0; i < t.length; i++) t[i].classList.add('show');
   }
+  function gatorEl() { return $('gator'); }
+  function tilt(side) {
+    var g = gatorEl(); if (!g) return;
+    g.classList.remove('tilt-l', 'tilt-r', 'level');
+    if (side < 0) g.classList.add('level');
+    else g.classList.add(side === 0 ? 'tilt-l' : 'tilt-r');
+    var croc = $('croc'); if (croc) { croc.classList.add('open'); setTimeout(function () { croc.classList.remove('open'); croc.classList.add('snap'); }, 380); }
+  }
   function choose(btn, i) {
     if (busy) return; unlock();
-    var q = qs[qi], kind = q.kind;
-    if (i === q.answer) {
-      busy = true; btn.classList.add('right');
-      var others = document.querySelectorAll('.panel');
-      for (var k = 0; k < others.length; k++) if (others[k] !== btn) others[k].classList.add('hush');
-      // 비교 표와 악어가 함께 답해 줘요
+    var q = qs[qi], kind = q.kind, right = (q.answer === -1) ? (i === -1) : (i === q.answer && i >= 0);
+    if (right) {
+      busy = true;
+      if (q.answer === -1) {
+        // 두 그릇이 같아요: 악어가 고개를 가운데로 두고 양쪽을 함께 집어요
+        var ps = document.querySelectorAll('.panel');
+        for (var k2 = 0; k2 < ps.length; k2++) ps[k2].classList.add('right');
+      } else if (btn && btn.classList.contains('panel')) {
+        btn.classList.add('right');
+        var others = document.querySelectorAll('.panel');
+        for (var k = 0; k < others.length; k++) if (others[k] !== btn) others[k].classList.add('hush');
+      }
+      tilt(i);
       var sign = $('sign');
       if (sign && q.vals.length === 2) {
-        var bigger = Math.max(q.vals[0], q.vals[1]);
-        sign.textContent = q.vals[0] > q.vals[1] ? '>' : '<';
-        sign.style.background = 'linear-gradient(180deg, #6FD3F0, #2C9EC4)'; sign.style.color = '#fff';
-        sign.style.boxShadow = '0 6px 0 #1C7C9C, 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25)';
+        sign.textContent = q.answer === -1 ? '=' : (q.vals[0] > q.vals[1] ? '>' : '<');
+        sign.style.background = q.answer === -1 ? 'linear-gradient(180deg, #8FE0A8, #2FB57C)' : 'linear-gradient(180deg, #6FD3F0, #2C9EC4)';
+        sign.style.color = '#fff';
+        sign.style.boxShadow = '0 6px 0 ' + (q.answer === -1 ? '#1E9463' : '#1C7C9C') + ', 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25)';
         sign.classList.add('on');
-        void bigger;
       }
-      var croc = $('croc'); croc.classList.add('open');
-      setTimeout(function () { croc.classList.remove('open'); croc.classList.add('snap'); }, 420);
       revealTallies();
-      if (P()) P().right({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number', el: btn });
+      if (P()) P().right({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number', el: btn && btn.classList.contains('panel') ? btn : null });
       else tone(880, .15, .08);
       speak(['good' + Math.floor(Math.random() * 3)]);
-      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1700);
+      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1800);
     } else {
-      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      if (btn && btn.classList.contains('panel')) { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+      var g = gatorEl();
+      if (g) { g.classList.remove('tilt-l', 'tilt-r', 'level'); void g.offsetWidth; }
       revealTallies();
-      var c2 = $('croc'); c2.classList.remove('snap'); void c2.offsetWidth;
       if (P()) P().wrong({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number' });
       else tone(220, .2, .06);
-      speak(['wrong', kind]);
+      speak(['wrong', kind === 'same' ? 'more' : kind]);
       if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number' }); }
     }
   }
