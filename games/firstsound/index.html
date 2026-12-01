@@ -25,8 +25,8 @@ body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-event
   background: radial-gradient(60% 40% at 50% -6%, rgb(255 236 190 / .85), transparent 70%); }
 /* 다락방 장식: 줄에 매달린 전구와 벽난로 불빛 */
 .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.stage .wire { position: absolute; left: -5%; right: -5%; top: 4px; height: 40px; border-bottom: 2px dashed rgb(120 75 40 / .28); border-radius: 0 0 50% 50%; }
-.stage .bulb { position: absolute; top: 30px; width: 12px; height: 16px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 35%, #FFF6C0, #FFC23C 70%);
+.stage .wire { position: absolute; left: -5%; right: -5%; top: 52px; height: 40px; border-bottom: 2px dashed rgb(120 75 40 / .28); border-radius: 0 0 50% 50%; }
+.stage .bulb { position: absolute; top: 74px; width: 12px; height: 16px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 35%, #FFF6C0, #FFC23C 70%);
   box-shadow: 0 0 14px 4px rgb(255 200 80 / .55); animation: glowBulb 3.4s ease-in-out infinite; }
 .stage .bulb:nth-child(odd) { animation-delay: 1.1s; }
 @keyframes glowBulb { 50% { opacity: .55; box-shadow: 0 0 8px 2px rgb(255 200 80 / .35); } }
@@ -60,7 +60,7 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 760px) { .round { width: 50px; height: 50px; border-radius: 16px; } .round svg { width: 25px; height: 25px; } .bar, .left, .nav, .tools { gap: 6px; } .stars { padding: 3px 10px 3px 4px; } .stars svg { width: 28px; height: 28px; } }
 
 /* 진행 막대: 보물 상자에 모은 동전 */
-.progress { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.progress { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 2px; width: 100%; max-width: 880px; margin: 0 auto; }
 .progress__track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgb(120 80 40 / .2); box-shadow: inset 0 3px 5px rgb(100 65 30 / .32), 0 1px 0 rgb(255 255 255 / .55); overflow: hidden; }
 .progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .32s cubic-bezier(.2,1.3,.5,1);
   background: linear-gradient(90deg, #FFD166, #FFB42B 45%, #FF9F45 100%); box-shadow: 0 0 14px rgb(255 190 90 / .85); }
@@ -69,7 +69,7 @@ button, select { font: inherit; color: inherit; }
 
 /* 보물 상자 머리: 첫소리 글자가 금빛 패에 새겨져 있다 */
 .ask { display: flex; justify-content: center; align-items: center; gap: 12px; }
-.chest { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 24px;
+.chest { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 20px 10px 10px; border-radius: 24px;
   background: linear-gradient(180deg, #E2A868 0%, #C1854A 55%, #A96F3A 100%);
   box-shadow: inset 0 0 0 4px #F0C891, inset 0 -6px 0 rgb(120 70 30 / .3), 0 8px 0 #8A5527, 0 14px 22px rgb(90 50 20 / .32); }
 .chest::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 4px; border-radius: 999px; background: rgb(255 240 200 / .45); }
@@ -96,11 +96,11 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 480px) { .chest { padding-right: 12px; } }
 
 /* 액자에 걸린 그림 카드 */
-.grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 16px); align-content: center; justify-content: center; padding-bottom: 58px; }
+.grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 16px); align-content: center; justify-content: center; padding-bottom: 58px; max-width: 900px; margin: 0 auto; width: 100%; }
 .cardbtn { position: relative; border: 0; border-radius: 20px; cursor: pointer; display: grid; place-items: center; padding: 6px; min-width: 0;
   color: #3B2A1C; font-size: var(--fs, 3rem); line-height: 1.05;
-  background: linear-gradient(180deg, #FFFDF7 0%, #FFF4E0 100%);
-  box-shadow: 0 8px 0 #B9773B, 0 14px 20px rgb(90 50 20 / .24), inset 0 0 0 5px #F3DDB8, inset 0 0 0 8px #FFFDF7;
+  background: linear-gradient(180deg, var(--c1, #FFFDF7) 0%, var(--c2, #FFF2DC) 100%);
+  box-shadow: 0 8px 0 #B9773B, 0 14px 20px rgb(90 50 20 / .24), inset 0 0 0 5px #F7E3BE, inset 0 0 0 8px var(--c3, #FFFDF7);
   font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   animation: cardIn .46s cubic-bezier(.2,1.5,.45,1) both; animation-delay: calc(var(--i, 0) * .06s); transition: transform .08s ease-out; transform: rotate(var(--rot, 0deg)); }
 .cardbtn:nth-child(odd) { --rot: -1.2deg; }
@@ -267,6 +267,14 @@ button, select { font: inherit; color: inherit; }
     }
     return qs;
   }
+  var TINTS = [
+    ['#FFFFFF', '#E9F5FF', '#F2FAFF'],
+    ['#FFFFFF', '#FFF0C8', '#FFF8E2'],
+    ['#FFFFFF', '#E3F8EA', '#F1FBF5'],
+    ['#FFFFFF', '#FFE8F1', '#FFF5F9'],
+    ['#FFFFFF', '#EDE8FF', '#F7F4FF'],
+    ['#FFFFFF', '#FFEBDD', '#FFF6EF']
+  ];
   var qs = [], qi = 0, got = {}, busy = false, lastAct = 0, misses = 0, hintedThis = false;
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; got = {}; busy = false; misses = 0; lastAct = performance.now(); hintedThis = false; $('winCover').hidden = true;
@@ -304,7 +312,8 @@ button, select { font: inherit; color: inherit; }
     $('echo').hidden = true;
     g.replaceChildren.apply(g, q.cards.map(function (idx, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cardbtn' + (got[idx] ? ' right' : ''); b.textContent = ITEMS[idx].e; b.dataset.idx = idx; b.dataset.name = ITEMS[idx].t;
-      b.style.setProperty('--i', String(i));
+      var tint = TINTS[idx % TINTS.length];
+      b.style.setProperty('--i', String(i)); b.style.setProperty('--c1', tint[0]); b.style.setProperty('--c2', tint[1]); b.style.setProperty('--c3', tint[2]);
       b.setAttribute('aria-label', ITEMS[idx].t); b.addEventListener('click', function () { choose(b, idx); }); return b;
     }));
   }

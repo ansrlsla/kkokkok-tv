@@ -57,14 +57,14 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 760px) { .round { width: 50px; height: 50px; border-radius: 16px; } .round svg { width: 25px; height: 25px; } .bar, .left, .nav, .tools { gap: 6px; } .stars { padding: 3px 10px 3px 4px; } .stars svg { width: 28px; height: 28px; } }
 
 /* 진행 막대: 몇 쌍을 찾았는지 */
-.progress { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.progress { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 2px; width: 100%; max-width: 880px; margin: 0 auto; }
 .progress__track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgb(120 80 40 / .2); box-shadow: inset 0 3px 5px rgb(100 65 30 / .3), 0 1px 0 rgb(255 255 255 / .6); overflow: hidden; }
 .progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .32s cubic-bezier(.2,1.3,.5,1);
   background: linear-gradient(90deg, #FFD166, #FF9F45 45%, #2FB57C 100%); box-shadow: 0 0 14px rgb(255 190 90 / .8); }
 .progress__track i::after { content: ''; position: absolute; inset: 3px 3px auto 3px; height: 5px; border-radius: 999px; background: rgb(255 255 255 / .4); }
 .progress__label { font-size: clamp(.9rem, 2.4vw, 1.1rem); color: #6B4A2E; min-width: 5.2em; text-align: right; white-space: nowrap; }
 
-.play { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(14px, 4vw, 64px); align-items: center; padding-inline: clamp(0px, 3vw, 48px); padding-bottom: 58px; }
+.play { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(14px, 4vw, 64px); align-items: center; padding-inline: clamp(0px, 3vw, 48px); padding-bottom: 58px; width: 100%; max-width: 1080px; margin: 0 auto; }
 .col { position: relative; display: grid; gap: clamp(8px, 1.4vh, 14px); align-content: center; padding: clamp(10px, 1.6vw, 18px); border-radius: 22px; }
 .col::before { content: ''; position: absolute; inset: -6px; z-index: -1; border-radius: 26px; background: linear-gradient(170deg, rgb(255 254 247 / .92), rgb(253 243 224 / .92)); box-shadow: 0 10px 0 rgb(150 110 60 / .14), 0 18px 30px rgb(120 80 40 / .12), inset 0 0 0 3px rgb(255 255 255 / .7); }
 
