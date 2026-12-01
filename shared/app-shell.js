@@ -29,10 +29,9 @@
     memory: { id: 'memory', name: '기억·집중', short: '기억', color: '#8A6FE0', tint: '#EFEBFB', glyph: '🧠', emoji: '🧠' },
     space:  { id: 'space',  name: '모양·공간', short: '모양', color: '#2FB57C', tint: '#E6F7F0', glyph: '🧩', emoji: '🧩' },
     think:  { id: 'think',  name: '생각하기', short: '생각', color: '#FF9A3C', tint: '#FFF0E1', glyph: '🤔', emoji: '🤔' },
-    art:    { id: 'art',    name: '그리기·생활', short: '그리기', color: '#E0497A', tint: '#FDEAF0', glyph: '✏️', emoji: '✏️' },
-    free:   { id: 'free',   name: '자유 놀이', short: '자유', color: '#1FA4A0', tint: '#E4F6F5', glyph: '🎈', emoji: '🎈' }
+    art:    { id: 'art',    name: '그리기·생활', short: '그리기', color: '#E0497A', tint: '#FDEAF0', glyph: '✏️', emoji: '✏️' }
   };
-  var AREA_ORDER = ['hangul', 'number', 'memory', 'space', 'think', 'art', 'free'];
+  var AREA_ORDER = ['hangul', 'number', 'memory', 'space', 'think', 'art'];
   var BALANCE_AREAS = ['hangul', 'number', 'memory', 'space', 'think', 'art'];
 
   // prefix is the game's own localStorage namespace; the shell never writes to it.
@@ -60,8 +59,7 @@
     { id: 'sort',      prefix: 'kksort',      name: '분류 놀이',        area: 'think',  glyph: '🧺',    tile: '#D9A55C', href: 'games/sort/' },
     { id: 'trace',     prefix: 'kktrace',     name: '선 따라 그리기',   area: 'art',    glyph: '〰️',   tile: '#2D6690', href: 'games/trace/' },
     { id: 'color',     prefix: 'kkcolor',     name: '색칠 놀이',        area: 'art',    glyph: '🎨',    tile: '#E0497A', href: 'games/color/' },
-    { id: 'brush',     prefix: 'kkbrush',     name: '치카치카',         area: 'art',    glyph: '🪥',    tile: '#3BA7D9', href: 'games/brush/' },
-    { id: 'aquarium',  prefix: 'kkaqua',      name: '수족관',           area: 'free',   glyph: '🐠',    tile: '#2F8FD0', href: 'games/aquarium/' }
+    { id: 'brush',     prefix: 'kkbrush',     name: '치카치카',         area: 'art',    glyph: '🪥',    tile: '#3BA7D9', href: 'games/brush/' }
   ];
   var GAME_BY_ID = {}, GAME_BY_PREFIX = {};
   GAMES.forEach(function (g) { GAME_BY_ID[g.id] = g; GAME_BY_PREFIX[g.prefix] = g; });
@@ -372,7 +370,7 @@
     var seen = {};
     picked = picked.filter(function (g) { if (seen[g.id]) return false; seen[g.id] = 1; return true; });
     GAMES.forEach(function (g) {
-      if (picked.length >= 3 || seen[g.id] || g.area === 'free') return;
+      if (picked.length >= 3 || seen[g.id]) return;
       if (['hangul', 'number', 'memory', 'space', 'think', 'art'].indexOf(g.area) >= 0) { picked.push(g); seen[g.id] = 1; }
     });
     return picked.slice(0, 3).map(function (g) {
