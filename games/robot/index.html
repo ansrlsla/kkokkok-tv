@@ -165,6 +165,9 @@ button, select { font: inherit; color: inherit; }
 .card .howto { display: grid; gap: 8px; width: 100%; }
 .card .howto div { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #FFF6E4; font-size: 1rem; color: #5E5670; }
 .card .howto span { font-size: 1.4rem; }
+.slot .rep { position: absolute; right: -6px; bottom: -6px; padding: 1px 6px; border-radius: 999px; background: #FF7A3D; color: #fff; font-size: .9rem; line-height: 1.3; }
+.slot { position: relative; }
+.repbtn { background: #FFE7A3 !important; color: #5A3A00 !important; }
 </style>
 </head>
 <body>
@@ -196,6 +199,7 @@ button, select { font: inherit; color: inherit; }
         <button type="button" class="blk" data-d="3" aria-label="왼쪽"><span class="ar">←</span><span class="lb">왼쪽</span></button>
       </div>
       <div class="acts">
+        <button type="button" class="act repbtn" id="repBtn" hidden aria-label="마지막 명령 반복">🔁 ×2</button>
         <button type="button" class="act" id="undoBtn">⌫ 지우기</button>
         <button type="button" class="act" id="clearBtn">🗑 전부</button>
         <button type="button" class="act run" id="runBtn">▶ 출발!</button>
@@ -242,7 +246,7 @@ button, select { font: inherit; color: inherit; }
     get: function (k, d) { try { var v = localStorage.getItem('kkrobot.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkrobot.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
-  var LINES = { intro: '예준아, 화살표를 놓아서 로봇이 갈 길을 만들어 줘! 다 놓으면 출발을 눌러!', up: '위로', right: '오른쪽', down: '아래로', left: '왼쪽',
+  var LINES = { repeat: '반복 블록! 같은 명령을 두 번, 세 번 할 수 있어!', intro: '예준아, 화살표를 놓아서 로봇이 갈 길을 만들어 줘! 다 놓으면 출발을 눌러!', up: '위로', right: '오른쪽', down: '아래로', left: '왼쪽',
     bump: '앗, 부딪혔어! 화살표를 고쳐 볼까?', short: '아직 도착 못 했어! 화살표가 더 필요해!', win: '도착! 로봇이 정말 좋아해!', key: '열쇠를 먼저 줍고 보물 상자로 가야 해!', gotkey: '열쇠를 주웠어!',
     hint: '다음은 이 화살표야!', fix: '반짝이는 화살표를 고쳐 봐!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', full: '화살표 칸이 꽉 찼어!', go: '출발!', nokey: '열쇠가 없어서 상자가 안 열려!' };
   var DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], ARW = ['↑', '→', '↓', '←'], SAY = ['up', 'right', 'down', 'left'];
@@ -287,7 +291,10 @@ button, select { font: inherit; color: inherit; }
       var path = M.key ? (function () { var a = bfs(M, M.start, M.key), b = a && bfs(M, M.key, M.goal); return a && b ? a.concat(b) : null; })() : bfs(M, M.start, M.goal);
       if (!path) continue;
       if (path.length < cfg.minLen && tries < 360) continue;
-      M.best = path; M.max = path.length + 4; return M;
+      M.best = path; M.max = path.length + 4;
+      // 반복 블록이 있는 판은 칸 수를 줄여서 '×2·×3'을 쓰고 싶게 (같은 방향 묶음 수 + 2칸)
+      if (state.diff === 'hard' || (state.diff === 'normal' && level >= 5)) { var runs = 0, k = 0; while (k < path.length) { var n = 1; while (k + n < path.length && path[k + n] === path[k] && n < 3) n++; runs++; k += n; } M.max = Math.min(M.max, runs + 2); M.runs = runs; }
+      return M;
     }
     return M;
   }
@@ -310,6 +317,7 @@ button, select { font: inherit; color: inherit; }
     M.got = {};
   }
 
+  var reps = [];   // 반복 블록: 명령마다 몇 번 할지 (1·2·3)
   var M = null, prog = [], running = false, lastAct = 0, cs = 60, badAt = -1, hintedThis = false, collected = 0, face = 0, GAP = 4;
   function weakOf() { return { game: 'robot', key: 'n' + M.n, label: '로봇 길 ' + M.n + '×' + M.n, area: 'think' }; }
   function size() {
@@ -375,12 +383,12 @@ button, select { font: inherit; color: inherit; }
     for (var i = 0; i < total; i++) {
       var s = document.createElement('div');
       s.className = 'slot' + (i < prog.length ? ' f' : '') + (i === badAt ? ' bad' : '');
-      if (i < prog.length) { s.dataset.d = prog[i]; s.textContent = ARW[prog[i]]; } else { s.textContent = ''; }
+      if (i < prog.length) { s.dataset.d = prog[i]; s.textContent = ARW[prog[i]]; if ((reps[i] || 1) > 1) { var rb = document.createElement('b'); rb.className = 'rep'; rb.textContent = '×' + reps[i]; s.appendChild(rb); } } else { s.textContent = ''; }
       var n = document.createElement('span'); n.className = 'n'; n.textContent = i + 1; s.appendChild(n);
       (function (k) {
         s.addEventListener('click', function () {
           if (running || k >= prog.length) return;
-          prog.splice(k, 1); badAt = -1; tone(340, .06, .05); renderProg(); updateStatus();
+          prog.splice(k, 1); reps.splice(k, 1); badAt = -1; tone(340, .06, .05); renderProg(); updateStatus();
         });
       })(i);
       p.appendChild(s);
@@ -389,6 +397,7 @@ button, select { font: inherit; color: inherit; }
     $('runBtn').disabled = running || !prog.length || !!solved[pos];
     $('runBtn').classList.toggle('ready', !$('runBtn').disabled && !running);
     $('undoBtn').disabled = running || !prog.length;
+    var rp = $('repBtn'); if (rp) { rp.hidden = !repOn(); rp.disabled = running || !prog.length || !!solved[pos]; }
     $('clearBtn').disabled = running || !prog.length;
     Array.prototype.forEach.call(document.querySelectorAll('.blk'), function (b) { b.disabled = running || atMax || !!solved[pos]; });
     var head = document.querySelector('.phead b');
@@ -402,7 +411,7 @@ button, select { font: inherit; color: inherit; }
   }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); M = makeLevel(pos); placeStars(M, rng(pos * 991 + 17));
-    M.hasKey = false; M.bot = M.start.slice(); prog = []; running = false; badAt = -1; hintedThis = false; collected = 0; face = 0;
+    M.hasKey = false; M.bot = M.start.slice(); prog = []; reps = []; running = false; badAt = -1; hintedThis = false; collected = 0; face = 0;
     if (solved[pos]) { prog = M.best.slice(); M.bot = M.goal.slice(); M.hasKey = !!M.key; }
     $('winCover').hidden = true; renderField(); size(); renderProg(); renderBar(); updateStatus(); lastAct = performance.now();
     if (P()) P().reset();
@@ -417,17 +426,21 @@ button, select { font: inherit; color: inherit; }
     unlock(); if (running || solved[pos]) return; lastAct = performance.now();
     if (prog.length >= M.max) { speak(['full']); return; }
     if (M.bot[0] !== M.start[0] || M.bot[1] !== M.start[1]) { M.bot = M.start.slice(); M.hasKey = false; face = 0; renderField(); }
-    prog.push(d); badAt = -1; tone(500 + d * 90, .07, .06, 'triangle'); speak([SAY[d]]); renderProg(); updateStatus();
+    prog.push(d); reps.push(1); badAt = -1; tone(500 + d * 90, .07, .06, 'triangle'); speak([SAY[d]]); renderProg(); updateStatus();
   }
   Array.prototype.forEach.call(document.querySelectorAll('.blk'), function (b) { b.addEventListener('click', function () { add(+b.dataset.d); }); });
-  $('undoBtn').addEventListener('click', function () { if (running) return; prog.pop(); badAt = -1; tone(300, .05, .05); renderProg(); updateStatus(); });
-  $('clearBtn').addEventListener('click', function () { if (running) return; prog = []; badAt = -1; renderProg(); updateStatus(); });
+  $('undoBtn').addEventListener('click', function () { if (running) return; prog.pop(); reps.pop(); badAt = -1; tone(300, .05, .05); renderProg(); updateStatus(); });
+  $('clearBtn').addEventListener('click', function () { if (running) return; prog = []; reps = []; badAt = -1; renderProg(); updateStatus(); });
   $('runBtn').addEventListener('click', function () { unlock(); run(); });
+  // 반복 블록: 보통 6판부터, 어려움은 처음부터 — 마지막 명령을 ×2 → ×3 → ×1로
+  function repOn() { return state.diff === 'hard' || (state.diff === 'normal' && pos >= 5); }
+  $('repBtn').addEventListener('click', function () { unlock(); if (running || !prog.length) return; var k = prog.length - 1; reps[k] = (reps[k] || 1) % 3 + 1; tone(560 + reps[k] * 120, .08, .06, 'triangle'); if (reps[k] === 2 && !saidRep) { saidRep = true; speak(['repeat']); } renderProg(); lastAct = performance.now(); });
+  var saidRep = false;
 
   function run() {
     if (running || !prog.length || solved[pos]) return; running = true; badAt = -1; lastAct = performance.now();
     M.bot = M.start.slice(); M.hasKey = false; face = 0; renderField(); size(); renderProg(); updateStatus(); speak(['go']);
-    var i = 0, slots = function () { return $('prog').children; };
+    var i = 0, c = 0, slots = function () { return $('prog').children; };
     var stepT = function () {
       if (!running) return;
       Array.prototype.forEach.call(slots(), function (s) { s.classList.remove('now'); });
@@ -453,7 +466,7 @@ button, select { font: inherit; color: inherit; }
         tone(1180, .12, .06, 'sine'); if (P()) P().burst(cell);
       }
       if (M.key && !M.hasKey && x === M.key[0] && y === M.key[1]) { M.hasKey = true; setTimeout(function () { renderField(); placeBot(M.bot[0], M.bot[1], true); }, 300); speak(['gotkey']); tone(1200, .15, .07); }
-      i++;
+      c++; if (c >= (reps[i] || 1)) { i++; c = 0; }
       if (x === M.goal[0] && y === M.goal[1]) { if (!M.key || M.hasKey) { setTimeout(function () { finish(true); }, 380); return; } speak(['nokey']); }
       setTimeout(stepT, 480);
     };
@@ -476,7 +489,7 @@ button, select { font: inherit; color: inherit; }
   function hint() {
     if (!M || running || solved[pos]) return; lastAct = performance.now();
     var x = M.start[0], y = M.start[1], key = false;
-    for (var i = 0; i < prog.length; i++) {
+    for (var i = 0; i < prog.length; i++) for (var rr = 0; rr < (reps[i] || 1); rr++) {
       var d = prog[i], nx = x + DIRS[d][0], ny = y + DIRS[d][1];
       var target = M.key && !key ? M.key : M.goal, before = bfs(M, [x, y], target), after = (nx < 0 || ny < 0 || nx >= M.n || ny >= M.n || M.rock[ny * M.n + nx]) ? null : bfs(M, [nx, ny], target);
       if (!after || !before || after.length >= before.length) { badAt = i; renderProg(); speak(['fix']); return; }
