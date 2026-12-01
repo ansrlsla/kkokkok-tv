@@ -43,7 +43,7 @@ button, select { font: inherit; color: inherit; }
 .stars { display: flex; align-items: center; gap: 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); font-variant-numeric: tabular-nums; padding: 4px 14px 4px 6px; border-radius: 999px;
   background: linear-gradient(180deg, #FFFFFF, #FFF0CC); box-shadow: 0 4px 0 rgb(180 130 40 / .32), inset 0 0 0 2px rgb(255 255 255 / .8); }
 .stars svg { width: 34px; height: 34px; }
-.level { white-space: nowrap; font-size: clamp(1rem, 2.6vw, 1.35rem); color: #3B5C77; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
+.level { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: clamp(1rem, 2.6vw, 1.35rem); color: #3B5C77; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
 .level b { font-weight: 400; color: var(--ink); }
 .round { width: 58px; height: 58px; border-radius: 20px; border: 0; background: linear-gradient(180deg, #FFFFFF, #EAF7FF); box-shadow: 0 5px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); display: grid; place-items: center; cursor: pointer; transition: transform .06s ease-out; }
 .round:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); }
