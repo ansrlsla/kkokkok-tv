@@ -309,7 +309,7 @@ button, select { font: inherit; color: inherit; }
     var q = qs[qi], g = $('grid'), n = q.cards.length, narrow = g.getBoundingClientRect().width < 560;
     var cols = n <= 4 ? 2 : (narrow ? 2 : 3), rows = Math.ceil(n / cols);
     var r = g.getBoundingClientRect(), longest = Math.max.apply(null, q.cards.map(function (i) { return Array.from(ITEMS[i].t).length; }));
-    var cw = Math.min(260, (r.width - 20 * (cols - 1)) / cols), ch = Math.min(200, cw * 1.16, (r.height - 18 * (rows - 1)) / rows);
+    var cw = Math.min(260, (r.width - 20 * (cols - 1)) / cols), ch = Math.min(200, cw * 1.16, (r.height - 58 - 18 * (rows - 1)) / rows);
     g.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(cw) + 'px)'; g.style.gridAutoRows = Math.floor(ch) + 'px';
     g.style.setProperty('--fs', Math.floor(Math.min(ch * .55, cw * .8 / Math.max(1, longest))) + 'px');
     $('echo').hidden = true;
