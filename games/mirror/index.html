@@ -110,6 +110,7 @@ button, select { font: inherit; color: inherit; }
 .sw.sel { transform: translateY(-5px) scale(1.1); box-shadow: 0 7px 0 rgb(74 63 107 / .3), 0 0 0 4px #4A3F6B; }
 .sw.erase { background: #fff; font-size: clamp(20px, 5vmin, 28px); display: grid; place-items: center; }
 .sw svg { width: 60%; height: 60%; fill: none; stroke: #4A3F6B; stroke-width: 2.6; stroke-linecap: round; }
+.glass.vert { transform: rotate(90deg); transition: transform .5s; }
 </style>
 </head>
 <body>
@@ -173,7 +174,7 @@ button, select { font: inherit; color: inherit; }
     get: function (k, d) { try { var v = localStorage.getItem('kkmirror.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkmirror.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
-  var LINES = { intro: '예준아, 거울처럼 똑같이 반대쪽을 칠해 봐!', wrong: '거울에 비친 자리를 생각해 봐!', color: '색을 잘 봐!', good: '잘하고 있어!', win: '거울 그림 완성! 정말 똑같아!',
+  var LINES = { updown: '이번엔 위아래 거울이야! 위 그림을 아래에 똑같이 칠해 봐!', intro: '예준아, 거울처럼 똑같이 반대쪽을 칠해 봐!', wrong: '거울에 비친 자리를 생각해 봐!', color: '색을 잘 봐!', good: '잘하고 있어!', win: '거울 그림 완성! 정말 똑같아!',
     solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', hint: '반짝이는 칸을 칠해 봐!', more: '이번엔 칸이 더 많아졌어!', colors: '이번엔 색이 여러 개야! 색을 골라서 칠해 봐!' };
   var COLS = ['#3D8FD6', '#FF6F91', '#FFB42B', '#2FB57C', '#8A6FE0'];
 
@@ -211,14 +212,18 @@ button, select { font: inherit; color: inherit; }
     if (cfg.c > 1) { var band = Math.ceil(r / cfg.c), off = Math.floor(R() * cfg.c); filled.forEach(function (k) { left[k] = (Math.floor(Math.floor(k / h) / band) + off) % cfg.c; }); }
     var palette = []; for (var i = 0; i < cfg.c; i++) palette.push(COLS[(i + level) % COLS.length]);
     var want = new Array(r * h).fill(-1); for (var y = 0; y < r; y++) for (var x = 0; x < h; x++) want[y * h + (h - 1 - x)] = left[y * h + x];
-    return { cfg: cfg, r: r, h: h, left: left, want: want, mine: new Array(r * h).fill(-1), pal: palette };
+    // 위아래 거울: 보통은 5판부터 네 판에 한 번, 어려움은 세 판에 한 번 — 거울 액자를 눕혀서 위 그림을 아래에 비춘다
+    var vert = state.diff === 'easy' ? false : state.diff === 'hard' ? level % 3 === 2 : level >= 3 && level % 4 === 3;
+    return { cfg: cfg, r: r, h: h, left: left, want: want, mine: new Array(r * h).fill(-1), pal: palette, vert: vert };
   }
   var L = null, color = 0, lastAct = 0, mistakes = 0, hintedThis = false, painting = false, lastPaint = -1;
   function weakOf() { return { game: 'mirror', key: 'g' + (L.h * 2) + 'x' + L.r, label: '거울 그림 ' + (L.h * 2) + '×' + L.r, area: 'space' }; }
   function layout() {
     var play = $('play').getBoundingClientRect(), cols = L.h * 2;
     var chrome = 96;   // 테두리와 여백
-    var cs = Math.floor(Math.max(28, Math.min(132, (Math.min(play.width, 940) - chrome - cols * 3) / cols, (play.height - chrome - L.r * 3) / L.r)));
+    var W = L.vert ? play.height : Math.min(play.width, 940), H = L.vert ? Math.min(play.width, 940) : play.height;
+    var cs = Math.floor(Math.max(28, Math.min(132, (W - chrome - cols * 3) / cols, (H - chrome - L.r * 3) / L.r)));
+    var gl = document.querySelector('.glass'); if (gl) gl.classList.toggle('vert', !!L.vert);
     L.cs = cs;
     $('board').style.setProperty('--cs', cs + 'px'); $('board').style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
   }
@@ -284,7 +289,7 @@ button, select { font: inherit; color: inherit; }
     if (solved[pos]) L.mine = L.want.slice();
     $('winCover').hidden = true; render(); lastAct = performance.now();
     if (P()) P().reset();
-    if (announce) { var a = setup(pos), b = pos > 0 ? setup(pos - 1) : a; speak([solved[pos] ? 'solved' : a.c > b.c ? 'colors' : (a.r * a.h > b.r * b.h ? 'more' : 'intro')]); }
+    if (announce) { var a = setup(pos), b = pos > 0 ? setup(pos - 1) : a; speak([solved[pos] ? 'solved' : L.vert ? 'updown' : a.c > b.c ? 'colors' : (a.r * a.h > b.r * b.h ? 'more' : 'intro')]); }
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
@@ -306,7 +311,7 @@ button, select { font: inherit; color: inherit; }
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
   $('hintBtn').addEventListener('click', function () { unlock(); hint(); });
-  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak([L.vert ? 'updown' : 'intro']); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });

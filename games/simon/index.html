@@ -217,7 +217,7 @@ button, select { font: inherit; color: inherit; }
     get: function (k, d) { try { var v = localStorage.getItem('kksimon.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kksimon.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
-  var LINES = { intro: '예준아, 동물 밴드가 연주하는 순서를 잘 기억했다가 똑같이 눌러 봐!', watch: '잘 봐!', your: '이제 예준이 차례!', oops: '앗, 순서가 달라! 다시 보여 줄게.',
+  var LINES = { reverse: '이번엔 거꾸로! 마지막에 반짝인 것부터 눌러 봐!', intro: '예준아, 동물 밴드가 연주하는 순서를 잘 기억했다가 똑같이 눌러 봐!', watch: '잘 봐!', your: '이제 예준이 차례!', oops: '앗, 순서가 달라! 다시 보여 줄게.',
     win: '순서를 다 기억했어! 정말 대단해!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', longer: '이번엔 하나 더 길어졌어!', again: '한 번 더 보여 줄게!', more: '새 친구가 왔어!' };
   // 동물 · 악기 · 색 · 음
   var PADS = [
@@ -256,10 +256,13 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return { pads: 6, len: Math.min(12, 4 + Math.floor(level / 2)), speed: Math.max(470, 720 - level * 15) };
     return { pads: level < 6 ? 4 : level < 10 ? 5 : 6, len: Math.min(9, 3 + Math.floor(level / 2)), speed: Math.max(520, 820 - level * 15) };
   }
+  // 거꾸로 따라 하기: 보통은 6판부터 세 판에 한 번, 어려움은 두 판에 한 번 (기억한 것을 머릿속에서 뒤집는 연습)
+  function isRev(level) { if (state.diff === 'easy') return false; if (state.diff === 'hard') return level >= 3 && level % 2 === 1; return level >= 5 && level % 3 === 2; }
+  function want() { return L.rev ? L.seq[L.seq.length - 1 - at] : L.seq[at]; }
   function makeLevel(level) {
     var R = rng(level * 9157 + 13), cfg = setup(level), seq = [];
     for (var i = 0; i < cfg.len; i++) { var k; do { k = Math.floor(R() * cfg.pads); } while (i >= 2 && k === seq[i - 1] && k === seq[i - 2]); seq.push(k); }
-    return { cfg: cfg, seq: seq };
+    return { cfg: cfg, seq: seq, rev: isRev(level) };
   }
   var L = null, phase = 'idle', at = 0, gen = 0, fails = 0, hintedThis = false;
   function weakOf() { return { game: 'simon', key: 'len' + L.seq.length, label: '순서 ' + L.seq.length + '개', area: 'memory' }; }
@@ -337,7 +340,7 @@ button, select { font: inherit; color: inherit; }
       var i = 0, sp = L.cfg.speed;
       (function stepI() {
         if (my !== gen) return;
-        if (i >= L.seq.length) { at = 0; setPhase('input'); renderNotes(); speak(['your']); return; }
+        if (i >= L.seq.length) { at = 0; setPhase('input'); renderNotes(); speak([L.rev ? 'reverse' : 'your']); return; }
         flash(L.seq[i], sp); i++; setTimeout(stepI, sp + 210);
       })();
     });
@@ -346,7 +349,7 @@ button, select { font: inherit; color: inherit; }
     if (phase === 'free') { flash(k, 400); return; }
     if (phase !== 'input') return;
     flash(k, 350);
-    if (k === L.seq[at]) {
+    if (k === want()) {
       at++; if (P()) P().right(Object.assign({ el: padEl(k) }, weakOf()));
       renderNotes();
       if (at >= L.seq.length) { setPhase('done'); setTimeout(win, 450); }
@@ -354,7 +357,7 @@ button, select { font: inherit; color: inherit; }
     }
     fails++; setPhase('oops'); var el = padEl(k); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong'); tone(180, .3, .08);
     if (P()) P().wrong(weakOf());
-    var right = L.seq[at];
+    var right = want();
     setTimeout(function () { flash(right, 620); }, 550);
     setTimeout(function () { if (phase === 'oops') show(['oops']); }, 1500);
   }
