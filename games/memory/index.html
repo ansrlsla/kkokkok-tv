@@ -341,7 +341,7 @@ button, select { font: inherit; color: inherit; }
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
     var mine = pos; setTimeout(function () {
       if (pos !== mine) return;
-      $('winPic').textContent = L.cards[0]; $('winText').textContent = L.cfg.pairs + '쌍을 ' + L.tries + '번 만에 찾았어 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      $('winPic').textContent = L.cards[0]; var bk = 'best.' + state.diff + '.' + pos, best = store.get(bk, 0), rec = !best || L.tries < best; if (rec) store.set(bk, L.tries); $('winText').textContent = L.cfg.pairs + '쌍을 ' + L.tries + '번 만에 찾았어' + (rec && best ? ' · 🏅 새 기록! (전에는 ' + best + '번)' : best ? ' · 내 기록 ' + Math.min(best, L.tries) + '번' : '') + ' · 별 ' + state.stars + '개'; $('winCover').hidden = false;
       if (P()) P().round({ game: 'memory', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
     }, 1600);
   }

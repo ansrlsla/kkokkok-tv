@@ -112,10 +112,14 @@
     var all = true; for (l = c.from; l < c.to; l++) if (!sv[l]) all = false; $('kkjGo').textContent = all ? '다시 하기' : '이어서 하기';
   }
   function show() {
-    var wc = $('winCover'); if (wc) wc.hidden = true;
+    restore(); var wc = $('winCover'); if (wc) wc.hidden = true;
     render(chapOfLevel(G.level(), chapters())); map.hidden = false; map.scrollTop = 0;
   }
+  // 깬 판도 다시 할 수 있게: 시작할 때만 '깬 판' 표시를 잠깐 내려 두고(저장은 그대로), 다른 판으로 가거나 지도에 오면 되돌린다
+  var replaying = null;
+  function restore() { if (replaying === null) return; var sv = solvedMap(); if (!sv[replaying]) sv[replaying] = 1; replaying = null; }
   function start(l) {
+    restore(); var sv = solvedMap(); if (sv[l]) { delete sv[l]; replaying = l; }
     map.hidden = true; G.setLevel(l);
     var p = P(); snap = { w: p ? p.wrongCount : 0, h: p ? p.hintCount : 0 };
     var b = $('startBtn'); if (b) b.click();
@@ -142,6 +146,7 @@
   }
   var bossBadge = null;
   function bossLook() {
+    if (replaying !== null && G.level() !== replaying) restore();
     var on = !map.hidden ? false : (PER && G.level() % PER === PER - 1);
     document.body.classList.toggle('kkj-boss', !!on);
     if (!bossBadge) { bossBadge = el('div', 'kkj-bossbadge', '👑 왕관 판 · 조금 더 어려워요'); document.body.appendChild(bossBadge); }
