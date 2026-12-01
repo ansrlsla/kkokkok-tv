@@ -140,6 +140,8 @@ button, select { font: inherit; color: inherit; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 480px) { .scene .sun { right: -16px; top: 0; width: 76px; } .tray { gap: 8px; padding-right: 42px; } .opt { border-radius: 15px; } .app { gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.car.sing { animation: carSing .38s ease-out; }
+@keyframes carSing { 40% { transform: translateY(-10px) scale(1.08); filter: brightness(1.15); } }
 </style>
 </head>
 <body>
@@ -278,11 +280,24 @@ button, select { font: inherit; color: inherit; }
   }
   var qs = [], qi = 0, bi = 0, busy = false, hintedThis = false;
 
+  // 소리 규칙: 그림마다 제 음이 있어서, 기차가 '도-미-도-미-?' 하고 노래한다 (눈과 귀로 같은 규칙)
+  var NOTES = [523, 659, 784, 988, 1175], tuneGen = 0;
+  function noteOf(x) { var q = qs[qi], seen = []; if (!q) return 0; q.seq.forEach(function (e) { if (seen.indexOf(e) < 0) seen.push(e); }); var k = seen.indexOf(x); return k < 0 ? 0 : NOTES[k % NOTES.length]; }
+  function sing(f) { if (!audio || !f) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + .35); } catch (e) { /* ignore */ } }
+  function playTune(delay) {
+    var my = ++tuneGen, q = qs[qi]; if (!q) return;
+    setTimeout(function () {
+      if (my !== tuneGen) return; var cars = $('train').querySelectorAll('.car'), i = 0;
+      (function step() { if (my !== tuneGen || i >= cars.length) return; var c = cars[i], blank = c.classList.contains('blank');
+        c.classList.remove('sing'); void c.offsetWidth; c.classList.add('sing'); if (!blank) sing(noteOf(q.seq[i])); i++; setTimeout(step, blank ? 520 : 400); })();
+    }, delay || 0);
+  }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; bi = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
     if (P()) P().reset();
     renderBar(); layout();
     if (announce) speak([solved[pos] ? 'solved' : 'q']);
+    playTune(1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -361,7 +376,7 @@ button, select { font: inherit; color: inherit; }
     var o = $('opts');
     o.replaceChildren.apply(o, q.opts.map(function (x) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = x; b.dataset.x = x;
-      b.addEventListener('click', function () { if (justDragged) return; choose(b, x); });
+      b.addEventListener('click', function () { if (justDragged) return; sing(noteOf(x)); choose(b, x); });
       bindDrag(b); return b;
     }));
   }
@@ -452,7 +467,7 @@ button, select { font: inherit; color: inherit; }
         if (bi < q.blanks.length) { speak(['nextblank']); return; }
         busy = true;
         speak(['good' + Math.floor(Math.random() * 3)]);
-        setTimeout(function () { qi++; bi = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); layout(); busy = false; speak(['q']); }, 1200);
+        setTimeout(function () { qi++; bi = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); layout(); busy = false; speak(['q']); playTune(1300); }, 1200);
       });
     } else {
       btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
@@ -473,7 +488,7 @@ button, select { font: inherit; color: inherit; }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
-  $('listenBtn').addEventListener('click', function () { unlock(); speak(['q']); });
+  $('listenBtn').addEventListener('click', function () { unlock(); speak(['q']); playTune(900); });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
