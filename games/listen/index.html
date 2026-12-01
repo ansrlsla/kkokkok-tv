@@ -35,7 +35,7 @@ body { margin: 0; color: var(--ink); font-family: var(--font); overflow: hidden;
 button, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
-.app { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px;
+.app { position: relative; z-index: 1; height: 100%; min-width: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; }
@@ -43,16 +43,24 @@ button, select { font: inherit; color: inherit; }
 .stars { display: flex; align-items: center; gap: 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); font-variant-numeric: tabular-nums; padding: 4px 14px 4px 6px; border-radius: 999px;
   background: linear-gradient(180deg, #FFFFFF, #FFF0CC); box-shadow: 0 4px 0 rgb(180 130 40 / .32), inset 0 0 0 2px rgb(255 255 255 / .8); }
 .stars svg { width: 34px; height: 34px; }
-.level { font-size: clamp(1rem, 2.6vw, 1.35rem); color: #3B5C77; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
+.level { white-space: nowrap; font-size: clamp(1rem, 2.6vw, 1.35rem); color: #3B5C77; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
 .level b { font-weight: 400; color: var(--ink); }
 .round { width: 58px; height: 58px; border-radius: 20px; border: 0; background: linear-gradient(180deg, #FFFFFF, #EAF7FF); box-shadow: 0 5px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); display: grid; place-items: center; cursor: pointer; transition: transform .06s ease-out; }
 .round:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); }
 .round:disabled { opacity: .35; }
 .round svg { width: 30px; height: 30px; fill: none; stroke: #3B5C77; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 480px) {
+  .bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .nav { order: 3; flex-basis: 100%; justify-content: center; }
+  .round { width: 44px; height: 44px; border-radius: 14px; }
+  .round svg { width: 22px; height: 22px; }
+  .left, .tools, .nav { gap: 4px; }
+  .listen { padding: 9px 18px 9px 14px; }
+}
 @media (max-width: 760px) { .round { width: 50px; height: 50px; border-radius: 16px; } .round svg { width: 25px; height: 25px; } .bar, .left, .nav, .tools { gap: 6px; } .stars { padding: 3px 10px 3px 4px; } .stars svg { width: 28px; height: 28px; } }
 
 /* 진행 막대: 다섯 문제 중 몇 개를 맞혔는지 */
-.progress { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.progress { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 2px; }
 .progress__track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgb(255 255 255 / .62); box-shadow: inset 0 3px 5px rgb(70 120 160 / .3), 0 1px 0 rgb(255 255 255 / .8); overflow: hidden; }
 .progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .3s cubic-bezier(.2,1.3,.5,1);
   background: linear-gradient(90deg, #6FE0A8, #2FB57C 55%, #1F9468); box-shadow: 0 0 14px rgb(47 181 124 / .7); }
@@ -76,7 +84,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
 
 /* 무대 위 카드: 구름 위에 앉은 글자 */
-.grid { min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 18px); align-content: center; justify-content: center; padding-bottom: 4px; }
+.grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 18px); align-content: center; justify-content: center; padding-bottom: 4px; }
 .cardbtn { position: relative; border: 0; border-radius: 26px; color: #26415C; cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 8px; min-width: 0;
   background: linear-gradient(178deg, var(--c1, #FFFFFF) 0%, var(--c2, #EFF8FF) 100%);
   box-shadow: 0 7px 0 var(--c3, rgb(70 120 160 / .28)), 0 14px 22px rgb(60 110 150 / .16), inset 0 0 0 3px rgb(255 255 255 / .85), inset 0 -6px 0 rgb(255 255 255 / .35);
@@ -100,7 +108,7 @@ button, select { font: inherit; color: inherit; }
 .echo b { font-size: clamp(3.2rem, 12vmin, 4.6rem); line-height: 1; color: #1F9468; }
 .echo span { font-size: clamp(1.05rem, 3.2vw, 1.3rem); color: #3B5C77; }
 @keyframes echoIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: rgb(255 253 247 / .96); box-shadow: 0 4px 0 rgb(70 120 160 / .22); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.bubble { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); max-width: min(56%, 22rem); padding: 7px 14px; border-radius: 16px; background: rgb(255 253 247 / .96); box-shadow: 0 4px 0 rgb(70 120 160 / .22); font-size: clamp(.95rem, 2.5vw, 1.2rem); text-align: left; pointer-events: none; z-index: 3; }
 .cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); text-align: center; overflow-y: auto;
   background: radial-gradient(90% 70% at 50% 0%, rgb(232 248 255 / .98), rgb(176 224 255 / .98)); }
 .card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 40px); border-radius: 30px;
@@ -298,9 +306,10 @@ button, select { font: inherit; color: inherit; }
     ['#FBF7FF', '#EADFFF', 'rgb(130 100 180 / .30)']
   ];
   function renderQ() {
-    var q = qs[qi], g = $('grid'), n = q.cards.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    var q = qs[qi], g = $('grid'), n = q.cards.length, narrow = g.getBoundingClientRect().width < 560;
+    var cols = n <= 4 ? 2 : (narrow ? 2 : 3), rows = Math.ceil(n / cols);
     var r = g.getBoundingClientRect(), longest = Math.max.apply(null, q.cards.map(function (i) { return Array.from(ITEMS[i].t).length; }));
-    var cw = Math.min(260, (r.width - 20 * (cols - 1)) / cols), ch = Math.min(200, (r.height - 18 * (rows - 1)) / rows);
+    var cw = Math.min(260, (r.width - 20 * (cols - 1)) / cols), ch = Math.min(200, cw * 1.16, (r.height - 18 * (rows - 1)) / rows);
     g.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(cw) + 'px)'; g.style.gridAutoRows = Math.floor(ch) + 'px';
     g.style.setProperty('--fs', Math.floor(Math.min(ch * .55, cw * .8 / Math.max(1, longest))) + 'px');
     $('echo').hidden = true;
