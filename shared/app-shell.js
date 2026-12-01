@@ -1365,7 +1365,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=7';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
