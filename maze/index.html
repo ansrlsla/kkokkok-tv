@@ -8,15 +8,15 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#FFF6E4">
+<meta name="theme-color" content="#EAF6DC">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-/* Layout: one screen like an open activity book: a slim top bar (stars · level · help buttons)
-   over a big crayon maze. Each of the 100 themes paints its own sheet; the page stays warm paper. */
+/* Layout: an illustrated adventure sheet (forest sky, grass sheet, hedge walls) over a big
+   canvas, with a chunky D-pad underneath so a small hand can walk without dragging. */
 :root {
   --paper: #FFF6E4;
   --sheet: #FFFDF7;
@@ -61,10 +61,32 @@ button, select { font: inherit; color: inherit; }
 }
 .round.glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
-.board { position: relative; min-height: 0; display: grid; place-items: center; }
-canvas#cv { display: block; touch-action: none; }
-.bubble { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); max-width: min(96%, 54rem); padding: 8px 18px; border-radius: 18px;
-  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; line-height: 1.3; pointer-events: none; text-wrap: balance; z-index: 2; }
+
+.board { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+.stage { position: relative; min-height: 0; display: grid; place-items: center; }
+canvas#cv { display: block; touch-action: none; border-radius: 20px; }
+.bubble { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: max-content; max-width: min(96%, 54rem); padding: 7px 16px; border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1rem, 2.5vw, 1.35rem); text-align: center; line-height: 1.28; pointer-events: none; text-wrap: balance; z-index: 2;
+  display: block; overflow: hidden; max-height: calc(1.28em * 2 + 16px); }
+
+/* 손가락으로 누르는 길 안내판 (십자) */
+.pad { --pb: clamp(46px, 11vmin, 62px); display: grid; grid-template-columns: repeat(3, var(--pb)); grid-template-rows: repeat(3, var(--pb));
+  gap: 5px; justify-self: start; padding-bottom: 2px; }
+.pad button { border: 0; border-radius: 18px; background: linear-gradient(#FFFDF7, #F3ECDC); color: #4A3F6B;
+  box-shadow: 0 4px 0 #C9BEA3, inset 0 2px 0 #fff; display: grid; place-items: center; cursor: pointer; padding: 0; touch-action: none; }
+.pad button svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.pad button:active, .pad button.on { transform: translateY(3px); box-shadow: 0 1px 0 #C9BEA3, inset 0 2px 0 #fff; background: #FFE9BC; }
+.pad .hub { border-radius: 18px; background: radial-gradient(circle at 50% 35%, #FFF4CF, #F5DE9E); box-shadow: inset 0 3px 0 #fff, 0 3px 0 #D9C48A;
+  display: grid; place-items: center; font-size: calc(var(--pb) * .5); line-height: 1; }
+.pad .u { grid-area: 1 / 2; } .pad .l { grid-area: 2 / 1; } .pad .hub { grid-area: 2 / 2; } .pad .r { grid-area: 2 / 3; } .pad .d { grid-area: 3 / 2; }
+@media (max-width: 480px) { .pad { gap: 4px; } .pad button { border-radius: 15px; } }
+/* 넓은 화면에서는 안내판을 미로 오른쪽 아래로 붙여 세로 자리를 아낀다 */
+@media (min-width: 900px) and (orientation: landscape) {
+  .board { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; }
+  .stage { grid-row: 1; grid-column: 1; }
+  .pad { grid-row: 1; grid-column: 2; align-self: end; justify-self: end; padding: 0 0 6px 6px; }
+}
+
 .back-home { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: #FFB42B; color: #3A2400; text-decoration: none; font: 1.3rem/1 "Jua", "Apple SD Gothic Neo", sans-serif; box-shadow: 0 4px 0 #C98410; justify-self: start; }
 .back-home:active { transform: translateY(3px); box-shadow: 0 1px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -108,8 +130,17 @@ canvas#cv { display: block; touch-action: none; }
     </div>
   </header>
   <main class="board" id="board">
-    <canvas id="cv" aria-label="미로. 손가락으로 주인공을 끌어서 도착점까지 데려가요."></canvas>
-    <div class="bubble" id="bubble" hidden></div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="숲속 미로. 길 안내 단추나 손가락으로 주인공을 움직여 보물까지 데려가요."></canvas>
+      <div class="bubble" id="bubble" hidden></div>
+    </div>
+    <div class="pad" id="pad" role="group" aria-label="길 안내 단추">
+      <button type="button" class="u" data-dir="N" aria-label="위로 한 칸"><svg viewBox="0 0 24 24"><path d="M5 14.5 12 7l7 7.5"/></svg></button>
+      <button type="button" class="l" data-dir="W" aria-label="왼쪽으로 한 칸"><svg viewBox="0 0 24 24"><path d="M14.5 5 7 12l7.5 7"/></svg></button>
+      <div class="hub" id="hub" aria-hidden="true">🌀</div>
+      <button type="button" class="r" data-dir="E" aria-label="오른쪽으로 한 칸"><svg viewBox="0 0 24 24"><path d="M9.5 5 17 12l-7.5 7"/></svg></button>
+      <button type="button" class="d" data-dir="S" aria-label="아래로 한 칸"><svg viewBox="0 0 24 24"><path d="M5 9.5 12 17l7-7.5"/></svg></button>
+    </div>
   </main>
 </div>
 
@@ -118,8 +149,8 @@ canvas#cv { display: block; touch-action: none; }
   <div class="card">
     <span class="face" data-muncher></span>
     <h1>예준이 미로</h1>
-    <p>예준아, 오늘은 누구를 도와줄까?</p>
-    <button type="button" class="go" id="startBtn">시작!</button>
+    <p>숲속 길을 따라 보물 상자까지!<br>아래 화살표를 눌러도 걷고, 길을 쓱 밀어도 걸어요.</p>
+    <button type="button" class="go" id="startBtn">출발!</button>
     <div class="parent">
       <label for="diff">어려움 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
       <label for="voiceMode">목소리 <select id="voiceMode"><option value="clip">꼭꼭이 목소리 (추천)</option><option value="device">태블릿 목소리</option></select></label>
@@ -140,7 +171,7 @@ canvas#cv { display: block; touch-action: none; }
   </div>
 </section>
 
-<script src="../shared/game-polish.js"></script>
+<script src="../shared/game-polish.js?v=8"></script>
 <script>
 (function () {
   'use strict';
@@ -215,6 +246,20 @@ canvas#cv { display: block; touch-action: none; }
     return THEMES[i] || THEMES[0];
   }
 
+  // ================= colour kit =================
+  function rgb(c) {
+    if (c.charAt(0) === '#') {
+      var h = c.slice(1); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    var m = /rgba?\(([^)]+)\)/.exec(c);
+    if (m) { var p = m[1].split(',').map(function (v) { return parseFloat(v); }); return [p[0], p[1], p[2]]; }
+    return [128, 128, 128];
+  }
+  function mix(a, b, t) { var x = rgb(a), y = rgb(b); return 'rgb(' + Math.round(x[0] + (y[0] - x[0]) * t) + ',' + Math.round(x[1] + (y[1] - x[1]) * t) + ',' + Math.round(x[2] + (y[2] - x[2]) * t) + ')'; }
+  function light(c, t) { return mix(c, '#ffffff', t); }
+  function dark(c, t) { return mix(c, '#000000', t); }
+
   // ================= drawing kit =================
   var ctx;
   var EMOJI_FONT = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
@@ -224,6 +269,12 @@ canvas#cv { display: block; touch-action: none; }
     ctx.beginPath();
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); }
+  }
+  function sparkle(x, y, r, fill, a) {
+    ctx.save(); ctx.globalAlpha = a === undefined ? 1 : a; ctx.fillStyle = fill;
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x + r * .18, y - r * .18, x + r, y);
+    ctx.quadraticCurveTo(x + r * .18, y + r * .18, x, y + r); ctx.quadraticCurveTo(x - r * .18, y + r * .18, x - r, y);
+    ctx.quadraticCurveTo(x - r * .18, y - r * .18, x, y - r); ctx.fill(); ctx.restore();
   }
   function drawMuncher(x, y, s, t) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s / 100, s / 100);
@@ -239,7 +290,19 @@ canvas#cv { display: block; touch-action: none; }
     ctx.font = Math.round(s * .78) + 'px ' + EMOJI_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(ch, 0, s * .04); ctx.restore();
   }
-  function drawHero(th, x, y, s, t) { if (th.hero === '꼭꼭이') drawMuncher(x, y, s, t); else drawEmoji(th.hero, x, y, s, Math.sin(t / 220) * .08); }
+  function drawHero(th, x, y, s, t, tilt, bare) {
+    ctx.save();
+    E(x, y + s * .40, s * .30, s * .10, 0, 'rgba(30,50,20,.22)');
+    // 친구가 잘 보이게 뒤에 밝은 고리 (보물 상자 위에 섰을 때는 상자를 가리지 않게 뺀다)
+    if (!bare) {
+      var rg = ctx.createRadialGradient(x, y, s * .16, x, y, s * .62);
+      rg.addColorStop(0, 'rgba(255,255,255,.72)'); rg.addColorStop(.7, 'rgba(255,255,255,.30)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, s * .62, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.translate(x, y); if (tilt) ctx.rotate(tilt);
+    if (th.hero === '꼭꼭이') drawMuncher(0, 0, s, t); else drawEmoji(th.hero, 0, 0, s * 1.1, Math.sin(t / 220) * .06);
+    ctx.restore();
+  }
   function drawGoal(th, x, y, s, t) { var k = 1 + .06 * Math.sin(t / 300); drawEmoji(th.goal, x, y, s * k, 0); }
 
   // ================= voice =================
@@ -308,14 +371,22 @@ canvas#cv { display: block; touch-action: none; }
   }
   var testing = false;
   // speak(['yejun', 'intro12', 'stars']): shows the words and plays the clips in order
+  // 무대 위 말풍선은 두 줄만 보이게 짧게 적는다(소리는 전체 문장을 들려준다).
+  function bubbleText(ids) {
+    for (var i = 0; i < ids.length; i++) {
+      var m = /^intro(\d+)$/.exec(ids[i]);
+      if (m) { var t = THEMES[+m[1]]; return j(t.heroName, '이', '가') + ' ' + j(t.goalName, '을', '를') + ' 찾아요!'; }
+    }
+    return ids.map(textOf).join(' ');
+  }
   function speak(ids) {
     ids = ids.filter(function (id) { return !!textOf(id); });
     if (!ids.length) return;
     lastIds = ids;
-    var text = ids.map(textOf).join(' ');
+    var text = bubbleText(ids);
     var b = $('bubble'); b.textContent = text; b.hidden = false;
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
-    if (voiceMode === 'device') { stopVoice(); sayDevice(text); } else playClips(ids, text);
+    if (voiceMode === 'device') { stopVoice(); sayDevice(ids.map(textOf).join(' ')); } else playClips(ids, ids.map(textOf).join(' '));
   }
   function preload(ids) { if (audio) ids.forEach(function (id) { loadClip(id).catch(function () {}); }); }
   function showNote(text) { $('voiceNote').textContent = text; $('voiceNote').hidden = false; }
@@ -333,6 +404,7 @@ canvas#cv { display: block; touch-action: none; }
   }
   function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
   function sparkle() { [988, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 'sine', 0.08); }, i * 70); }); }
+  function bump() { tone(180, 0.12, 'triangle', 0.06); }
   function unlockAudio() {
     try {
       if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
@@ -351,9 +423,9 @@ canvas#cv { display: block; touch-action: none; }
     hard:   { label: '어려움', rows: 10, every: 1, max: 14, branch: .45, hintAfter: 28000, hintSteps: 2, stars: 3 }
   };
   function D() { return DIFF[state.diff] || DIFF.normal; }
-  var maze = null, MIN_CELL = 42;
+  var maze = null, MIN_CELL = 36;
   function sizeFor(level) {
-    var r = $('board').getBoundingClientRect(), top = 64, pad = 28, d = D();
+    var r = $('stage').getBoundingClientRect(), top = 78, pad = 26, d = D();
     var maxRows = Math.max(4, Math.min(d.max, Math.floor((r.height - top - pad) / MIN_CELL)));
     var maxCols = Math.max(4, Math.min(22, Math.floor((r.width - pad) / MIN_CELL)));
     var rows = Math.min(d.rows + Math.floor((level - 1) / d.every), maxRows);
@@ -384,7 +456,7 @@ canvas#cv { display: block; touch-action: none; }
     var ends = [];
     for (var k = 0; k < n; k++) if (k !== maze.start && k !== maze.goal && degree(k) === 1) ends.push(k);
     ends.sort(function () { return Math.random() - .5; });
-    maze.items = ends.slice(0, D().stars);
+    maze.items = ends.slice(0, D().stars).sort(function (a, b) { return dist[a] - dist[b]; });
   }
   function neighbors(c) {
     var out = [], x = c % maze.cols, y = (c / maze.cols) | 0;
@@ -411,6 +483,7 @@ canvas#cv { display: block; touch-action: none; }
   // ================= play state =================
   var TH = THEMES[0], path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false, found = 0, totalItems = 0;
   var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0, bounce = 0, confetti = [], hintedThis = false;
+  var hero = { x: 0, y: 0, gx: 0, gy: 0, tilt: 0, lastT: 0 }, crumbs = [], lastFrame = 0;
 
   // Every maze played is kept, so the child can go back and forth with ◀ ▶.
   // A solved maze keeps its drawn line; an unsolved one starts clean each time it is opened.
@@ -432,12 +505,13 @@ canvas#cv { display: block; touch-action: none; }
     maze = { cols: e.c, rows: e.r, open: Uint8Array.from(e.o), start: e.s, goal: e.g, items: e.it };
     TH = THEMES[e.t] || THEMES[0];
     dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
-    autoHints = 0; saidHalf = false; confetti = []; hintedThis = false; totalItems = e.k; found = e.k - e.it.length;
+    autoHints = 0; saidHalf = false; confetti = []; crumbs = []; hintedThis = false; totalItems = e.k; found = e.k - e.it.length;
     if (e.w && e.p) { path = e.p.slice(); won = true; } else { path = [maze.start]; won = false; }
     startDist = bfs(maze.start, maze.goal).length - 1;
     lastMove = performance.now();
     $('winCover').hidden = true;
-    renderBar(); resize();
+    $('hub').textContent = TH.hero === '꼭꼭이' ? '🍪' : TH.hero;
+    renderBar(); resize(); snapHero();
     if (pol()) pol().reset();
     if (!announce) return;
     if (e.w) speak(['solved']);
@@ -457,8 +531,8 @@ canvas#cv { display: block; touch-action: none; }
   function newLevel() {   // background maze for the start screen before anything was played
     if (hist.length && cur >= 0) { openEntry(cur, false); return; }
     var sz = sizeFor(1); makeMaze(sz.cols, sz.rows);
-    path = [maze.start]; dead = new Set(); won = false; found = 0; totalItems = maze.items.length; confetti = [];
-    startDist = bfs(maze.start, maze.goal).length - 1; renderBar(); resize();
+    path = [maze.start]; dead = new Set(); won = false; found = 0; totalItems = maze.items.length; confetti = []; crumbs = [];
+    startDist = bfs(maze.start, maze.goal).length - 1; renderBar(); resize(); snapHero();
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -500,8 +574,9 @@ canvas#cv { display: block; touch-action: none; }
     if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
     if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
     var gotStar = false, k = maze.items.indexOf(cur);
-    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 30); renderBar();
+    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 26); renderBar();
       if (pol()) pol().right({ game: 'maze' }); }
+    dropCrumbs(cur);
     if (cur === maze.goal) { win(); return; }
     if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
     if (gotStar) speak(['star' + r(2)]);
@@ -536,6 +611,26 @@ canvas#cv { display: block; touch-action: none; }
     }
   }
 
+  // one press of a D-pad arrow: walk one cell that way, or bump into the hedge
+  function stepDir(dir) {
+    if (!maze || won) return false;
+    var cur = path[path.length - 1], x = cur % maze.cols, y = (cur / maze.cols) | 0;
+    if (!(maze.open[cur] & dir)) { bump(); shakePad(dir); return false; }
+    var nc = (y + DY[dir]) * maze.cols + x + DX[dir];
+    if (stepOnce(nc)) return true;
+    if (path.length > 1 && nc === path[path.length - 2]) return true;   // stepOnce already handled the back step
+    bump(); shakePad(dir); return false;
+  }
+  function shakePad(dir) {
+    var b = document.querySelector('.pad button[data-dir="' + ({ 1: 'N', 2: 'E', 4: 'S', 8: 'W' })[dir] + '"]');
+    if (!b) return;
+    b.animate ? b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], 180) : 0;
+  }
+  function dropCrumbs(cell) {
+    var p = center(cell);
+    for (var i = 0; i < 3; i++) crumbs.push({ x: p[0] + (Math.random() - .5) * G.cs * .4, y: p[1] + (Math.random() - .5) * G.cs * .4,
+      r: G.cs * (.07 + Math.random() * .05), life: 1, spin: Math.random() * 6 });
+  }
   function burst(cell, n) {
     var p = center(cell);
     for (var i = 0; i < n; i++) confetti.push({ x: p[0], y: p[1], vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6,
@@ -575,76 +670,246 @@ canvas#cv { display: block; touch-action: none; }
   }
 
   // ================= drawing the board =================
-  var cv = $('cv'), bctx = cv.getContext('2d'), dpr = 1, G = null;
+  var cv = $('cv'), bctx = cv.getContext('2d'), dpr = 1, G = null, bgCanvas = null, TOP = 78;
   function resize() {
     if (!maze) return;
-    var r = $('board').getBoundingClientRect();
+    var r = $('stage').getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    var pad = 14, top = 64;
-    var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - top) / maze.rows));
-    cs = Math.max(cs, 24);
-    var w = Math.min(r.width, maze.cols * cs + pad * 2), h = Math.min(r.height, maze.rows * cs + pad * 2 + top);
+    var pad = 12;
+    var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - TOP) / maze.rows));
+    cs = Math.max(cs, 22);
+    var w = Math.min(r.width, maze.cols * cs + pad * 2), h = Math.min(r.height, maze.rows * cs + pad * 2 + TOP);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-    G = { cs: cs, ox: (w - maze.cols * cs) / 2, oy: top + (h - top - maze.rows * cs) / 2, w: w, h: h };
+    G = { cs: cs, ox: (w - maze.cols * cs) / 2, oy: TOP + (h - TOP - maze.rows * cs) / 2, w: w, h: h };
+    clampHero(); bake();
   }
-  window.addEventListener('resize', resize);
+  function clampHero() {
+    if (!G || !maze) return;
+    if (!path.length) return;
+    var c = path[path.length - 1];
+    hero.gx = (c % maze.cols) + .5; hero.gy = ((c / maze.cols) | 0) + .5;
+  }
+  function snapHero() { clampHero(); hero.x = hero.gx; hero.y = hero.gy; }
+  window.addEventListener('resize', function () { resize(); });
   function center(c) { return [G.ox + (c % maze.cols + .5) * G.cs, G.oy + (((c / maze.cols) | 0) + .5) * G.cs]; }
+
+  // The sheet (sky band, grass, flowers, hedges) is painted once per maze into an offscreen
+  // canvas; the frame loop then only draws what moves (hero, trail, treasure, sparkles).
+  function bake() {
+    if (!G || !maze) return;
+    var cs = G.cs, ox = G.ox, oy = G.oy, cols = maze.cols, rows = maze.rows, W2 = cols * cs, H2 = rows * cs;
+    bgCanvas = document.createElement('canvas');
+    bgCanvas.width = Math.round(G.w * dpr); bgCanvas.height = Math.round(G.h * dpr);
+    var x = bgCanvas.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 하늘 띠 (미로 위쪽): 해·구름·멀리 보이는 나무
+    var grassB = '#EFF8DC';
+    var hedge = mix('#5FA451', TH.wall, .20), hedgeTop = light(hedge, .30), hedgeDeep = dark(hedge, .30);
+    var sky = x.createLinearGradient(0, 0, 0, oy + 10);
+    sky.addColorStop(0, mix('#CBE8FF', TH.wall, .10)); sky.addColorStop(1, light(grassB, .35));
+    x.fillStyle = sky; x.beginPath(); x.roundRect ? x.roundRect(2, 2, G.w - 4, G.h - 4, 22) : x.rect(2, 2, G.w - 4, G.h - 4); x.fill();
+    x.save(); x.beginPath(); x.roundRect ? x.roundRect(2, 2, G.w - 4, G.h - 4, 22) : x.rect(2, 2, G.w - 4, G.h - 4); x.clip();
+    x.fillStyle = 'rgba(255,214,110,.85)'; x.beginPath(); x.arc(G.w - 46, 26, 15, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.85)';
+    [[G.w * .22, 22, 13], [G.w * .30, 26, 10], [G.w * .55, 17, 11]].forEach(function (c) { x.beginPath(); x.arc(c[0], c[1], c[2], 0, Math.PI * 2); x.arc(c[0] + c[2] * .9, c[1] + 3, c[2] * .8, 0, Math.PI * 2); x.arc(c[0] - c[2] * .9, c[1] + 3, c[2] * .7, 0, Math.PI * 2); x.fill(); });
+    // 먼 나무들
+    var treeY = oy + 4;
+    for (var t = 0; t < Math.ceil(G.w / 54); t++) {
+      var tx = 14 + t * 54 + ((t * 37) % 17), th2 = 16 + ((t * 13) % 9);
+      x.fillStyle = light(TH.wall, .62);
+      x.beginPath(); x.moveTo(tx, treeY - th2); x.lineTo(tx + 11, treeY); x.lineTo(tx - 11, treeY); x.closePath(); x.fill();      x.beginPath(); x.moveTo(tx, treeY - th2 * .6); x.lineTo(tx + 9, treeY); x.lineTo(tx - 9, treeY); x.closePath(); x.fill();
+    }
+    // 잔디 시트
+    var rx = ox - 8, ry = oy - 8, rw = W2 + 16, rh = H2 + 16;
+    x.fillStyle = 'rgba(40,60,30,.16)'; x.beginPath(); x.roundRect ? x.roundRect(rx + 2, ry + 6, rw, rh, 20) : x.rect(rx + 2, ry + 6, rw, rh); x.fill();
+    x.fillStyle = grassB; x.beginPath(); x.roundRect ? x.roundRect(rx, ry, rw, rh, 20) : x.rect(rx, ry, rw, rh); x.fill();
+    x.strokeStyle = dark(hedge, .18); x.lineWidth = 3; x.stroke();
+    // 잔디 체크 무늬와 풀숲 점
+    for (var cy = 0; cy < rows; cy++) for (var cx = 0; cx < cols; cx++) {
+      if ((cx + cy) % 2 === 0) { x.fillStyle = 'rgba(120,180,90,.10)'; x.fillRect(ox + cx * cs, oy + cy * cs, cs, cs); }
+      if ((cx * 7 + cy * 3 + TH.i) % 6 === 0) {
+        x.fillStyle = 'rgba(90,150,70,.22)';
+        var px = ox + cx * cs + cs * .24, py = oy + cy * cs + cs * .78;
+        x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px - 3, py - cs * .10, px - 5, py - cs * .16); x.quadraticCurveTo(px - 1, py - cs * .10, px + 1, py); x.fill();
+        x.beginPath(); x.moveTo(px + 2, py); x.quadraticCurveTo(px + 5, py - cs * .09, px + 6, py - cs * .14); x.quadraticCurveTo(px + 3, py - cs * .08, px + 2, py); x.fill();
+      }
+      if ((cx * 5 + cy * 11 + TH.i) % 11 === 3) {
+        x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.arc(ox + cx * cs + cs * .7, oy + cy * cs + cs * .28, cs * .05, 0, Math.PI * 2); x.fill();
+        x.fillStyle = pick(['rgba(255,183,94,.85)', 'rgba(255,150,190,.8)', 'rgba(150,190,255,.8)']);
+        x.beginPath(); x.arc(ox + cx * cs + cs * .7, oy + cy * cs + cs * .28, cs * .026, 0, Math.PI * 2); x.fill();
+      }
+    }
+    // 울타리(나무 울타리) 벽: 칸마다 닫힌 변을 둥근 덩어리로 그린다
+    var segs = [];
+    for (var c = 0; c < cols * rows; c++) {
+      var gx = ox + (c % cols) * cs, gy = oy + ((c / cols) | 0) * cs, o = maze.open[c];
+      if (!(o & N)) segs.push([gx, gy, gx + cs, gy]);
+      if (!(o & W)) segs.push([gx, gy, gx, gy + cs]);
+      if ((c % cols) === cols - 1 && !(o & Ea)) segs.push([gx + cs, gy, gx + cs, gy + cs]);
+      if (((c / cols) | 0) === rows - 1 && !(o & S)) segs.push([gx, gy + cs, gx + cs, gy + cs]);
+    }
+    var base = hedge, top = hedgeTop, deep = hedgeDeep;
+    x.lineCap = 'round';
+    segs.forEach(function (s) {
+      x.strokeStyle = 'rgba(30,45,25,.20)'; x.lineWidth = cs * .32; x.beginPath(); x.moveTo(s[0], s[1] + 4); x.lineTo(s[2], s[3] + 4); x.stroke();
+      x.strokeStyle = deep; x.lineWidth = cs * .32; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke();
+      x.strokeStyle = base; x.lineWidth = cs * .24; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke();
+      x.strokeStyle = top; x.lineWidth = cs * .10; x.beginPath(); x.moveTo(s[0], s[1] - cs * .04); x.lineTo(s[2], s[3] - cs * .04); x.stroke();
+      // 잎 덩어리
+      var len = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, n = Math.max(2, Math.round(len / (cs * .26))), ang = Math.atan2(s[3] - s[1], s[2] - s[0]);
+      for (var i = 0; i <= n; i++) {
+        var f = i / n, px = s[0] + (s[2] - s[0]) * f, py = s[1] + (s[3] - s[1]) * f;
+        x.fillStyle = mix(base, top, i % 2 ? .55 : .28);
+        x.beginPath(); x.ellipse(px, py - cs * .03, cs * .155, cs * .12, ang, 0, Math.PI * 2); x.fill();
+      }
+    });
+    // 바깥 테두리 덧대기
+    x.strokeStyle = deep; x.lineWidth = cs * .34; x.beginPath();
+    if (x.roundRect) x.roundRect(ox - 4, oy - 4, W2 + 8, H2 + 8, 16); else x.rect(ox - 4, oy - 4, W2 + 8, H2 + 8);
+    x.stroke();
+    // 출발 자리 표시
+    var sp = centerRel(maze.start);
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(sp[0], sp[1], cs * .34, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = 'rgba(90,150,70,.55)'; x.lineWidth = 3; x.setLineDash([5, 5]); x.beginPath(); x.arc(sp[0], sp[1], cs * .34, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    x.restore();
+  }
+  function centerRel(c) { return [G.ox + (c % maze.cols + .5) * G.cs, G.oy + (((c / maze.cols) | 0) + .5) * G.cs]; }
+
+  function drawChest(cx, cy, s, open, t) {
+    var near = path.length && path[path.length - 1] === maze.goal;
+    var glow = .5 + .5 * Math.sin(t / 320);
+    E(cx, cy + s * .34, s * .38, s * .10, 0, 'rgba(30,45,25,.18)');
+    if (!open) {
+      ctx.save(); ctx.globalAlpha = .28 + .18 * glow;
+      var rg = ctx.createRadialGradient(cx, cy, s * .1, cx, cy, s * .62);
+      rg.addColorStop(0, 'rgba(255,214,90,.9)'); rg.addColorStop(1, 'rgba(255,214,90,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, s * .62, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    // 상자 몸통
+    RR(cx - s * .34, cy + s * .00, s * .68, s * .32, s * .06, '#B5732E');
+    RR(cx - s * .34, cy + s * .00, s * .68, s * .10, s * .05, '#C98940');
+    RR(cx - s * .05, cy + s * .00, s * .10, s * .32, 2, '#E9C46A');
+    // 뚜껑
+    ctx.save(); ctx.translate(cx - s * .34, cy - s * .02);
+    if (open) ctx.rotate(-.55);
+    RR(0, -s * .20, s * .68, s * .22, s * .08, '#D08A3C');
+    RR(0, -s * .20, s * .68, s * .08, s * .07, '#E0A356');
+    RR(s * .29, -s * .22, s * .10, s * .24, 2, '#E9C46A');
+    ctx.restore();
+    // 고리 자물쇠
+    ctx.strokeStyle = '#7A4E1E'; ctx.lineWidth = Math.max(2, s * .035); ctx.beginPath();
+    ctx.arc(cx, cy + s * .03, s * .06, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#8A5A24'; ctx.beginPath(); ctx.arc(cx, cy + s * .09, s * .055, 0, Math.PI * 2); ctx.fill();
+    if (open) {
+      for (var i = 0; i < 7; i++) {
+        var a = -Math.PI / 2 + (i - 3) * .26;
+        sparkle(cx + Math.cos(a) * s * .5, cy + Math.sin(a) * s * .5, s * (.06 + .03 * Math.sin(t / 200 + i)), '#FFE9A6', .75);
+      }
+    }
+    // 도착 그림(친구가 찾던 것)
+    drawEmoji(TH.goal, cx, cy - s * .46, s * .62, Math.sin(t / 300) * .07 + (open ? 0 : (near ? .1 : 0)));
+  }
 
   function frame(t) {
     requestAnimationFrame(frame);
     if (!maze || !G) return;
+    var dt = Math.min(64, t - (lastFrame || t)); lastFrame = t;
     ctx = bctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, G.w, G.h);
-    var cs = G.cs, W2 = maze.cols * cs, H2 = maze.rows * cs;
-    RR(G.ox - 8, G.oy - 8, W2 + 16, H2 + 16, 18, TH.sheet);
-    ctx.fillStyle = TH.dead;
-    dead.forEach(function (c) { if (path.indexOf(c) < 0) ctx.fillRect(G.ox + (c % maze.cols) * cs + 2, G.oy + ((c / maze.cols) | 0) * cs + 2, cs - 4, cs - 4); });
+    if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0, G.w, G.h);
+    var cs = G.cs;
+
+    // 막힌 길 표시 (발자국이 지나간 막다른 길은 흐리게)
+    ctx.fillStyle = 'rgba(120,90,80,.16)';
+    dead.forEach(function (c) { if (path.indexOf(c) < 0) { var p = centerRel(c); ctx.beginPath(); ctx.arc(p[0], p[1], cs * .22, 0, Math.PI * 2); ctx.fill(); } });
+
     var now = performance.now();
+    // 힌트 점 (초록: 갈 길, 파랑: 돌아갈 길)
     if (hints.cells.length && now < hints.until) {
       var pulse = .55 + .45 * Math.sin(now / 180);
       hints.cells.forEach(function (c, i) {
-        var p = center(c), rad = cs * (.16 + .04 * pulse) * (1 - i * .05);
+        var p = centerRel(c), rad = cs * (.16 + .04 * pulse) * (1 - i * .05);
         E(p[0], p[1], rad, rad, 0, hints.kind === 'back' ? 'rgba(61,143,214,' + (.6 + .4 * pulse) + ')' : 'rgba(47,181,124,' + (.6 + .4 * pulse) + ')');
+        E(p[0], p[1], rad * .42, rad * .42, 0, 'rgba(255,255,255,.85)');
       });
     }
+
+    // 빵가루 길: 지나온 칸마다 반짝이는 점 (밟아서 생긴 모래 길 위에)
     if (path.length > 1) {
-      ctx.strokeStyle = TH.trail; ctx.lineWidth = cs * .28; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); path.forEach(function (c, i) { var p = center(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,238,186,.95)'; ctx.lineWidth = cs * .40;
+      ctx.beginPath(); path.forEach(function (c, i) { var p = centerRel(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,208,120,.75)'; ctx.lineWidth = cs * .18;
+      ctx.beginPath(); path.forEach(function (c, i) { var p = centerRel(c); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.stroke();
+      for (var i = 0; i < path.length; i++) {
+        var p = centerRel(path[i]), f = i / Math.max(1, path.length - 1), a = .45 + .5 * f;
+        var rr2 = cs * (.085 + .05 * f) * (1 + .09 * Math.sin(now / 240 + i));
+        E(p[0], p[1], rr2, rr2, 0, 'rgba(255,172,40,' + a + ')');
+        E(p[0], p[1], rr2 * .42, rr2 * .42, 0, 'rgba(255,255,255,.9)');
+        if (f > .4) sparkle(p[0], p[1], rr2 * 2.3, '#FFF6CE', .65 * f * (.6 + .4 * Math.sin(now / 200 + i)));
+      }
     }
-    ctx.strokeStyle = TH.wall; ctx.lineWidth = Math.max(4, cs * .11); ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (var c = 0; c < maze.cols * maze.rows; c++) {
-      var x = G.ox + (c % maze.cols) * cs, y = G.oy + ((c / maze.cols) | 0) * cs, o = maze.open[c];
-      if (!(o & N)) { ctx.moveTo(x, y); ctx.lineTo(x + cs, y); }
-      if (!(o & W)) { ctx.moveTo(x, y); ctx.lineTo(x, y + cs); }
-      if ((c % maze.cols) === maze.cols - 1 && !(o & Ea)) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); }
-      if (((c / maze.cols) | 0) === maze.rows - 1 && !(o & S)) { ctx.moveTo(x, y + cs); ctx.lineTo(x + cs, y + cs); }
+    // 방금 뿌린 반짝이
+    for (var k = crumbs.length - 1; k >= 0; k--) {
+      var cr = crumbs[k]; cr.life -= dt / 900;
+      if (cr.life <= 0) { crumbs.splice(k, 1); continue; }
+      sparkle(cr.x, cr.y - (1 - cr.life) * cs * .5, cr.r * (1.4 - cr.life * .4), '#FFE08A', Math.max(0, cr.life * .9));
     }
-    ctx.stroke();
-    maze.items.forEach(function (it) {
-      var p = center(it), k = 1 + .12 * Math.sin(t / 170);
-      star5(p[0], p[1], cs * .3 * k, '#FFD23C', '#E0A21F');
+
+    // 숨은 별·열매
+    maze.items.forEach(function (it, idx) {
+      var p = centerRel(it), k2 = 1 + .12 * Math.sin(t / 170 + idx * 2), rr3 = G.cs * .3 * k2;
+      ctx.save(); ctx.globalAlpha = .35;
+      E(p[0], p[1] + rr3 * .2, rr3 * .9, rr3 * .35, 0, 'rgba(30,45,25,.35)');
+      ctx.restore();
+      if ((it + TH.i) % 3 === 0) {
+        E(p[0], p[1], rr3, rr3, 0, 'rgba(255,255,255,.92)', 'rgba(230,200,140,.9)', 2);
+        drawEmoji(TH.goal, p[0], p[1] + 1, G.cs * .66 * k2, 0);
+      } else star5(p[0], p[1], rr3, '#FFD23C', '#E0A21F');
+      sparkle(p[0] + rr3 * .8, p[1] - rr3 * .8, G.cs * .06 * (.6 + .4 * Math.sin(t / 200 + idx)), '#FFFFFF', .9);
     });
-    var gp = center(maze.goal);
-    if (!won) drawGoal(TH, gp[0], gp[1], cs, t);
-    var hp = center(path[path.length - 1]);
-    bounce *= .86;
-    drawHero(TH, hp[0], hp[1], cs * (1 + bounce * .15), t);
-    if (confetti.length) {
-      confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012;
-        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); });
-      ctx.globalAlpha = 1;
-      confetti = confetti.filter(function (p) { return p.life > 0; });
+
+    // 보물 상자 (도착)
+    if (!won || path.length) {
+      var gp = centerRel(maze.goal);
+      if (!(won && path[path.length - 1] !== maze.goal)) drawChest(gp[0], gp[1], G.cs, won, t);
     }
+
+    // 주인공: 칸 사이를 부드럽게 미끄러진다
+    hero.gx = (path[path.length - 1] % maze.cols) + .5;
+    hero.gy = ((path[path.length - 1] / maze.cols) | 0) + .5;
+    var ease = Math.min(1, dt / 1000 * 15);
+    var dx = hero.gx - hero.x, dy = hero.gy - hero.y;
+    hero.x += dx * ease; hero.y += dy * ease;
+    if (Math.abs(dx) > .002) hero.tilt = Math.max(-.22, Math.min(.22, dx * .22 + hero.tilt * .5)); else hero.tilt *= .8;
+    bounce *= .86;
+    var hx = G.ox + hero.x * G.cs, hy = G.oy + hero.y * G.cs;
+    var hpad = G.cs * .44;
+    hx = Math.max(G.ox + hpad, Math.min(G.ox + maze.cols * G.cs - hpad, hx));
+    hy = Math.max(G.oy + hpad, Math.min(G.oy + maze.rows * G.cs - hpad, hy));
+    var hop = Math.min(1, Math.hypot(dx, dy) * 2.2) * .10 * Math.abs(Math.sin(t / 90));
+    drawHero(TH, hx, hy - hop * G.cs - bounce * G.cs * .10 - (won ? G.cs * .34 : 0), G.cs * (won ? .92 : 1) * (1 + bounce * .12), t, hero.tilt, won);
+    // 도착 자리의 그림은 친구가 도착해도 보이게 옆에 한 번 더
+    if (won) drawEmoji(TH.goal, G.ox + (maze.goal % maze.cols + .5) * G.cs, G.oy + (((maze.goal / maze.cols) | 0) + .5) * G.cs - G.cs * .55, G.cs * .5, 0);
+
+    // 꽃가루
+    if (confetti.length) {
+      confetti.forEach(function (p2) { p2.x += p2.vx; p2.y += p2.vy; p2.vy += .5; p2.life -= .012;
+        ctx.globalAlpha = Math.max(0, p2.life); ctx.fillStyle = p2.c; ctx.fillRect(p2.x, p2.y, p2.r, p2.r * .6); });
+      ctx.globalAlpha = 1;
+      confetti = confetti.filter(function (p2) { return p2.life > 0; });
+    }
+
     var playing = !won && $('startCover').hidden && $('winCover').hidden;
     if (playing && now - lastMove > D().hintAfter) { autoHints++; helpMe(true); }
     $('hintBtn').classList.toggle('glow', playing && now - lastMove > D().hintAfter * .65);
   }
   requestAnimationFrame(frame);
 
-  // ================= touch =================
+  // ================= touch: drag along the road, tap a near cell, or swipe =================
   function cellAt(e) {
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left - G.ox, y = e.clientY - r.top - G.oy;
     if (x < 0 || y < 0) return -1;
@@ -652,19 +917,49 @@ canvas#cv { display: block; touch-action: none; }
     if (cx >= maze.cols || cy >= maze.rows) return -1;
     return cy * maze.cols + cx;
   }
+  var swipe = null;
   cv.addEventListener('pointerdown', function (e) {
     if (!maze || won) return;
     e.preventDefault();
     try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     var c = cellAt(e), cur = path[path.length - 1];
     var near = c === cur || neighbors(cur).indexOf(c) >= 0;
+    swipe = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
     if (near) { dragging = true; tryStep(c); }
     else if (performance.now() - nudgeAt > 4000) { nudgeAt = performance.now(); speak(['yejun', 'nudge']); }
   });
-  cv.addEventListener('pointermove', function (e) { if (dragging) tryStep(cellAt(e)); });
-  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { dragging = false; }); });
+  cv.addEventListener('pointermove', function (e) {
+    if (!dragging) return;
+    swipe.moved = true;
+    tryStep(cellAt(e));
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    cv.addEventListener(ev, function (e) {
+      var s = swipe; swipe = null; dragging = false;
+      if (!s || s.moved || won || ev === 'pointercancel') return;
+      var dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.hypot(dx, dy) < 26) return;
+      if (Math.abs(dx) > Math.abs(dy)) stepDir(dx > 0 ? Ea : W); else stepDir(dy > 0 ? S : N);
+    });
+  });
 
   // ================= buttons =================
+  var holdTimer = 0, holdRepeat = 0;
+  function stopHold() {
+    clearTimeout(holdTimer); clearInterval(holdRepeat); holdTimer = holdRepeat = 0;
+    document.querySelectorAll('.pad button.on').forEach(function (b) { b.classList.remove('on'); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.pad button'), function (b) {
+    var dir = { N: N, E: Ea, S: S, W: W }[b.dataset.dir];
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); unlockAudio(); lastMove = performance.now();
+      b.classList.add('on'); stepDir(dir);
+      clearTimeout(holdTimer); clearInterval(holdRepeat);
+      holdTimer = setTimeout(function () { holdRepeat = setInterval(function () { if (won) { stopHold(); return; } stepDir(dir); }, 240); }, 380);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { b.addEventListener(ev, stopHold); });
+  });
+
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); });
   $('voiceMode').value = voiceMode;
@@ -683,15 +978,15 @@ canvas#cv { display: block; touch-action: none; }
   $('nextBtn').addEventListener('click', function () { unlockAudio(); goFull(); goNext(); });
   $('fwdBtn').addEventListener('click', function () { unlockAudio(); goNext(); });
   $('prevBtn').addEventListener('click', function () { unlockAudio(); goPrev(); });
-  $('homeBtn').addEventListener('click', function () { stopVoice(); $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('homeBtn').addEventListener('click', function () { stopVoice(); stopHold(); $('winCover').hidden = true; $('startCover').hidden = false; });
   $('fullBtn').addEventListener('click', toggleFull);
   $('hintBtn').addEventListener('click', function () { helpMe(false); });
   $('sayBtn').addEventListener('click', function () { unlockAudio(); if (lastIds) speak(lastIds); });
 
-  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors };
+  if (/[?&]test\b/.test(location.search)) window.__kkmaze = { get maze() { return maze; }, get path() { return path; }, get won() { return won; }, get found() { return found; }, get theme() { return TH; }, themes: THEMES, get bubble() { return $('bubble').textContent; }, geom: function () { return G; }, bfs: bfs, degree: degree, neighbors: neighbors, stepDir: stepDir, get hero() { return hero; } };
   newLevel();
 })();
 </script>
-<script src="../shared/app-shell.js" defer></script>
+<script src="../shared/app-shell.js?v=8" defer></script>
 </body>
 </html>
