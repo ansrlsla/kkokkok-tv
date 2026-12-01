@@ -115,6 +115,12 @@ button, select { font: inherit; color: inherit; }
 @keyframes ring { from { transform: scale(.4); opacity: .95; } to { transform: scale(1.5); opacity: 0; } }
 .progress { font-size: clamp(1.1rem, 2.6vw, 1.4rem); color: var(--soft); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .progress { display: none; } }
+.alive { position: absolute; inset: 0; z-index: 5; background-size: cover; border-radius: inherit; overflow: hidden; animation: breathe 1.8s ease-in-out 2; pointer-events: none; }
+@keyframes breathe { 50% { transform: scale(1.05); filter: saturate(1.25) brightness(1.06); } }
+.alive .hopper { position: absolute; left: -15%; font-size: clamp(2.2rem, 7vmin, 4rem); animation: hop 3s linear both; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes hop { 0% { left: -15%; transform: translateY(0); } 10%, 30%, 50%, 70%, 90% { transform: translateY(-28px); } 20%, 40%, 60%, 80% { transform: translateY(0); } 100% { left: 108%; transform: translateY(0); } }
+.alive .floaty { position: absolute; top: 12%; font-size: clamp(1.6rem, 5vmin, 2.6rem); animation: floaty 1.6s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes floaty { 50% { transform: translateY(-14px) rotate(8deg); } }
 </style>
 </head>
 <body>
@@ -343,9 +349,15 @@ button, select { font: inherit; color: inherit; }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     $('mat').classList.add('done');
+    // 다 맞추면 그림이 살아 움직인다: 그림이 숨 쉬듯 커졌다 작아지고, 그림 속 친구들이 통통 뛰어 지나간다
+    var R0 = rng(pos * 9173 + 77), sc = SCENES[Math.floor(R0() * SCENES.length)], live = document.createElement('div'); live.className = 'alive';
+    live.style.backgroundImage = 'url(' + P.img + ')';
+    sc.main.slice(0, 3).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'hopper'; f.textContent = e; f.style.animationDelay = (k * .45) + 's'; f.style.bottom = (8 + k * 9) + '%'; live.appendChild(f); });
+    sc.extra.slice(0, 4).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'floaty'; f.textContent = e; f.style.left = (12 + k * 22) + '%'; f.style.animationDelay = (k * .3) + 's'; live.appendChild(f); });
+    $('mat').appendChild(live);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
-      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 1900);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 3600);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
