@@ -515,6 +515,7 @@ button, select { font: inherit; color: inherit; }
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (qi < qs.length) layout(); });
   open(pos, false);
+  if (/[?&]auto\b/.test(location.search)) { $('startCover').hidden = true; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get q() { return qs[qi]; }, get qi() { return qi; }, get placed() { return placed.slice(); }, pickAll: function () { var o = $('garden').querySelectorAll('.obj'); for (var i = 0; i < o.length; i++) if (!o[i].classList.contains('gone')) o[i].click(); } };
 })();
 </script>

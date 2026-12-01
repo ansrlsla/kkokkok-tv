@@ -484,6 +484,7 @@ button, select { font: inherit; color: inherit; }
   window.addEventListener('resize', function () { if (qi < qs.length) layout(); });
   if (window.ResizeObserver) new ResizeObserver(function () { if (qi < qs.length) layout(); }).observe(document.querySelector('.stage'));
   open(pos, false);
+  if (/[?&]auto\b/.test(location.search)) { $('startCover').hidden = true; }
   requestAnimationFrame(layout);
   if (/[?&]test\b/.test(location.search)) window.__kk = { get q() { return qs[qi]; }, get qi() { return qi; }, get bi() { return bi; }, all: makeLevel };
 })();

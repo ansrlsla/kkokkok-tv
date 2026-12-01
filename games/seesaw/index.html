@@ -482,6 +482,7 @@ button, select { font: inherit; color: inherit; }
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   open(pos, false);
+  if (/[?&]auto\b/.test(location.search)) { $('startCover').hidden = true; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get q() { return L[qi]; }, get qi() { return qi; }, add: function () { addUnit(); }, get placed() { return placedCount(); } };
 })();
 </script>

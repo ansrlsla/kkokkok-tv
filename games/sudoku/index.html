@@ -344,6 +344,7 @@ button, select { font: inherit; color: inherit; }
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (L) layout(); });
   open(pos, false);
+  if (/[?&]auto\b/.test(location.search)) { $('startCover').hidden = true; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get L() { return L; }, gen: function (lv) { var m = makeLevel(lv); var ok = true, n = m.n; for (var i = 0; i < n * n; i++) if (fits(m.full, n, Math.floor(i / n), i % n, m.full[i])) ok = false; return n + ':' + m.blanks + (ok ? '' : '!BAD') + (solve(m.puzzle.slice(), n, 2) === 1 ? '' : '!MULTI'); } };
 })();
 </script>
