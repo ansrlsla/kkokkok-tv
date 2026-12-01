@@ -70,6 +70,8 @@ button, select { font: inherit; color: inherit; }
 .ans.right { background: var(--good); color: #fff; }
 .ans.wrong { animation: shake .4s; background: #FBE0DB; }
 .counter { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+/* 휴대폰 폭: 마스코트가 답 단추를 가리지 않도록 아래에 자리를 비워 둡는다 */
+@media (max-width: 480px) { .answers { padding-bottom: 44px; } }
 </style>
 </head>
 <body>
