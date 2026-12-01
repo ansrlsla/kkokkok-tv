@@ -597,7 +597,9 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved', solved); state.stars = 0; store.set('stars', 0); store.set('pos.' + state.diff, 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
-  if (/[?&]test\b/.test(location.search)) window.__kk = { get cur() { return cur; }, get pos() { return pos; }, charStrokes: charStrokes, items: ITEMS };
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get cur() { return cur; }, get pos() { return pos; }, charStrokes: charStrokes, items: ITEMS,
+    // QA 전용: 손으로 다 따라 쓰지 않고도 다 쓴 화면·스티커 카드를 확인할 수 있게
+    finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } } };
   open(pos, false);
 })();
 </script>
