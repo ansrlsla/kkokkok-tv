@@ -69,12 +69,12 @@ button, select { font: inherit; color: inherit; }
 .col::before { content: ''; position: absolute; inset: -6px; z-index: -1; border-radius: 26px; background: linear-gradient(170deg, rgb(255 254 247 / .92), rgb(253 243 224 / .92)); box-shadow: 0 10px 0 rgb(150 110 60 / .14), 0 18px 30px rgb(120 80 40 / .12), inset 0 0 0 3px rgb(255 255 255 / .7); }
 
 /* 낱말 쪽지 */
-.word { position: relative; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; height: var(--h, 90px); padding-inline: 12px; overflow: hidden; font-size: calc(var(--h, 90px) * .44); color: #3A2E1E;
+.word { position: relative; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; height: var(--h, 90px); padding-inline: 8px; overflow: hidden; font-size: calc(var(--h, 90px) * .44); color: #3A2E1E;
   background: linear-gradient(180deg, #FFFFFF 0%, #FFF6E3 100%);
   box-shadow: 0 6px 0 rgb(170 125 50 / .28), 0 10px 16px rgb(120 80 40 / .12), inset 0 0 0 3px rgb(255 255 255 / .85);
   border-left: 9px solid var(--tab, #FFC23C); transition: transform .1s ease-out; }
 .word::after { content: ''; position: absolute; right: 12px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: rgb(170 130 80 / .22); }
-.word .slot { position: relative; flex: none; width: calc(var(--h, 90px) * .56); height: calc(var(--h, 90px) * .56); border-radius: 14px; border: 3px dashed rgb(150 115 70 / .4); background: rgb(255 255 255 / .7); display: grid; place-items: center;
+.word .slot { position: relative; flex: none; width: calc(var(--h, 90px) * .5); height: calc(var(--h, 90px) * .5); border-radius: 14px; border: 3px dashed rgb(150 115 70 / .4); background: rgb(255 255 255 / .7); display: grid; place-items: center;
   font-size: calc(var(--h, 90px) * .48); font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; transition: background .2s, border-color .2s; }
 .word.ok { background: linear-gradient(180deg, #F1FFF7, #DDF6E7); border-left-color: var(--good); }
 .word.ok .slot { border-style: solid; border-color: var(--good); background: #fff; animation: slotPop .5s cubic-bezier(.2,1.6,.5,1); }
@@ -252,7 +252,7 @@ button, select { font: inherit; color: inherit; }
       var slot = document.createElement('span'); slot.className = 'slot'; slot.textContent = round.ok[idx] ? ITEMS[idx].e : '';
       var tx = document.createElement('span'); tx.className = 'wtext'; tx.textContent = ITEMS[idx].t; d.append(slot, tx); return d;
     }));
-    fitWords(h);
+    requestAnimationFrame(function () { fitWords(h); });
     $('pics').replaceChildren.apply($('pics'), round.pics.map(function (idx) {
       var d = document.createElement('div'); d.className = 'pic' + (round.ok[idx] ? ' used' : ''); d.dataset.idx = idx; d.textContent = ITEMS[idx].e;
       d.setAttribute('aria-label', '그림 ' + ITEMS[idx].t);
@@ -266,9 +266,9 @@ button, select { font: inherit; color: inherit; }
     for (var i = 0; i < list.length; i++) {
       var w = list[i], tx = w.querySelector('.wtext'), slot = w.querySelector('.slot');
       if (!tx) continue;
-      var avail = w.clientWidth - 24 - (slot ? slot.offsetWidth : 0) - 10;
+      var avail = w.clientWidth - 16 - (slot ? slot.offsetWidth : 0) - 8;
       var n = Array.from(tx.textContent).length || 1;
-      var size = Math.max(13, Math.min(h * .44, (avail / n) * 1.02));
+      var size = Math.max(15, Math.min(h * .44, (avail / n) * 1.02));
       tx.style.fontSize = Math.floor(size) + 'px';
     }
   }
@@ -376,6 +376,7 @@ button, select { font: inherit; color: inherit; }
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (round) render(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (round) render(); });
   fetch('../hangul/items.json').then(function (r) { return r.json(); }).then(function (items) {
     ITEMS = items; WORDS = items.map(function (it, i) { return (it.k === 'w0' || it.k === 'w1') && it.e ? i : -1; }).filter(function (i) { return i >= 0; });
     open(pos, false);
