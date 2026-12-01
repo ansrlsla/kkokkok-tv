@@ -94,6 +94,8 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
 .spin svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .spin:active { transform: translateY(3px); box-shadow: 0 1px 0 #D08C10; }
 .spin:disabled { opacity: .5; box-shadow: 0 4px 0 #B9A171; cursor: default; }
+.figname { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 6; padding: 10px 28px; border-radius: 999px; background: #fff; color: #2E2A3A; font-size: clamp(1.8rem, 5vw, 2.8rem); box-shadow: 0 6px 0 rgb(10 25 40 / .25); animation: figIn .6s cubic-bezier(.2,1.6,.4,1); pointer-events: none; white-space: nowrap; }
+@keyframes figIn { from { transform: translateX(-50%) scale(.2); } }
 </style>
 </head>
 <body>
@@ -339,7 +341,10 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (announce) speak([solved[pos] ? 'solved' : (pos > 0 && setup(pos).n > setup(pos - 1).n ? 'more' : 'go')]);
   }
   function win() {
-    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
+    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar();
+    // 무엇이 됐는지: 그림 이름을 읽어 주고, 판 위에 그림과 이름이 통 튀어나온다
+    var fi = FIGS.indexOf(L.fig), nm = L.fig[0], cc = nm.charCodeAt(nm.length - 1) - 0xAC00; if (fi >= 0) LINES['f' + fi] = '와! ' + nm + (cc >= 0 && cc % 28 ? '이' : '가') + ' 됐어!'; speak(fi >= 0 ? ['f' + fi] : ['win']);
+    var tag = document.createElement('div'); tag.className = 'figname'; tag.textContent = L.fig[1] + ' ' + L.fig[0] + '!'; ($('stage') || document.body).appendChild(tag); setTimeout(function () { tag.remove(); }, 2600);
     // 완성한 그림자에 금빛이 차오르고 반짝이가 터진다
     Array.prototype.forEach.call(sv.querySelectorAll('.slot'), function (s, i) { setTimeout(function () { s.classList.add('win'); }, i * 90); });
     for (var k = 0; k < 26; k++) {
@@ -380,7 +385,7 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (!L) return; geom(); L.pieces.forEach(function (pc) { if (pc.placed) { var s = L.slots[pc.slot]; pc.x = G.bx + s.x * G.u; pc.y = G.by + s.y * G.u; } }); draw(); markSel(); });
   open(pos, false);
-  if (/[?&]test\b/.test(location.search)) window.__kk = { get L() { return L; }, get G() { return G; }, gen: function (lv) { var m = makeLevel(lv); return m.fig[0] + ':' + m.pieces.length; },
+  if (/[?&]test\b/.test(location.search)) window.__kk = { win: function () { win(); }, get L() { return L; }, get G() { return G; }, gen: function (lv) { var m = makeLevel(lv); return m.fig[0] + ':' + m.pieces.length; },
     slotXY: function (i) { var s = L.slots[i], u = G.u; return [G.bx + s.x * u, G.by + s.y * u]; }, pieceXY: function (i) { return [L.pieces[i].x, L.pieces[i].y]; },
     get selected() { return selected; }, rotate: rotate };
 })();
