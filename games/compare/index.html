@@ -375,8 +375,7 @@ button, select { font: inherit; color: inherit; }
       }
     });
     var sign = $('sign');
-    if (sign) { sign.style.opacity = '.9'; sign.style.transform = 'none'; sign.style.background = 'linear-gradient(180deg, #FFF3C9, #FFD979)'; sign.style.color = '#A97514'; sign.style.boxShadow = '0 5px 0 #D9A94C, 0 0 0 4px #fff'; sign.textContent = '?'; }
-    $('croc').classList.remove('open', 'snap');
+    if (sign) { sign.classList.remove('on'); sign.style.opacity = '1'; sign.style.background = 'linear-gradient(180deg, #FFF3C9, #FFD979)'; sign.style.color = '#A97514'; sign.style.boxShadow = '0 5px 0 #D9A94C, 0 0 0 4px #fff'; sign.textContent = '?'; }
     requestAnimationFrame(layout);
   }
   function layout() {
