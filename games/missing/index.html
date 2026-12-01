@@ -153,6 +153,7 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 480px) { .bar { min-height: 52px; gap: 5px; } .left, .nav, .tools { gap: 5px; } .stars { font-size: 1.2rem; padding: 2px 9px 2px 4px; } .stars svg { width: 24px; height: 24px; } .level { font-size: .88rem; padding: 5px 10px; } .round { width: 46px; height: 46px; }
   .choices { padding-right: 40px; } }
 @media (prefers-reduced-motion: reduce) { .starfield span, .tile, .choice, .curtain .half { animation: none !important; } }
+.tip.where { font-size: clamp(1.3rem, 3.4vw, 1.8rem); }
 </style>
 </head>
 <body>
@@ -224,7 +225,7 @@ button, select { font: inherit; color: inherit; }
     set: function (k, v) { try { localStorage.setItem('kkmissing.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
   var LINES = { intro: '예준아, 무대의 친구들을 잘 기억해 봐! 커튼이 지나가면 무엇이 바뀌었는지 맞혀 보자!', look: '잘 봐!', close: '짜잔!', qmiss: '뭐가 없어졌을까? 아래에서 찾아봐!', qmiss2: '두 명이 사라졌어! 둘 다 찾아봐!',
-    qnew: '새로 온 친구는 누구일까? 무대에서 눌러 봐!', qswap: '자리를 바꾼 두 친구를 무대에서 눌러 봐!', good1: '맞았어!', good2: '기억력 최고!', wrong: '다시 생각해 봐!', one: '하나 찾았어! 하나 더!',
+    qnew: '새로 온 친구는 누구일까? 무대에서 눌러 봐!', qswap: '자리를 바꾼 두 친구를 무대에서 눌러 봐!', qwhere: '이 친구는 어디에 있었을까? 그 자리를 눌러 봐!', good1: '맞았어!', good2: '기억력 최고!', wrong: '다시 생각해 봐!', one: '하나 찾았어! 하나 더!',
     win: '다 맞혔어! 정말 대단해!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', peek: '한 번 더 보여 줄게!', more: '이번엔 친구가 더 많아졌어!' };
   var POOL = ('🐶 🐱 🐰 🐻 🐼 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐤 🦉 🐴 🦄 🐝 🦋 🐞 🐢 🐙 🦀 🐠 🐳 🦒 🐘 🦊 🐺 🐨 🐹 🦔 🦩 🦜 ' +
     '🍎 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥕 🌽 🍄 🍞 🧀 🍕 🍔 🍩 🍪 🎂 🍦 🍭 🍿 🥨 ' +
@@ -257,9 +258,11 @@ button, select { font: inherit; color: inherit; }
     for (var q = 0; q < 3; q++) {
       var pool = shuffle(POOL.slice(), R), items = pool.slice(0, cfg.n), rest = pool.slice(cfg.n), kind = cfg.kinds[Math.floor(R() * cfg.kinds.length)];
       if (q === 0 && level < 2) kind = 'miss';
+      if (q === 1 && state.diff !== 'easy' && level >= (state.diff === 'hard' ? 2 : 4) && level % 2 === 0) kind = 'where';
       var after = items.slice(), answer = [];
       if (kind === 'miss' || kind === 'miss2') { var k = kind === 'miss2' ? 2 : 1, idx = shuffle(items.map(function (x, i) { return i; }), R).slice(0, k); idx.forEach(function (i) { answer.push(items[i]); after[i] = null; }); }
       if (kind === 'new') { var ni = Math.floor(R() * items.length), nw = rest.shift(); answer = [ni]; after[ni] = nw; }
+      if (kind === 'where') { var wi = Math.floor(R() * items.length); answer = [wi]; after = items.map(function () { return '❓'; }); }
       if (kind === 'swap') { var s = shuffle(items.map(function (x, i) { return i; }), R).slice(0, 2), t = after[s[0]]; after[s[0]] = after[s[1]]; after[s[1]] = t; answer = s.slice(); }
       var opts = [];
       if (kind === 'miss' || kind === 'miss2') { var present = shuffle(after.filter(Boolean), R).slice(0, 1), unseen = rest.slice(0, cfg.opts + 2); opts = shuffle(answer.concat(present).concat(unseen).slice(0, Math.max(cfg.opts, answer.length + 2)), R); }
@@ -315,11 +318,11 @@ button, select { font: inherit; color: inherit; }
   function reveal(my) {
     hideLook(); $('shelf').classList.add('cloak'); tone(300, .3, .05); $('hat').classList.add('tip');
     setTimeout(function () { $('hat').classList.remove('tip'); }, 800);
-    setTimeout(function () { if (my !== gen) return; showItems(Q.after, Q.kind === 'new' || Q.kind === 'swap'); }, 560);
+    setTimeout(function () { if (my !== gen) return; showItems(Q.after, Q.kind === 'new' || Q.kind === 'swap' || Q.kind === 'where'); }, 560);
     setTimeout(function () {
       if (my !== gen) return;
       $('shelf').classList.remove('cloak'); tone(700, .15, .06); phase = 'answer';
-      speak(['close', { miss: 'qmiss', miss2: 'qmiss2', 'new': 'qnew', swap: 'qswap' }[Q.kind]]);
+      speak(['close', { miss: 'qmiss', miss2: 'qmiss2', 'new': 'qnew', swap: 'qswap', where: 'qwhere' }[Q.kind]]);
       if (Q.kind === 'miss' || Q.kind === 'miss2') renderChoices(); else renderTip(Q.kind);
     }, 1250);
   }
@@ -329,7 +332,8 @@ button, select { font: inherit; color: inherit; }
   }
   function renderTip(kind) {
     var c = $('choices'); c.replaceChildren(); var t = document.createElement('div'); t.className = 'tip';
-    t.textContent = kind === 'new' ? '무대에서 새로 온 친구를 눌러 봐!' : '무대에서 자리를 바꾼 두 친구를 눌러 봐!';
+    t.textContent = kind === 'where' ? Q.items[Q.answer[0]] + ' 는 어디에 있었을까? 그 자리를 눌러 봐!' : kind === 'new' ? '무대에서 새로 온 친구를 눌러 봐!' : '무대에서 자리를 바꾼 두 친구를 눌러 봐!';
+    if (kind === 'where') t.classList.add('where');
     c.appendChild(t);
   }
   function renderChoices() {
@@ -361,6 +365,7 @@ button, select { font: inherit; color: inherit; }
     unlock(); if (phase !== 'answer') return;
     if (Q.answer.indexOf(i) >= 0 && got.indexOf(i) < 0) {
       got.push(i); b.classList.add('right'); b.classList.remove('bad'); tone(784, .12, .08); cheer(b);
+      if (Q.kind === 'where') { var tiles = b.parentNode ? b.parentNode.children : []; Array.prototype.forEach.call(tiles, function (el, k) { setTimeout(function () { if (Q.items[k]) el.textContent = Q.items[k]; }, k * 60); }); }
       if (got.length >= Q.answer.length) next(); else speak(['one']);
     } else if (got.indexOf(i) < 0) {
       mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']);
