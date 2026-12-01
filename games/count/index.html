@@ -322,11 +322,11 @@ button, select { font: inherit; color: inherit; }
       var pts = [];
       // 흩어 놓되 서로 겹치지 않게
       for (var tries = 0; pts.length < n && tries < 4000; tries++) {
-        var x = 9 + R() * 82, y = 18 + R() * 68;
+        var x = 12 + R() * 76, y = 18 + R() * 66;
         if (pts.every(function (p) { return Math.hypot((p[0] - x) * 1.6, p[1] - y) > 9.2; })) pts.push([x, y]);
         if (tries % 700 === 699) { /* 자리가 모자라면 조금 더 가깝게 */ }
       }
-      while (pts.length < n) pts.push([10 + R() * 80, 20 + R() * 64]);
+      while (pts.length < n) pts.push([13 + R() * 74, 20 + R() * 62]);
       out.push({ n: n, thing: things[0], opts: opts, pts: pts });
     }
     return out;
