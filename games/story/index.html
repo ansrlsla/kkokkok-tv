@@ -80,7 +80,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes tagPulse { 50% { transform: scale(1.08); } }
 
 /* 아래 그림 카드 쟁반 */
-.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap, 10px); padding: 10px 8px; border-radius: 20px; max-width: 100%;
+.tray { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap, 10px); padding: 10px 8px; border-radius: 20px; max-width: 100%; max-height: 62vh; overflow: hidden; transition: max-height .35s ease, padding .35s ease, opacity .3s;
   background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,236,200,.6)); box-shadow: inset 0 2px 8px rgba(160,110,50,.18); }
 .pc { position: relative; width: var(--cw); height: var(--cw); border-radius: 16px; border: 4px solid #fff; background: #FFFDF7; padding: 0; cursor: pointer;
   font-size: calc(var(--cw) * .58); line-height: 1; display: grid; place-items: center; touch-action: none;
@@ -88,6 +88,7 @@ button, select { font: inherit; color: inherit; }
 .pc::after { content: ''; position: absolute; inset: 3px; border-radius: 11px; box-shadow: inset 0 0 0 2px rgba(255,220,160,.5); pointer-events: none; }
 .pc:active { transform: translateY(3px) scale(.98); }
 .pc.used { visibility: hidden; }
+.tray.done { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
 .pc.drag { position: fixed; z-index: 30; pointer-events: none; transform: scale(1.12) rotate(-3deg); box-shadow: 0 14px 26px rgba(80,50,20,.4); }
 .pc.bad { animation: shake .4s; border-color: #E5533D; }
 .pc.glow { animation: cardGlow .7s ease-in-out 5; }
@@ -252,6 +253,7 @@ button, select { font: inherit; color: inherit; }
       strip.appendChild(d);
     });
     var cs = $('cards'); cs.replaceChildren();
+    cs.classList.toggle('done', at >= S.steps.length);
     S.cards.forEach(function (e) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'pc' + (S.steps.indexOf(e) < at ? ' used' : '');
       b.textContent = e; b.dataset.v = e;
