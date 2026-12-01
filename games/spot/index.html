@@ -132,6 +132,9 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 520px) { #fullBtn { display: none; } }
 @media (max-width: 480px) { .bar { min-height: 52px; gap: 5px; } .left, .nav, .tools { gap: 5px; } .stars { font-size: 1.2rem; padding: 2px 9px 2px 4px; } .stars svg { width: 24px; height: 24px; } .level { font-size: .88rem; padding: 5px 10px; } .round { width: 46px; height: 46px; } }
 @media (prefers-reduced-motion: reduce) { .ring, .lens, .hintpulse { animation: none !important; } }
+.biglens { position: absolute; z-index: 4; transform: translate(-50%, -50%); border-radius: 50%; overflow: hidden; border: 6px solid #fff; box-shadow: 0 0 0 4px #8A5B34, 0 10px 24px rgb(0 0 0 / .3); background: var(--bg, #fff); pointer-events: none; animation: lensIn .45s cubic-bezier(.2,1.5,.4,1); }
+.biglens__in { position: absolute; transform: scale(2); }
+@keyframes lensIn { from { transform: translate(-50%, -50%) scale(.2); opacity: 0; } }
 </style>
 </head>
 <body>
@@ -337,6 +340,19 @@ button, select { font: inherit; color: inherit; }
   function giveHint() {
     if (!L || L.type !== 'spot') return; var i = L.diffs.findIndex(function (_, k) { return !found[k]; }); if (i < 0) return;
     document.querySelectorAll('.scene').forEach(function (sc) { var rg = ringAt(L.diffs[i], true); sc.appendChild(rg); setTimeout(function () { rg.remove(); }, 3600); });
+    // 큰 돋보기: 두 그림의 같은 곳을 두 배로 크게 보여 줘서 무엇이 다른지 비교하게
+    var d = L.diffs[i];
+    document.querySelectorAll('.scene').forEach(function (sc) {
+      var R = sc.getBoundingClientRect(), Dm = Math.round(R.width * .46), px = d.x * R.width, py = d.y * R.height;
+      var big = document.createElement('div'); big.className = 'biglens'; big.style.width = big.style.height = Dm + 'px';
+      var inner = document.createElement('div'); inner.className = 'biglens__in'; inner.style.width = R.width + 'px'; inner.style.height = R.height + 'px';
+      inner.style.left = (Dm / 2 - px) + 'px'; inner.style.top = (Dm / 2 - py) + 'px'; inner.style.transformOrigin = px + 'px ' + py + 'px';
+      Array.prototype.forEach.call(sc.querySelectorAll('.it'), function (it) { inner.appendChild(it.cloneNode(true)); });
+      big.appendChild(inner);
+      var cx = px < R.width / 2 ? Math.min(R.width - Dm / 2 - 4, px + Dm * .75) : Math.max(Dm / 2 + 4, px - Dm * .75), cy = Math.max(Dm / 2 + 4, Math.min(R.height - Dm / 2 - 4, py));
+      big.style.left = cx + 'px'; big.style.top = cy + 'px';
+      sc.appendChild(big); setTimeout(function () { big.remove(); }, 3600);
+    });
     speak(['hint']); lastAct = performance.now();
     if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
