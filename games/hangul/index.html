@@ -10,31 +10,52 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-/* Layout: same frame as 예준이 미로: top bar, then a 깍두기 notebook square per syllable to trace in. */
+/* Layout: a warm wooden desk with a fresh sketchbook sheet on it; one 깍두기 칸 per syllable to trace. */
 :root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B;
-  --guide: #E6DFEA; --pen: #FF8A3D; --done: #4A9BE0; --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+  --guide: #E2D5C0; --pen: #FF7A3D; --done: #3D8FD6; --good: #2FB57C;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body { margin: 0; color: var(--ink); font-family: var(--font); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background-color: #E2AC77;
+  background-image:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / .13) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(90deg, rgb(120 70 30 / .13) 0 2px, transparent 2px 178px),
+    repeating-linear-gradient(180deg, rgb(255 240 215 / .18) 0 38px, rgb(150 95 50 / .05) 38px 76px),
+    linear-gradient(178deg, #F7D3A6 0%, #EBB37C 42%, #D79C63 78%, #C68B53 100%);
+}
+body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(85% 58% at 50% 0%, rgb(255 248 226 / .72), transparent 68%), radial-gradient(120% 90% at 50% 118%, rgb(78 40 12 / .30), transparent 62%); }
 button, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
-.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px;
+.app { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 4px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; }
 .left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
-.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
-.stars svg { width: 40px; height: 40px; }
-.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.stars { display: flex; align-items: center; gap: 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); font-variant-numeric: tabular-nums; padding: 4px 14px 4px 6px; border-radius: 999px;
+  background: linear-gradient(180deg, #FFFCF3, #FFEFD2); box-shadow: 0 4px 0 rgb(150 95 50 / .35), inset 0 0 0 2px rgb(255 255 255 / .6); }
+.stars svg { width: 34px; height: 34px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.35rem); color: #6B4A2E; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 250 238 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .7); }
 .level b { font-weight: 400; color: var(--ink); }
-.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
-.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round { width: 58px; height: 58px; border-radius: 20px; border: 0; background: linear-gradient(180deg, #FFFDF7, #FFEFD8); box-shadow: 0 5px 0 rgb(150 95 50 / .35), inset 0 0 0 2px rgb(255 255 255 / .75); display: grid; place-items: center; cursor: pointer; transition: transform .06s ease-out; }
+.round:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(150 95 50 / .35), inset 0 0 0 2px rgb(255 255 255 / .75); }
+.round svg { stroke: #8A5B34; }
+/* 진행 막대: 이 글자를 얼마나 썼는지 한눈에 */
+.progress { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.progress__track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgb(110 65 30 / .26); box-shadow: inset 0 3px 5px rgb(70 35 10 / .35), 0 1px 0 rgb(255 255 255 / .45); overflow: hidden; }
+.progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .16s ease-out;
+  background: linear-gradient(90deg, #FFD166, #FF9F45 42%, #FF6F91 68%, #8A6FE0 86%, #3D8FD6); box-shadow: 0 0 14px rgb(255 190 90 / .85); }
+.progress__track i::after { content: ''; position: absolute; inset: 2px 2px auto 2px; height: 6px; border-radius: 999px; background: rgb(255 255 255 / .38); }
+.progress__label { font-size: clamp(.9rem, 2.4vw, 1.1rem); color: #6B4A2E; min-width: 7.5em; text-align: right; }
+.progress__star { font-size: 1.4rem; line-height: 1; filter: grayscale(1) opacity(.5); transition: transform .2s ease-out, filter .2s; }
+.progress__star.on { filter: none; transform: scale(1.25) rotate(12deg); }
 .round:disabled { opacity: .35; }
-.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.round svg { width: 30px; height: 30px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .round.glow { animation: glow 1.2s ease-in-out infinite; }
-@keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
-@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+@keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 5px 0 rgb(150 95 50 / .35); } }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; border-radius: 16px; } .round svg { width: 25px; height: 25px; } .bar, .left, .nav, .tools { gap: 6px; } .stars { padding: 3px 10px 3px 4px; } .stars svg { width: 28px; height: 28px; } }
 /* 휴대폰 폭: 위 단추 줄이 화면 밖으로 넘치지 않게 판 이동 단추를 아래 줄로 내린다 */
 @media (max-width: 480px) {
   .bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
@@ -43,23 +64,54 @@ button, select { font: inherit; color: inherit; }
   .round svg { width: 24px; height: 24px; }
   .left, .tools, .nav { gap: 4px; }
 }
-.board { position: relative; min-height: 0; display: grid; place-items: center; }
-canvas#cv { display: block; touch-action: none; }
-.pic { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: clamp(2.4rem, 7vmin, 4rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; pointer-events: none; }
-.bubble { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px;
-  background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; }
-.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
-.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.board { position: relative; min-height: 0; display: grid; place-items: center; padding-top: 6px; }
+/* 스케치북 한 장이 책상 위에 살짝 비뚤게 놓여 있다 */
+.board::before { content: ''; position: absolute; inset: 3.5% 1.2% 2.5%; border-radius: 26px; transform: rotate(-.7deg);
+  background: linear-gradient(158deg, #FFFEFA 0%, #FFF9EC 46%, #FDF1DA 100%);
+  box-shadow: 0 18px 30px rgb(84 44 14 / .30), 0 3px 0 rgb(255 255 255 / .8) inset, 0 0 0 4px rgb(255 255 255 / .45); }
+.board::after { content: ''; position: absolute; inset: 3.5% 1.2% 2.5%; border-radius: 26px; transform: rotate(-.7deg); pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgb(180 140 100 / .07) 0 1px, transparent 1px 30px); }
+canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; border-radius: 16px; }
+.pic { position: absolute; z-index: 2; top: -2px; left: 50%; transform: translateX(-50%); font-size: clamp(2.4rem, 7vmin, 4rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; pointer-events: none; filter: drop-shadow(0 3px 2px rgb(120 80 40 / .18)); }
+.bubble { position: absolute; z-index: 3; left: 50%; bottom: 6px; transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 20px; border-radius: 18px;
+  background: var(--sheet); box-shadow: 0 4px 0 rgb(150 95 50 / .28); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; }
+/* 책상 위 소품 */
+.prop { position: absolute; z-index: 1; pointer-events: none; opacity: .95; }
+.prop--pencil { left: max(6px, env(safe-area-inset-left, 0px)); bottom: 4px; width: clamp(64px, 9vw, 118px); transform: rotate(-16deg); filter: drop-shadow(0 6px 6px rgb(70 35 10 / .35)); }
+.prop--jar { right: max(4px, env(safe-area-inset-right, 0px)); top: 2px; width: clamp(52px, 7vw, 84px); transform: rotate(6deg); filter: drop-shadow(0 6px 6px rgb(70 35 10 / .28)); }
+@media (max-width: 700px), (max-height: 560px) { .prop { display: none; } }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); text-align: center; overflow-y: auto;
+  background: radial-gradient(90% 70% at 50% 0%, rgb(255 248 226 / .97), rgb(244 208 168 / .97)); }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 40px); border-radius: 30px;
+  background: linear-gradient(180deg, #FFFDF7, #FFF6E4); box-shadow: 0 10px 0 rgb(150 95 50 / .30), 0 26px 40px rgb(84 44 14 / .22); }
 .card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
 .card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
-.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
-.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
-.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.big { font-size: clamp(4.4rem, 16vmin, 8rem); line-height: 1; animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+.go { border: 0; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 7px 0 #C98410, 0 12px 18px rgb(120 70 20 / .25); }
+.go:active { transform: translateY(5px); box-shadow: 0 2px 0 #C98410; }
 .parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
 .parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
 .link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
-.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 5px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 다 쓴 글자 스티커 카드 */
+.sticker { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(60 30 8 / .34); backdrop-filter: blur(2px); padding: 20px; }
+.sticker__card { position: relative; width: min(78vw, 330px); padding: 22px 18px 26px; border-radius: 30px; display: grid; justify-items: center; gap: 6px;
+  background: linear-gradient(180deg, #FFFEFA, #FFF4DD);
+  box-shadow: 0 0 0 7px #FFFBEA, 0 0 0 13px #FFD166, 0 0 0 18px #FFB4C8, 0 0 0 23px #9ED8FF, 0 26px 40px rgb(60 30 8 / .40);
+  animation: stickerIn .6s cubic-bezier(.18,1.5,.44,1) both; }
+.sticker__halo { position: absolute; inset: -34px; border-radius: 50%; background: conic-gradient(from 0deg, #FFD166, #FF9F45, #FF6F91, #8A6FE0, #4A9BE0, #2FB57C, #FFD166); filter: blur(18px); opacity: .45; z-index: -1; animation: spin 8s linear infinite; }
+.sticker__letter { font-size: clamp(4.2rem, 16vmin, 7rem); line-height: 1; color: #3D8FD6; text-shadow: 0 4px 0 rgb(61 143 214 / .22); }
+.sticker__emoji { font-size: clamp(2.2rem, 8vmin, 3rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.sticker__ribbon { margin-top: 4px; padding: 6px 20px; border-radius: 999px; background: linear-gradient(180deg, #FF7A8F, #E0497A); color: #fff; font-size: clamp(1.1rem, 3.4vw, 1.4rem); box-shadow: 0 4px 0 #A82E55; }
+.sticker__stars { position: absolute; inset: 0; pointer-events: none; }
+.sticker__stars span { position: absolute; font-size: 1.5rem; animation: twinkle 1.4s ease-in-out infinite; }
+@keyframes stickerIn { from { transform: scale(.4) rotate(-16deg); opacity: 0; } to { transform: scale(1) rotate(-3deg); opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkle { 50% { transform: scale(1.35) rotate(18deg); opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
 </style>
 </head>
 <body>
@@ -80,11 +132,41 @@ canvas#cv { display: block; touch-action: none; }
       <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </header>
+  <div class="progress" id="progress">
+    <span class="progress__label" id="progLabel">선 0개</span>
+    <div class="progress__track" role="progressbar" aria-label="글자 쓰기 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progBar"><i id="progFill"></i></div>
+    <span class="progress__star" id="progStar" aria-hidden="true">★</span>
+  </div>
   <main class="board" id="board">
+    <svg class="prop prop--pencil" viewBox="0 0 120 120" aria-hidden="true">
+      <g transform="rotate(24 60 60)">
+        <rect x="16" y="52" width="66" height="17" rx="4" fill="#FFC23C" stroke="#C98410" stroke-width="2.5"/>
+        <rect x="82" y="54" width="9" height="13" rx="3" fill="#F4E3C6" stroke="#C9AE86" stroke-width="2"/>
+        <path d="M91 54h7l9 6.5-9 6.5h-7z" fill="#F6D9B0" stroke="#C9AE86" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M100 58.5l7 2-7 2z" fill="#4A3F6B"/>
+        <rect x="16" y="52" width="12" height="17" rx="4" fill="#FF9AA8" stroke="#D56A7A" stroke-width="2.5"/>
+      </g>
+    </svg>
+    <svg class="prop prop--jar" viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="26" y="30" width="48" height="60" rx="10" fill="#EAF6FF" stroke="#9CC7E6" stroke-width="2.5" opacity=".95"/>
+      <rect x="30" y="16" width="40" height="14" rx="6" fill="#FFD166" stroke="#C98410" stroke-width="2.5"/>
+      <path d="M44 56l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#FFC23C" stroke="#C98410" stroke-width="2"/>
+      <path d="M36 80l3 6 7 1-5 4" fill="none" stroke="#9CC7E6" stroke-width="2" stroke-linecap="round"/>
+    </svg>
     <div class="pic" id="pic" aria-hidden="true"></div>
     <canvas id="cv" aria-label="글자 따라 쓰기. 초록 점에서 시작해서 선을 따라 그려요."></canvas>
     <div class="bubble" id="bubble" hidden></div>
   </main>
+</div>
+
+<div class="sticker" id="sticker" hidden aria-hidden="true">
+  <div class="sticker__card">
+    <div class="sticker__halo"></div>
+    <div class="sticker__stars" id="stickerStars"></div>
+    <div class="sticker__letter" id="stickerLetter">가</div>
+    <div class="sticker__emoji" id="stickerEmoji"></div>
+    <div class="sticker__ribbon">찰칵! 멋져요</div>
+  </div>
 </div>
 
 <section class="cover" id="startCover">
@@ -327,18 +409,37 @@ canvas#cv { display: block; touch-action: none; }
     if (P()) P().right(hintedLetter ? { game: 'hangul' } : { game: 'hangul', key: cur.it.t, label: cur.it.t, area: 'hangul' });
     chime(); for (var i = 0; i < 80; i++) confetti.push({ x: G.w / 2, y: G.oy + G.size / 2, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
     speak(['good' + Math.floor(Math.random() * 3), 'i' + cur.idx]);
-    var mine = pos;
+    var mine = pos, it = cur.it;
+    sparkRain();
+    setTimeout(function () { if (pos === mine) showSticker(it); }, 520);
     setTimeout(function () {
       if (pos !== mine) return;
-      $('winPic').textContent = cur.it.e || cur.it.t; $('winTitle').textContent = pick(['잘했어!', '최고야!', '멋지게 썼네!']);
-      $('winText').textContent = '"' + cur.it.t + '" 다 썼어요 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      $('sticker').hidden = true;
+      $('winPic').textContent = it.e || it.t; $('winTitle').textContent = pick(['잘했어!', '최고야!', '멋지게 썼네!']);
+      $('winText').textContent = '"' + it.t + '" 다 썼어요 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
       if (P()) P().round({ game: 'hangul', stars: state.stars });
-    }, 2200);
+    }, 2600);
+  }
+  // 다 쓴 글자가 스티커 카드로 통통 튀어나온다
+  function showSticker(it) {
+    $('stickerLetter').textContent = it.t;
+    $('stickerEmoji').textContent = it.e || '';
+    var box = $('stickerStars'); box.replaceChildren();
+    [[10, 12, '✦', '#FFC23C'], [84, 8, '★', '#FF8A3D'], [88, 78, '✦', '#4A9BE0'], [6, 82, '✧', '#E0497A'], [50, 2, '✧', '#2FB57C']].forEach(function (c, i) {
+      var s = document.createElement('span'); s.textContent = c[2]; s.style.left = c[0] + '%'; s.style.top = c[1] + '%'; s.style.color = c[3]; s.style.animationDelay = (i * 160) + 'ms'; box.appendChild(s);
+    });
+    $('sticker').hidden = false;
+    if (P()) P().mood('cheer', 2000);
+  }
+  function sparkRain() {
+    for (var i = 0; i < 26; i++) {
+      confetti.push({ x: G.w * (.15 + Math.random() * .7), y: G.oy + G.size * .1, vx: (Math.random() - .5) * 10, vy: -Math.random() * 12 - 2, r: 3 + Math.random() * 6, c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0', '#FFD166']), life: 1 });
+    }
   }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos);
     reviewIdx = weakPick(); hintedLetter = false;
-    cur = null; build(); renderBar(); $('winCover').hidden = true; lastAct = performance.now(); autoHints = 0; hintAnim = null;
+    cur = null; build(); renderBar(); $('winCover').hidden = true; $('sticker').hidden = true; lastAct = performance.now(); autoHints = 0; hintAnim = null; progAt = -1;
     if (P()) P().reset();
     if (!announce) return;
     if (cur.done) speak(['solved']); else speak(['next', 'i' + cur.idx]);
@@ -357,15 +458,56 @@ canvas#cv { display: block; touch-action: none; }
   }
 
   // ================= drawing =================
-  function line(pts, upto, color, width) {
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-    var d = 0; ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) {
-      var seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      if (upto !== undefined && d + seg > upto) { var f = (upto - d) / seg; ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f); break; }
-      ctx.lineTo(pts[i][0], pts[i][1]); d += seg;
+  function trace(st) {   // the whole polyline as one path (ctx.stroke() follows)
+    ctx.beginPath(); ctx.moveTo(st.pts[0][0], st.pts[0][1]);
+    for (var i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i][0], st.pts[i][1]);
+  }
+  // part of a stroke, cut at `upto` arc length, as small segments (each with its distance along)
+  function segsOf(st, upto) {
+    var out = [], d = 0, lim = (upto === undefined ? st.len : upto);
+    for (var i = 1; i < st.pts.length; i++) {
+      if (d >= lim) break;
+      var a = st.pts[i - 1], b = st.pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-4;
+      var f = Math.min(1, (lim - d) / L);
+      out.push([a[0], a[1], a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, d]);
+      d += L;
     }
-    ctx.stroke();
+    return out;
+  }
+  function guide(st, width) {   // dotted light line the child should follow
+    ctx.save(); ctx.strokeStyle = '#E0D2BC'; ctx.lineWidth = width * .88; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash([width * .42, width * .82]); trace(st); ctx.stroke(); ctx.restore();
+  }
+  function ink(st, width) {     // a stroke the child already finished: chunky blue with a sheen
+    ctx.save(); ctx.strokeStyle = '#3D8FD6'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgb(61 143 214 / .30)'; ctx.shadowBlur = width * .55; trace(st); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgb(255 255 255 / .45)'; ctx.lineWidth = width * .26; ctx.lineCap = 'round';
+    ctx.translate(0, -width * .17); trace(st); ctx.stroke(); ctx.restore();
+  }
+  function crayon(st, upto, width, t) {   // the glowing rainbow crayon trail under the finger
+    var segs = segsOf(st, upto), span = Math.max(1, st.len);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgb(255 186 110 / .9)'; ctx.shadowBlur = width * 1.1;
+    segs.forEach(function (s, i) {
+      var hue = (s[4] / span * 290 + t / 24) % 360;
+      ctx.strokeStyle = 'hsl(' + hue.toFixed(0) + ' 92% 62%)';
+      ctx.lineWidth = width * (0.94 + 0.1 * Math.sin(i * 1.7));
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+    });
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = .38; ctx.strokeStyle = '#fff'; ctx.lineWidth = width * .3; ctx.lineCap = 'round';
+    segs.forEach(function (s) { ctx.beginPath(); ctx.moveTo(s[0], s[1] - width * .17); ctx.lineTo(s[2], s[3] - width * .17); ctx.stroke(); });
+    ctx.restore();
+  }
+  function sparkle(x, y, size, t) {     // a little four-point star that turns as time goes by
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t / 420);
+    ctx.fillStyle = 'rgb(255 255 255 / .95)'; ctx.strokeStyle = 'rgb(255 200 90 / .9)'; ctx.lineWidth = Math.max(1, size * .12);
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var r = i % 2 ? size * .32 : size, a = i * Math.PI / 4;
+      if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(r, 0);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   function frame(t) {
     requestAnimationFrame(frame);
@@ -379,22 +521,37 @@ canvas#cv { display: block; touch-action: none; }
       ctx.setLineDash([8, 8]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0 + S / 2, G.oy); ctx.lineTo(x0 + S / 2, G.oy + S); ctx.moveTo(x0, G.oy + S / 2); ctx.lineTo(x0 + S, G.oy + S / 2); ctx.stroke(); ctx.setLineDash([]);
     }
     cur.strokes.forEach(function (st, i) {
-      if (i < cur.s || cur.done) line(st.pts, undefined, '#4A9BE0', W);
-      else { line(st.pts, undefined, '#E6DFEA', W); if (i === cur.s && cur.p > 0) line(st.pts, cur.p, '#FF8A3D', W); }
+      if (i < cur.s || cur.done) ink(st, W);
+      else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t); }
     });
     if (!cur.done) {
       var st = cur.strokes[cur.s], here = pointAt(st, cur.p), ahead = pointAt(st, Math.min(st.len, cur.p + S * .18));
       // arrow showing which way to go
       var ang = Math.atan2(ahead[1] - here[1], ahead[0] - here[0]);
-      ctx.save(); ctx.translate(ahead[0], ahead[1]); ctx.rotate(ang); ctx.fillStyle = 'rgba(47,181,124,.55)';
+      ctx.save(); ctx.translate(ahead[0], ahead[1]); ctx.rotate(ang); ctx.fillStyle = 'rgba(47,181,124,.60)';
       ctx.beginPath(); ctx.moveTo(S * .05, 0); ctx.lineTo(-S * .03, -S * .035); ctx.lineTo(-S * .03, S * .035); ctx.closePath(); ctx.fill(); ctx.restore();
-      var pulse = 1 + .15 * Math.sin(t / 200);
-      ctx.fillStyle = '#2FB57C'; ctx.beginPath(); ctx.arc(here[0], here[1], S * .055 * pulse, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = Math.round(S * .06) + 'px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(cur.s + 1), here[0], here[1] + 1);
+      // 시작점: 숨 쉬는 초록 점 + 물결 고리
+      var pulse = .5 + .5 * Math.sin(t / 260), ring = S * .07 + S * .06 * pulse;
+      ctx.save(); ctx.strokeStyle = 'rgb(47 181 124 / ' + (.42 - pulse * .3).toFixed(2) + ')'; ctx.lineWidth = Math.max(2, S * .012);
+      ctx.beginPath(); ctx.arc(here[0], here[1], ring, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.shadowColor = 'rgb(47 181 124 / .7)'; ctx.shadowBlur = S * .05;
+      ctx.fillStyle = '#2FB57C'; ctx.beginPath(); ctx.arc(here[0], here[1], S * .055 * (1 + .10 * pulse), 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.font = Math.round(S * .058) + 'px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(cur.s + 1), here[0], here[1] + 1);
+      // crayon tip sparkles while the finger is down
+      if (tracing) {
+        sparkle(here[0] + S * .04, here[1] - S * .045, S * .030, t);
+        sparkle(here[0] - S * .035, here[1] + S * .03, S * .018, t + 300);
+      }
       if (hintAnim && hintAnim.s === cur.s) {
         var k = ((performance.now() - hintAnim.t0) % 1600) / 1400;
         if (performance.now() - hintAnim.t0 > 4800) hintAnim = null;
-        else if (k <= 1) { var hp = pointAt(st, st.len * k); ctx.fillStyle = 'rgba(255,138,61,.85)'; ctx.beginPath(); ctx.arc(hp[0], hp[1], S * .045, 0, 7); ctx.fill(); }
+        else if (k <= 1) {
+          var hp = pointAt(st, st.len * k), ha = pointAt(st, Math.min(st.len, st.len * k + S * .02));
+          ctx.save(); ctx.shadowColor = 'rgb(255 122 61 / .85)'; ctx.shadowBlur = S * .06;
+          ctx.fillStyle = '#FF7A3D'; ctx.beginPath(); ctx.arc(hp[0], hp[1], S * .042, 0, 7); ctx.fill(); ctx.restore();
+          ctx.save(); ctx.translate(hp[0], hp[1]); ctx.rotate(Math.atan2(ha[1] - hp[1], ha[0] - hp[0])); ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.moveTo(S * .03, 0); ctx.lineTo(-S * .015, -S * .022); ctx.lineTo(-S * .015, S * .022); ctx.closePath(); ctx.fill(); ctx.restore();
+        }
       }
       var playing = $('startCover').hidden && $('winCover').hidden;
       if (playing && performance.now() - lastAct > D().hintAfter * (autoHints ? 1.5 : 1)) { autoHints++; showHow(); }
@@ -404,7 +561,24 @@ canvas#cv { display: block; touch-action: none; }
       confetti.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += .5; p.life -= .012; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.r, p.r * .6); });
       ctx.globalAlpha = 1; confetti = confetti.filter(function (p) { return p.life > 0; });
     }
+    paintProgress();
   }
+  // 진행 막대: 이 글자의 선을 몇 개 그었는지, 지금 어디까지 왔는지
+  var progAt = -1;
+  function paintProgress() {
+    if (!cur) return;
+    var total = cur.strokes.length || 1, doneLen = 0, all = 0;
+    cur.strokes.forEach(function (st, i) { all += st.len; if (i < cur.s || cur.done) doneLen += st.len; else if (i === cur.s) doneLen += cur.p; });
+    var pct = cur.done ? 100 : Math.round((all ? doneLen / all : 0) * 100);
+    var label = (cur.done ? total : cur.s) + ' / ' + total;
+    if (pct === progAt && label === progLabelAt) return;
+    progAt = pct; progLabelAt = label;
+    $('progFill').style.width = pct + '%';
+    $('progBar').setAttribute('aria-valuenow', String(pct));
+    $('progLabel').textContent = cur.done ? '다 썼어요!' : '선 ' + label;
+    $('progStar').classList.toggle('on', pct >= 100);
+  }
+  var progLabelAt = '';
   requestAnimationFrame(frame);
   window.addEventListener('resize', function () { if (cur) { var s = cur.s, p = cur.p, d = cur.done; build(); cur.s = s; cur.p = d ? 0 : p; cur.done = d || cur.done; } });
 

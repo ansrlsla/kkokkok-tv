@@ -10,58 +10,124 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
-/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
-:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+/* Layout: a sunny sky garden; the letters ride on floating cloud cards and a friendly speaker calls them. */
+:root { --paper: #E8F6FF; --sheet: #FFFDF7; --ink: #23405B; --soft: #6E7F93; --line: #D7E7F5; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
   --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+body { margin: 0; color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+  background: linear-gradient(180deg, #8FD3FF 0%, #B8E6FF 34%, #DCF3FF 62%, #F3FBFF 100%); }
+/* 해 · 구름 · 언덕: 무대 배경 */
+.stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.stage .sun { position: absolute; top: -46px; right: -34px; width: 180px; height: 180px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 42%, #FFF7C4 0 38%, #FFE071 60%, #FFD24A 100%); box-shadow: 0 0 60px 18px rgb(255 226 120 / .55); }
+.stage .sun::after { content: ''; position: absolute; inset: -26px; border-radius: 50%; background: conic-gradient(from 0deg, rgb(255 231 140 / .5) 0 6deg, transparent 6deg 30deg); animation: spin 42s linear infinite; }
+.stage .cloud { position: absolute; height: 40px; border-radius: 999px; background: rgb(255 255 255 / .88); box-shadow: 0 8px 18px rgb(120 180 220 / .22); }
+.stage .cloud::before, .stage .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.stage .cloud::before { width: 54px; height: 54px; left: 20px; top: -24px; }
+.stage .cloud::after { width: 38px; height: 38px; right: 24px; top: -16px; }
+.stage .c1 { width: 150px; top: 13%; left: -170px; animation: drift 46s linear infinite; }
+.stage .c2 { width: 110px; top: 31%; left: -140px; animation: drift 62s linear infinite 9s; opacity: .8; }
+.stage .c3 { width: 190px; top: 47%; left: -220px; animation: drift 78s linear infinite 20s; opacity: .6; }
+.stage .hills { position: absolute; left: -4%; right: -4%; bottom: -2px; height: 26vh; min-height: 130px; }
+@keyframes drift { to { transform: translateX(140vw); } }
+@keyframes spin { to { transform: rotate(360deg); } }
 button, select { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
-.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+.app { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 8px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; }
 .left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
-.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
-.stars svg { width: 40px; height: 40px; }
-.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.stars { display: flex; align-items: center; gap: 6px; font-size: clamp(1.5rem, 4vw, 2.1rem); font-variant-numeric: tabular-nums; padding: 4px 14px 4px 6px; border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF0CC); box-shadow: 0 4px 0 rgb(180 130 40 / .32), inset 0 0 0 2px rgb(255 255 255 / .8); }
+.stars svg { width: 34px; height: 34px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.35rem); color: #3B5C77; text-align: center; padding: 6px 14px; border-radius: 999px; background: rgb(255 255 255 / .72); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .9); }
 .level b { font-weight: 400; color: var(--ink); }
-.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
-.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round { width: 58px; height: 58px; border-radius: 20px; border: 0; background: linear-gradient(180deg, #FFFFFF, #EAF7FF); box-shadow: 0 5px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); display: grid; place-items: center; cursor: pointer; transition: transform .06s ease-out; }
+.round:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(70 120 160 / .3), inset 0 0 0 2px rgb(255 255 255 / .85); }
 .round:disabled { opacity: .35; }
-.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
-.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
-.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
-.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
-.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.dots { display: flex; gap: 8px; }
-.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
-.dot.on { background: var(--good); border-color: var(--good); }
-.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
-.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
-.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
-.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
-.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
-@keyframes pop { 50% { transform: scale(1.12); } }
-@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
-.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
-.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
-.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.round svg { width: 30px; height: 30px; fill: none; stroke: #3B5C77; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; border-radius: 16px; } .round svg { width: 25px; height: 25px; } .bar, .left, .nav, .tools { gap: 6px; } .stars { padding: 3px 10px 3px 4px; } .stars svg { width: 28px; height: 28px; } }
+
+/* 진행 막대: 다섯 문제 중 몇 개를 맞혔는지 */
+.progress { display: flex; align-items: center; gap: 10px; padding: 0 2px; }
+.progress__track { position: relative; flex: 1; height: 20px; border-radius: 999px; background: rgb(255 255 255 / .62); box-shadow: inset 0 3px 5px rgb(70 120 160 / .3), 0 1px 0 rgb(255 255 255 / .8); overflow: hidden; }
+.progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .3s cubic-bezier(.2,1.3,.5,1);
+  background: linear-gradient(90deg, #6FE0A8, #2FB57C 55%, #1F9468); box-shadow: 0 0 14px rgb(47 181 124 / .7); }
+.progress__track i::after { content: ''; position: absolute; inset: 3px 3px auto 3px; height: 5px; border-radius: 999px; background: rgb(255 255 255 / .45); }
+.progress__stars { display: flex; gap: 3px; font-size: 1.1rem; line-height: 1; }
+.progress__stars span { filter: grayscale(1) opacity(.45); transition: transform .2s cubic-bezier(.2,1.6,.5,1), filter .2s; }
+.progress__stars span.on { filter: none; transform: scale(1.18) rotate(-8deg); }
+
+/* 소리를 불러 주는 무대: 병아리 친구와 메가폰 */
+.ask { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.speaker { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .95), rgb(233 247 255 / .95)); box-shadow: 0 5px 0 rgb(70 120 160 / .22), inset 0 0 0 2px rgb(255 255 255 / .9); }
+.speaker__face { width: clamp(42px, 9vmin, 54px); height: clamp(42px, 9vmin, 54px); flex: none; animation: bob 2.8s ease-in-out infinite; }
+.listen { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400;
+  font-size: clamp(1.25rem, 3.4vw, 1.8rem); padding: 10px 24px 10px 18px; box-shadow: 0 6px 0 #C98410, 0 10px 16px rgb(160 110 30 / .22); cursor: pointer; transition: transform .06s ease-out; }
+.listen:active { transform: translateY(4px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.listen .wave { opacity: 0; animation: waveOut 1.6s ease-out infinite; }
+.listen .wave--b { animation-delay: .4s; }
+@keyframes waveOut { 0% { opacity: .15; } 45% { opacity: 1; } 100% { opacity: .15; } }
+@keyframes bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
+
+/* 무대 위 카드: 구름 위에 앉은 글자 */
+.grid { min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 18px); align-content: center; justify-content: center; padding-bottom: 4px; }
+.cardbtn { position: relative; border: 0; border-radius: 26px; color: #26415C; cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 8px; min-width: 0;
+  background: linear-gradient(178deg, var(--c1, #FFFFFF) 0%, var(--c2, #EFF8FF) 100%);
+  box-shadow: 0 7px 0 var(--c3, rgb(70 120 160 / .28)), 0 14px 22px rgb(60 110 150 / .16), inset 0 0 0 3px rgb(255 255 255 / .85), inset 0 -6px 0 rgb(255 255 255 / .35);
+  animation: floaty 3.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.8s); transition: transform .08s ease-out; touch-action: manipulation; }
+.cardbtn::before { content: ''; position: absolute; inset: 8px 10px auto 10px; height: 34%; border-radius: 22px 22px 40% 40%; background: linear-gradient(180deg, rgb(255 255 255 / .8), rgb(255 255 255 / 0)); pointer-events: none; }
+.cardbtn::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); border-radius: 3px; background: inherit; box-shadow: 0 3px 0 var(--c3, rgb(70 120 160 / .28)); pointer-events: none; }
+.cardbtn:active { transform: translateY(5px) scale(.975); box-shadow: 0 2px 0 var(--c3, rgb(70 120 160 / .28)); animation-play-state: paused; }
+@keyframes floaty { 50% { translate: 0 -8px; } }
+.cardbtn.right { background: linear-gradient(178deg, #7FE6B4, #2FB57C); color: #fff; animation: catchPop .6s cubic-bezier(.2,1.5,.4,1) both; box-shadow: 0 0 0 5px rgb(255 255 255 / .9), 0 0 0 11px rgb(47 181 124 / .35), 0 10px 24px rgb(20 140 90 / .35); }
+.cardbtn.right::before { opacity: 0; }
+.cardbtn.wrong { animation: wiggleShake .5s ease-in-out; }
+@keyframes catchPop { 0% { transform: scale(1); } 45% { transform: scale(1.14) rotate(2deg); } 100% { transform: scale(1.04); } }
+@keyframes wiggleShake { 15%, 55% { transform: translateX(-8px) rotate(-1.5deg); } 35%, 75% { transform: translateX(8px) rotate(1.5deg); } }
+.cardbtn.faded { opacity: .45; filter: saturate(.6); }
+.cardbtn.hintGlow { box-shadow: 0 0 0 5px rgb(255 255 255 / .95), 0 0 0 12px rgb(47 181 124 / .55), 0 14px 22px rgb(60 110 150 / .2); }
+
+/* 맞힌 뒤에 소리와 글자를 이어 주는 배지 */
+.echo { position: fixed; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 0; padding: 14px 30px 12px; border-radius: 28px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF6DC); box-shadow: 0 0 0 6px rgb(255 255 255 / .85), 0 0 0 12px rgb(255 194 60 / .55), 0 20px 38px rgb(40 90 130 / .3);
+  animation: echoIn .5s cubic-bezier(.2,1.6,.45,1) both; pointer-events: none; }
+.echo b { font-size: clamp(3.2rem, 12vmin, 4.6rem); line-height: 1; color: #1F9468; }
+.echo span { font-size: clamp(1.05rem, 3.2vw, 1.3rem); color: #3B5C77; }
+@keyframes echoIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: rgb(255 253 247 / .96); box-shadow: 0 4px 0 rgb(70 120 160 / .22); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); text-align: center; overflow-y: auto;
+  background: radial-gradient(90% 70% at 50% 0%, rgb(232 248 255 / .98), rgb(176 224 255 / .98)); }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); padding: clamp(18px, 4vw, 34px) clamp(16px, 4vw, 40px); border-radius: 30px;
+  background: linear-gradient(180deg, #FFFFFF, #EFF9FF); box-shadow: 0 10px 0 rgb(70 120 160 / .25), 0 26px 40px rgb(40 90 130 / .22); }
 .card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
 .card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
-.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
-.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
-.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
-.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
-.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
-.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.big { font-size: clamp(4.4rem, 16vmin, 8rem); line-height: 1; animation: bob 2.8s ease-in-out infinite; }
+.go { border: 0; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 7px 0 #C98410, 0 12px 18px rgb(160 110 30 / .25); }
+.go:active { transform: translateY(5px); box-shadow: 0 2px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: #47657F; }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+.link { border: 0; background: none; color: #47657F; text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 5px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
 </style>
 </head>
 <body>
+<div class="stage" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <svg class="hills" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 150 Q 180 40 360 150 T 720 150 T 1080 150 T 1440 150 V 260 H 0Z" fill="#9BE3B8" opacity=".85"/>
+    <path d="M0 190 Q 220 90 440 190 T 880 190 T 1320 190 V 260 H 0Z" fill="#6FCF9A"/>
+    <path d="M0 222 Q 260 140 520 222 T 1040 222 V 260 H0Z" fill="#4FBB85"/>
+  </svg>
+</div>
 <div class="app">
   <header class="bar">
     <div class="left">
@@ -77,12 +143,28 @@ button, select { font: inherit; color: inherit; }
       <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </header>
+  <div class="progress">
+    <div class="progress__track" role="progressbar" aria-label="문제 진행" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="progBar"><i id="progFill"></i></div>
+    <div class="progress__stars" id="dots" aria-hidden="true"></div>
+  </div>
   <div class="ask">
-    <button type="button" class="listen" id="listenBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>다시 듣기</button>
-    <div class="dots" id="dots" aria-label="맞힌 문제"></div>
+    <div class="speaker">
+      <svg class="speaker__face" viewBox="0 0 64 64" aria-hidden="true">
+        <ellipse cx="30" cy="58" rx="16" ry="3" fill="#2A4A66" opacity=".12"/>
+        <path d="M30 12c11 0 18 8 18 19s-7 21-18 21-18-10-18-21S19 12 30 12z" fill="#FFE07A" stroke="#E2A92F" stroke-width="2"/>
+        <path d="M26 12c1-5 4-8 4-8s3 3 4 8" fill="#FFC94D" stroke="#E2A92F" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="24" cy="30" r="2.8" fill="#3A2E1E"/><circle cx="36" cy="30" r="2.8" fill="#3A2E1E"/>
+        <circle cx="25" cy="29" r="1" fill="#fff"/><circle cx="37" cy="29" r="1" fill="#fff"/>
+        <path d="M30 34l-4 3 4 3 4-3z" fill="#FF9F45" stroke="#E07A1F" stroke-width="1.2" stroke-linejoin="round"/>
+        <ellipse cx="19" cy="38" rx="3.4" ry="2.2" fill="#FF9AA8" opacity=".8"/><ellipse cx="41" cy="38" rx="3.4" ry="2.2" fill="#FF9AA8" opacity=".8"/>
+        <path d="M14 47c-4 1-6-1-7-4 3 0 5-1 6-3" fill="#FFCF5C" stroke="#E2A92F" stroke-width="1.6"/>
+      </svg>
+      <button type="button" class="listen" id="listenBtn"><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M3 9v6h4l6 4V5L7 9H3z"/><path class="wave" d="M17 7a6 6 0 0 1 0 10"/><path class="wave wave--b" d="M20 4a10 10 0 0 1 0 16"/></svg>다시 듣기</button>
+    </div>
   </div>
   <main class="grid" id="grid"></main>
 </div>
+<div class="echo" id="echo" hidden aria-hidden="true"><b id="echoLetter"></b><span id="echoName"></span></div>
 <div class="bubble" id="bubble" hidden></div>
 
 <section class="cover" id="startCover">
@@ -190,23 +272,53 @@ button, select { font: inherit; color: inherit; }
   }
   // questions never show the answer in writing: the child has to listen
   function hint(text) { var b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 3000); }
-  function ask() { speak(['find', 'i' + qs[qi].answer], true); hint('이 글자를 찾아봐! 🔊'); }
+  function ask() {
+    speak(['find', 'i' + qs[qi].answer], true); hint('이 글자를 찾아봐! 🔊');
+    var face = document.querySelector('.speaker__face');
+    if (face) { face.style.animation = 'none'; void face.offsetWidth; face.style.animation = 'bob 2.8s ease-in-out infinite'; }
+  }
   function renderBar() {
     $('starCount').textContent = state.stars;
     var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = (pos + 1) + '판' + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
     $('prevBtn').disabled = pos <= 0;
-    $('dots').replaceChildren.apply($('dots'), qs.map(function (_, i) { var d = document.createElement('span'); d.className = 'dot' + (i < qi ? ' on' : ''); return d; }));
+    var pct = qs.length ? Math.round((qi / qs.length) * 100) : 0;
+    $('progFill').style.width = pct + '%';
+    $('progBar').setAttribute('aria-valuenow', String(qi));
+    $('dots').replaceChildren.apply($('dots'), qs.map(function (_, i) { var d = document.createElement('span'); d.textContent = '★'; d.className = i < qi ? 'on' : ''; return d; }));
   }
+  var CARD_COLORS = [
+    ['#FFFFFF', '#E4F4FF', 'rgb(70 120 160 / .30)'],
+    ['#FFFDF3', '#FFEDBE', 'rgb(190 140 40 / .30)'],
+    ['#F5FFF8', '#D6F3E2', 'rgb(55 150 100 / .30)'],
+    ['#FFF6FA', '#FFDDEB', 'rgb(190 80 120 / .30)'],
+    ['#F8F6FF', '#E5DDFF', 'rgb(120 100 190 / .30)'],
+    ['#FFF8F1', '#FFE2CB', 'rgb(200 110 50 / .30)'],
+    ['#F4FDFF', '#D3F1F7', 'rgb(60 140 160 / .30)'],
+    ['#FFFDF6', '#F6E6C8', 'rgb(170 130 70 / .30)'],
+    ['#FBF7FF', '#EADFFF', 'rgb(130 100 180 / .30)']
+  ];
   function renderQ() {
     var q = qs[qi], g = $('grid'), n = q.cards.length, cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
     var r = g.getBoundingClientRect(), longest = Math.max.apply(null, q.cards.map(function (i) { return Array.from(ITEMS[i].t).length; }));
     var cw = Math.min(260, (r.width - 20 * (cols - 1)) / cols), ch = Math.min(200, (r.height - 18 * (rows - 1)) / rows);
     g.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(cw) + 'px)'; g.style.gridAutoRows = Math.floor(ch) + 'px';
     g.style.setProperty('--fs', Math.floor(Math.min(ch * .55, cw * .8 / Math.max(1, longest))) + 'px');
-    g.replaceChildren.apply(g, q.cards.map(function (idx) {
+    $('echo').hidden = true;
+    g.replaceChildren.apply(g, q.cards.map(function (idx, i) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cardbtn'; b.textContent = ITEMS[idx].t; b.dataset.idx = idx;
+      var c = CARD_COLORS[idx % CARD_COLORS.length];
+      b.style.setProperty('--c1', c[0]); b.style.setProperty('--c2', c[1]); b.style.setProperty('--c3', c[2]); b.style.setProperty('--i', String(i));
+      b.setAttribute('aria-label', '글자 ' + ITEMS[idx].t);
       b.addEventListener('click', function () { choose(b, idx); }); return b;
     }));
+  }
+  // 맞힌 글자와 소리를 한자리에 모아 보여 준다 (소리 ↔ 글자 연결)
+  var echoT = 0;
+  function showEcho(idx) {
+    $('echoLetter').textContent = ITEMS[idx].t;
+    $('echoName').textContent = ITEMS[idx].r;
+    $('echo').hidden = false;
+    clearTimeout(echoT); echoT = setTimeout(function () { $('echo').hidden = true; }, 1250);
   }
   function choose(btn, idx) {
     if (busy) return; unlock();
@@ -215,18 +327,23 @@ button, select { font: inherit; color: inherit; }
       if (P()) P().right({ game: 'listen', key: ITEMS[idx].t, label: ITEMS[idx].t, area: 'hangul', el: btn });
       else tone(880, .15, .08);
       speak(['good' + Math.floor(Math.random() * 3), 'i' + idx]);
+      showEcho(idx);
       setTimeout(function () {
         qi++;
         if (qi >= qs.length) return win();
         renderBar(); renderQ(); busy = false; hintedThis = false; setTimeout(ask, 250);
-      }, 1300);
+      }, 1400);
     } else {
-      misses++; btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      misses++;
+      btn.classList.remove('wrong', 'faded'); void btn.offsetWidth; btn.classList.add('wrong');
+      setTimeout(function () { btn.classList.add('faded'); }, 420);
+      setTimeout(function () { btn.classList.remove('wrong'); }, 520);
       if (P()) P().wrong({ game: 'listen', key: ITEMS[idx].t, label: ITEMS[idx].t, area: 'hangul' });
       else tone(220, .2, .06);
       speak(['again', 'i' + qs[qi].answer], true); hint('다시 들어 봐! 🔊');
-      if (misses >= 3) {   // after a few misses, show where it is
-        var right = $('grid').querySelector('[data-idx="' + qs[qi].answer + '"]'); if (right) right.style.boxShadow = '0 0 0 6px #2FB57C';
+      if (misses >= 2) {   // 부드럽게 정답 자리를 반짝여 준다
+        var right = $('grid').querySelector('[data-idx="' + qs[qi].answer + '"]');
+        if (right) right.classList.add('hintGlow');
         if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'listen', key: ITEMS[qs[qi].answer].t, label: ITEMS[qs[qi].answer].t, area: 'hangul' }); }
       }
     }
