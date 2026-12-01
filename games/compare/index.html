@@ -80,8 +80,8 @@ button, select { font: inherit; color: inherit; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 두 쟁반 */
 .stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
-.choices { min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: clamp(8px, 1.6vw, 20px); padding: 2px 4px; }
-.panel { position: relative; flex: 1 1 0; min-width: 0; border: 0; cursor: pointer; padding: 0; border-radius: 26px;
+.choices { min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 20px); padding: 2px 4px; }
+.panel { position: relative; flex: 1 1 0; min-width: 0; height: min(100%, 480px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
   background: linear-gradient(180deg, #FFFCF2, #FFF1DA); box-shadow: 0 8px 0 rgb(150 95 50 / .3), 0 14px 20px rgb(90 60 20 / .16), inset 0 0 0 3px #fff;
   transition: transform .1s ease-out, box-shadow .1s ease-out; overflow: hidden; }
 .panel:active { transform: translateY(5px); box-shadow: 0 3px 0 rgb(150 95 50 / .3), inset 0 0 0 3px #fff; }
@@ -92,6 +92,10 @@ button, select { font: inherit; color: inherit; }
   font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: drop-shadow(0 1px 1px rgb(90 60 20 / .2)); }
 .numeral { font-size: var(--ns, 6rem); line-height: 1; color: #6B4A2E; font-variant-numeric: tabular-nums; text-shadow: 0 3px 0 #fff, 0 6px 0 rgb(150 95 50 / .18); }
 .single { font-size: var(--ns, 6rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; filter: drop-shadow(0 3px 2px rgb(90 60 20 / .22)); }
+.tally { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%) scale(.6); min-width: 38px; height: 34px; padding: 0 10px; border-radius: 17px;
+  background: #fff; color: #6B4A2E; font-size: 1.25rem; line-height: 34px; text-align: center; box-shadow: 0 3px 0 rgb(150 95 50 / .25), 0 0 0 2px rgb(201 138 75 / .3);
+  opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; }
+.tally.show { opacity: 1; transform: translateX(-50%) scale(1); }
 .panel .crown { position: absolute; left: 50%; top: -6px; transform: translateX(-50%) scale(.7); font-size: 2rem; opacity: 0; transition: opacity .2s, transform .2s; }
 .panel.right { box-shadow: 0 8px 0 var(--goodDark), 0 0 0 5px var(--good), 0 14px 22px rgb(30 120 90 / .25), inset 0 0 0 3px #fff;
   background: linear-gradient(180deg, #F0FFF7, #D8F6E6); animation: panelPop .45s ease-out; }
@@ -107,7 +111,7 @@ button, select { font: inherit; color: inherit; }
 .sign.on { animation: signDrop .55s cubic-bezier(.2, 1.5, .45, 1) forwards; }
 @keyframes signDrop { 60% { opacity: 1; transform: translateY(4px) scale(1.1) rotate(4deg); } 100% { opacity: 1; transform: none; } }
 /* 악어 */
-.croc { position: relative; display: grid; place-items: center; height: clamp(86px, 13vh, 128px); margin-top: -6px; }
+.croc { position: relative; display: grid; place-items: center; height: clamp(72px, 10.5vh, 112px); padding-bottom: 4px; margin-top: -4px; }
 .croc svg { height: 100%; width: auto; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
 .croc .jaw-up, .croc .jaw-lo { transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 150px 74px; }
 .croc .jaw-up { transform: rotate(-4deg); }
@@ -349,6 +353,7 @@ button, select { font: inherit; color: inherit; }
       }
       var crown = document.createElement('span'); crown.className = 'crown'; crown.textContent = '⭐';
       b.appendChild(plate); b.appendChild(crown);
+      if (q.kind === 'more' || q.kind === 'fewer') { var tally = document.createElement('span'); tally.className = 'tally'; tally.textContent = v; b.appendChild(tally); }
       b.addEventListener('click', function () { choose(b, i); });
       box.appendChild(b); panels.push(b);
       if (i < n - 1 && n === 2) { var s = document.createElement('div'); s.className = 'sign'; s.id = 'sign'; s.textContent = '?'; box.appendChild(s); }
@@ -367,16 +372,30 @@ button, select { font: inherit; color: inherit; }
       if (!r.width) continue;
       var grid = p.querySelector('.plates');
       if (grid) {
-        var cols = +grid.dataset.cols, rows = +grid.dataset.rows, gap = 4, pad = 26;
-        var b = Math.floor(Math.max(9, Math.min((r.width - pad - gap * (cols - 1)) / cols, (r.height - pad - gap * (rows - 1)) / rows)));
-        grid.style.setProperty('--b', b + 'px');
-        grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + b + 'px)';
+        var n = q.vals[+p.dataset.i], gap = 4, pad = 26, best = { b: 0, cols: 5 };
+        for (var c = Math.min(5, n); c >= 2; c--) {
+          var rr = Math.ceil(n / c);
+          var b = Math.min((r.width - pad - gap * (c - 1)) / c, (r.height - pad - 46 - gap * (rr - 1)) / rr);
+          // 5칸 상자 모양을 먼저 살리고, 너무 작아지면 칸을 줄인다
+          var score = b * (c === 5 ? 1.08 : c === 4 ? 1.02 : 1);
+          if (b >= 22 && score > best.b * (best.cols === 5 ? 1.08 : 1)) best = { b: b, cols: c };
+          else if (!best.b) best = { b: b, cols: c };
+        }
+        var bb = Math.floor(Math.max(8, best.b)), cols2 = best.cols, rows2 = Math.ceil(n / cols2);
+        grid.style.setProperty('--b', bb + 'px');
+        grid.style.gridTemplateColumns = 'repeat(' + cols2 + ', ' + bb + 'px)';
+        grid.dataset.rows = rows2;
       }
       var single = p.querySelector('.single');
       if (single) single.style.setProperty('--ns', Math.round(Math.min(r.width, r.height) * .68 * (+single.dataset.scale)) + 'px');
       var num = p.querySelector('.numeral');
       if (num) num.style.setProperty('--ns', Math.round(Math.min(r.width * .72, r.height * .8)) + 'px');
     }
+  }
+  // 개수를 하나씩 짚어 볼 수 있게 숫자를 내보인다 (답은 알려 주지 않고 세기만 돕는다)
+  function revealTallies() {
+    var t = document.querySelectorAll('.tally');
+    for (var i = 0; i < t.length; i++) t[i].classList.add('show');
   }
   function choose(btn, i) {
     if (busy) return; unlock();
@@ -397,12 +416,14 @@ button, select { font: inherit; color: inherit; }
       }
       var croc = $('croc'); croc.classList.add('open');
       setTimeout(function () { croc.classList.remove('open'); croc.classList.add('snap'); }, 420);
+      revealTallies();
       if (P()) P().right({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number', el: btn });
       else tone(880, .15, .08);
       speak(['good' + Math.floor(Math.random() * 3)]);
       setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1700);
     } else {
       btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      revealTallies();
       var c2 = $('croc'); c2.classList.remove('snap'); void c2.offsetWidth;
       if (P()) P().wrong({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number' });
       else tone(220, .2, .06);
