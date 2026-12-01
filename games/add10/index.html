@@ -181,6 +181,9 @@ button, select { font: inherit; color: inherit; }
   .answers { padding-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.slot.gapcount { position: relative; box-shadow: 0 0 0 4px #FFB42B, 0 0 16px 4px rgb(255 180 43 / .5); animation: gapPop .4s; }
+.slot.gapcount::after { content: attr(data-c); position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.6rem; color: #C98410; }
+@keyframes gapPop { 50% { transform: scale(1.12); } }
 </style>
 </head>
 <body>
@@ -544,9 +547,15 @@ button, select { font: inherit; color: inherit; }
       setTimeout(function () { btn.classList.remove('wrong'); }, 500);
       if (P()) P().wrong({ game: 'add10', key: labelOf(q), label: labelOf(q), area: 'number' });
       else tone(220, .2, .06);
-      speak(['again'], true);
+      if (q.type !== 'add' && misses === 1) countGaps(); else speak(['again'], true);
       if (misses >= 2) showHint();
     }
+  }
+  // 되짚기: 틀리면 비어 있는 칸을 하나, 둘, 셋… 함께 세어 준다 (몇 개 더 필요한지 눈과 귀로)
+  function countGaps() {
+    var empty = Array.prototype.filter.call(document.querySelectorAll('.slot'), function (e) { return !e.classList.contains('full') && e.offsetParent !== null; });
+    empty.forEach(function (e, k) { setTimeout(function () { e.classList.remove('gapcount'); void e.offsetWidth; e.classList.add('gapcount'); e.dataset.c = k + 1; speak(['n' + (k + 1)], true); tone(560 + k * 40, .06, .04); }, 450 + k * 650); });
+    setTimeout(function () { empty.forEach(function (e) { e.classList.remove('gapcount'); }); }, 450 + empty.length * 650 + 1400);
   }
   function done() {
     var q = qs[qi]; if (!q) return;
