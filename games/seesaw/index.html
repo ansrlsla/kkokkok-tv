@@ -191,13 +191,13 @@ button, select { font: inherit; color: inherit; }
             <path d="M36 175v22M124 175v22" stroke="#9A5C24" stroke-width="3"/>
             <path d="M24 198h112l-16 42H40z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
             <path d="M32 207h96" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-            <text class="items" id="itemsL" x="80" y="192" text-anchor="middle" font-size="32" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
+            <g class="items" id="itemsL" data-cx="80"></g>
           </g>
           <g class="pan" id="panR">
             <path d="M276 175v22M364 175v22" stroke="#9A5C24" stroke-width="3"/>
             <path d="M264 198h112l-16 42H280z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
             <path d="M272 207h96" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-            <text class="items" id="itemsR" x="320" y="192" text-anchor="middle" font-size="32" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
+            <g class="items" id="itemsR" data-cx="320"></g>
           </g>
         </g>
         <circle class="hintglow" cx="80" cy="214" r="50" fill="#FFD166" opacity="0"/>
@@ -320,17 +320,21 @@ button, select { font: inherit; color: inherit; }
   }
   function itemsText(list) { return list.map(function (it) { return it.e; }).join(' '); }
   function panItems(el, list) {
-    el.textContent = '';
+    while (el.firstChild) el.removeChild(el.firstChild);
     if (!list.length) return;
-    var per = Math.min(3, list.length), rows = Math.ceil(list.length / per), fs = list.length > 3 ? 24 : 30;
-    el.setAttribute('font-size', fs);
-    var cx = +el.getAttribute('x'), y0 = +el.getAttribute('y') - (rows - 1) * (fs * .62);
+    var cx = +el.dataset.cx || 80, NS = 'http://www.w3.org/2000/svg';
+    var per = Math.min(3, list.length), rows = Math.ceil(list.length / per);
+    var fs = list.length > 3 ? 26 : 34;
     for (var r = 0; r < rows; r++) {
       var row = list.slice(r * per, r * per + per), n = row.length;
+      var baseY = rows === 1 ? 236 : (r === 0 ? 214 : 240);
       for (var i = 0; i < n; i++) {
-        var t = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        var t = document.createElementNS(NS, 'text');
         t.setAttribute('x', cx + (i - (n - 1) / 2) * (fs * 1.02));
-        t.setAttribute('y', y0 + r * (fs * .66));
+        t.setAttribute('y', baseY);
+        t.setAttribute('font-size', fs);
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('font-family', 'Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif');
         t.textContent = row[i].e;
         el.appendChild(t);
       }
