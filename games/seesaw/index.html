@@ -424,6 +424,7 @@ button, select { font: inherit; color: inherit; }
     $('seesaw').classList.add('level');
     tilt(0);
     speak(['balanced']);
+    var qq = L[qi]; $('qtext').textContent = qq.target + ' = ' + Array(qq.w + 1).join(qq.unit) + '  (' + qq.w + '개)';
     tone(880, .18, .09); setTimeout(function () { tone(1174, .25, .08); }, 160);
     if (P()) P().right({ game: 'seesaw', key: '균형', label: '무게 같게 맞추기', area: 'number' });
     setTimeout(function () { qi++; busy = false; if (qi >= QUESTIONS) return win(); renderBar(); renderQ(); }, 1900);

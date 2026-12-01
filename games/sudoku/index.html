@@ -109,6 +109,8 @@ button, select { font: inherit; color: inherit; }
 @keyframes shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 /* 휴대폰 폭: 그림 단추 줄을 마스코트 자리에서 조금 비켜 준다 */
 @media (max-width: 480px) { .play { padding-bottom: 18px; } .pal { padding-right: 34px; } }
+.cell.lineok { animation: lineok .7s ease-out; }
+@keyframes lineok { 40% { background: #FFF1A8; transform: scale(1.08); box-shadow: 0 0 0 4px #FFC23C; } }
 </style>
 </head>
 <body>
@@ -281,6 +283,16 @@ button, select { font: inherit; color: inherit; }
   }
   function cellEl(i) { return $('board').children[i]; }
   function tapCell(i) { unlock(); lastAct = performance.now(); if (solved[pos] || L.puzzle[i] >= 0 || L.now[i] === L.full[i]) return; sel = i; tone(500, .05, .04); render(); }
+  // 줄 하나·네모 하나를 다 채우면 그 칸들이 차례로 반짝 + 올라가는 소리
+  function lineFlash(r, c) {
+    var n = L.n, d = dims(n), br = d[0], bc = d[1], groups = [], k;
+    var row = [], col = [], box = []; for (k = 0; k < n; k++) { row.push(r * n + k); col.push(k * n + c); }
+    var r0 = r - r % br, c0 = c - c % bc; for (var y = r0; y < r0 + br; y++) for (var x = c0; x < c0 + bc; x++) box.push(y * n + x);
+    [row, col, box].forEach(function (g) { if (g.every(function (i) { return L.now[i] >= 0; })) groups.push(g); });
+    if (!groups.length) return;
+    var seen = {}; groups.forEach(function (g) { g.forEach(function (i, j) { if (seen[i]) return; seen[i] = 1; setTimeout(function () { var e = cellEl(i); if (e) { e.classList.remove('lineok'); void e.offsetWidth; e.classList.add('lineok'); } }, j * 70); }); });
+    [659, 784, 988].forEach(function (f, j) { setTimeout(function () { tone(f, .14, .06); }, 120 + j * 110); });
+  }
   function tapSym(v) {
     unlock(); lastAct = performance.now(); if (solved[pos]) return;
     if (sel < 0) { // no cell chosen: pick the first empty cell that needs this picture... no, ask for a cell first
@@ -292,6 +304,7 @@ button, select { font: inherit; color: inherit; }
       if (L.now.indexOf(-1) < 0) { win(); return; }
       if (Math.random() < .4) speak(['good' + (1 + Math.floor(Math.random() * 2))]);
       var nx = L.now.indexOf(-1); if (nx >= 0) { sel = nx; render(); }
+      lineFlash(r, c);
       return;
     }
     mistakes++; tone(200, .2, .06);

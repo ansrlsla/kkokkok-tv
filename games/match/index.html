@@ -124,6 +124,8 @@ button, select { font: inherit; color: inherit; }
 .back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 5px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
+.word.review { animation: review 1s ease-out; }
+@keyframes review { 30% { transform: scale(1.08); box-shadow: 0 0 0 5px #FFC23C; background: #FFF6CF; } }
 </style>
 </head>
 <body>
@@ -349,12 +351,16 @@ button, select { font: inherit; color: inherit; }
     }
   }
   function win() {
-    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']); tone(1047, .4, .1);
+    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); tone(1047, .4, .1);
+    // 다 맞추면 낱말을 위에서부터 한 번씩 다시 읽어 주며 반짝 (복습)
+    var ws = round.words.slice(), step = 1150; speak(ws.map(function (w) { return 'i' + w; }));
+    ws.forEach(function (w, k) { setTimeout(function () { var el = document.querySelector('.word[data-idx="' + w + '"]'); if (el) { el.classList.remove('review'); void el.offsetWidth; el.classList.add('review'); } }, 80 + k * step); });
+    setTimeout(function () { speak(['win']); }, ws.length * step + 200);
     var mine = pos; setTimeout(function () {
       if (pos !== mine) return;
       $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
       if (P()) P().round({ game: 'match', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
-    }, 1600);
+    }, ws.length * step + 1400);
   }
   function giveHint() {
     var left = round.pics.filter(function (i) { return !round.ok[i]; }); if (!left.length) return;
