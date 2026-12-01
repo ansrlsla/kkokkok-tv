@@ -94,11 +94,11 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 
 /* 다 쓴 글자 스티커 카드 */
 .sticker { position: fixed; inset: 0; z-index: 6; display: grid; place-items: center; background: rgb(60 30 8 / .34); backdrop-filter: blur(2px); padding: 20px; }
-.sticker__card { position: relative; width: min(78vw, 330px); padding: 22px 18px 26px; border-radius: 30px; display: grid; justify-items: center; gap: 6px;
+.sticker__card { position: relative; z-index: 2; width: min(78vw, 330px); padding: 22px 18px 26px; border-radius: 30px; display: grid; justify-items: center; gap: 6px;
   background: linear-gradient(180deg, #FFFEFA, #FFF4DD);
   box-shadow: 0 0 0 7px #FFFBEA, 0 0 0 13px #FFD166, 0 0 0 18px #FFB4C8, 0 0 0 23px #9ED8FF, 0 26px 40px rgb(60 30 8 / .40);
   animation: stickerIn .6s cubic-bezier(.18,1.5,.44,1) both; }
-.sticker__halo { position: absolute; inset: -34px; border-radius: 50%; background: conic-gradient(from 0deg, #FFD166, #FF9F45, #FF6F91, #8A6FE0, #4A9BE0, #2FB57C, #FFD166); filter: blur(18px); opacity: .45; z-index: -1; animation: spin 8s linear infinite; }
+.sticker__halo { position: absolute; z-index: 1; width: min(84vw, 360px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 0deg, #FFD166, #FF9F45, #FF6F91, #8A6FE0, #4A9BE0, #2FB57C, #FFD166); filter: blur(26px); opacity: .55; animation: spin 8s linear infinite; }
 .sticker__letter { font-size: clamp(4.2rem, 16vmin, 7rem); line-height: 1; color: #3D8FD6; text-shadow: 0 4px 0 rgb(61 143 214 / .22); }
 .sticker__emoji { font-size: clamp(2.2rem, 8vmin, 3rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
 .sticker__ribbon { margin-top: 4px; padding: 6px 20px; border-radius: 999px; background: linear-gradient(180deg, #FF7A8F, #E0497A); color: #fff; font-size: clamp(1.1rem, 3.4vw, 1.4rem); box-shadow: 0 4px 0 #A82E55; }
@@ -156,8 +156,8 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 </div>
 
 <div class="sticker" id="sticker" hidden aria-hidden="true">
+  <div class="sticker__halo"></div>
   <div class="sticker__card">
-    <div class="sticker__halo"></div>
     <div class="sticker__stars" id="stickerStars"></div>
     <div class="sticker__letter" id="stickerLetter">가</div>
     <div class="sticker__emoji" id="stickerEmoji"></div>
@@ -599,7 +599,8 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved', solved); state.stars = 0; store.set('stars', 0); store.set('pos.' + state.diff, 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   if (/[?&]test\b/.test(location.search)) window.__kk = { get cur() { return cur; }, get pos() { return pos; }, charStrokes: charStrokes, items: ITEMS,
     // QA 전용: 손으로 다 따라 쓰지 않고도 다 쓴 화면·스티커 카드를 확인할 수 있게
-    finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } } };
+    finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } },
+    peek: function (k) { if (cur && !cur.done) { tracing = true; cur.p = cur.strokes[cur.s].len * (k || .55); } } };
   open(pos, false);
 })();
 </script>
