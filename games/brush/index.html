@@ -107,10 +107,12 @@ canvas#cv { display: block; touch-action: none; cursor: none; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkbrush.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkbrush.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -164,6 +166,7 @@ canvas#cv { display: block; touch-action: none; cursor: none; }
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); var cfg = setup(pos);
     S = { cfg: cfg, left: cfg.time, germs: [], done: !!solved[pos], waves: 0, praised: {}, saidHalf: false, saidTen: false, saidLast: false, nextWaveAt: 0, cleaned: 0, rng: rng(pos * 6151 + 3) };
     $('winCover').hidden = true; foam = []; pops = []; confetti = []; hintAt = 0; geom(); if (!S.done) spawnWave(); else S.left = 0; renderBar(); drawTimer();
+    if (P()) P().reset();
     if (announce) speak([S.done ? 'solved' : 'rub']);
   }
   function spawnWave() {
@@ -206,6 +209,7 @@ canvas#cv { display: block; touch-action: none; cursor: none; }
   }
   function kill(g) {
     S.cleaned++; tone(880, .08, .07); setTimeout(function () { tone(1320, .12, .06); }, 70);
+    if (P()) P().right({ game: 'brush' });
     for (var i = 0; i < 12; i++) pops.push({ x: g.x, y: g.y, vx: (Math.random() - .5) * 9, vy: (Math.random() - .5) * 9, r: 4 + Math.random() * 6, life: 1 });
     var zone = TEETH[g.t].zone; S.germs = S.germs.filter(function (o) { return o !== g; });
     var leftInZone = S.germs.some(function (o) { return TEETH[o.t].zone === zone; });
@@ -217,7 +221,8 @@ canvas#cv { display: block; touch-action: none; cursor: none; }
     S.done = true; solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
     for (var i = 0; i < 80; i++) confetti.push({ x: G.cx, y: G.cy, vx: (Math.random() - .5) * 22, vy: -Math.random() * 18 - 4, r: 6 + Math.random() * 8, c: ['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0'][i % 5], life: 1 });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '양치 ' + (pos + 1) + ' 성공 · 세균 ' + S.cleaned + '마리 퇴치 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 2600);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '양치 ' + (pos + 1) + ' 성공 · 세균 ' + S.cleaned + '마리 퇴치 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'brush', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 2600);
   }
   function step(dt, now) {
     if (!S || S.done || !playingNow()) return;
@@ -286,7 +291,7 @@ canvas#cv { display: block; touch-action: none; cursor: none; }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
-  $('hintBtn').addEventListener('click', function () { unlock(); if (S && S.germs.length) { hintAt = performance.now(); speak(['look']); } });
+  $('hintBtn').addEventListener('click', function () { unlock(); if (S && S.germs.length) { hintAt = performance.now(); speak(['look']); if (P()) P().hint({ game: 'brush' }); } });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak([state.diff === 'easy' ? 'intro1' : 'intro']); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });

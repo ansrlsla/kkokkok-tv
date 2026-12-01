@@ -121,10 +121,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var NS = 'http://www.w3.org/2000/svg';
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkseesaw.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -168,7 +170,7 @@ button, select { font: inherit; color: inherit; }
     }
     return { cfg: cfg, qs: qs };
   }
-  var L = null, qi = 0, Q = null, busy = false, mistakes = 0, lastAct = 0;
+  var L = null, qi = 0, Q = null, busy = false, mistakes = 0, lastAct = 0, hintedThis = false;
   function drawSaw(s) {
     var box = document.createElement('div'); box.className = 'saw'; var sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 300 186'); box.appendChild(sv);
     var tilt = s.heavy === s.l ? -1 : 1, ang = 13 * (tilt > 0 ? 1 : -1);   // positive angle = right side down
@@ -196,30 +198,36 @@ button, select { font: inherit; color: inherit; }
     renderProgress();
   }
   function renderProgress() { var p = $('progress'); p.replaceChildren(); for (var i = 0; i < L.qs.length; i++) { var s = document.createElement('span'); if (i < qi) s.className = 'ok'; p.appendChild(s); } }
+  function weakOf() { return { game: 'seesaw', key: '시소' + Q.saws.length, label: '무게 비교(시소 ' + Q.saws.length + '개)', area: 'number' }; }
   function pick(it, b) {
     unlock(); if (busy || solved[pos]) return; lastAct = performance.now();
     if (it === Q.answer) { busy = true; b.classList.add('right'); tone(784, .12, .08); qi++; renderProgress();
+      if (P()) P().right(Object.assign({ el: b }, weakOf()));
       if (qi >= L.qs.length) { win(); return; }
-      speak(['good' + (1 + qi % 2)]); setTimeout(function () { busy = false; Q = L.qs[qi]; renderQ(); speak(['q' + Q.kind]); lastAct = performance.now(); }, 1600); return; }
+      speak(['good' + (1 + qi % 2)]); setTimeout(function () { busy = false; Q = L.qs[qi]; hintedThis = false; renderQ(); speak(['q' + Q.kind]); lastAct = performance.now(); }, 1600); return; }
     mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']);
+    if (P()) P().wrong(weakOf());
   }
   // hint: light up the seesaw where the picked-wrong or the answer loses/wins
   function hint() {
     if (!L || solved[pos] || busy) return; lastAct = performance.now();
     var k = -1; Q.saws.forEach(function (s, i) { if (k < 0 && (s.l === Q.answer || s.r === Q.answer)) k = i; });
     var els = $('saws').children; if (els[k]) { els[k].classList.add('glow'); setTimeout(function () { els[k].classList.remove('glow'); }, 4000); } speak(['hint']);
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
   setInterval(function () { if (!L || solved[pos] || busy || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 25000) hint(); }, 1000);
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); qi = solved[pos] ? 0 : 0; Q = L.qs[0]; busy = false; mistakes = 0;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); qi = solved[pos] ? 0 : 0; Q = L.qs[0]; busy = false; mistakes = 0; hintedThis = false;
     $('winCover').hidden = true; renderQ(); renderBar(); lastAct = performance.now();
+    if (P()) P().reset();
     if (announce === 'intro') speak(['intro', 'q' + Q.kind]);
     else if (announce) speak(solved[pos] ? ['solved'] : (pos > 0 && setup(pos).k > setup(pos - 1).k ? ['more', 'q' + Q.kind] : ['q' + Q.kind]));
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; busy = false; $('winText').textContent = '시소 ' + Q.saws.length + '개 · 3문제 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; busy = false; $('winText').textContent = '시소 ' + Q.saws.length + '개 · 3문제 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'seesaw', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;

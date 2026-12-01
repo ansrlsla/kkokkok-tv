@@ -132,10 +132,12 @@ canvas#cv { display: block; touch-action: none; }
   </div>
 </section>
 
+<script src="../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var pol = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkmaze.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkmaze.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -400,7 +402,7 @@ canvas#cv { display: block; touch-action: none; }
 
   // ================= play state =================
   var TH = THEMES[0], path = [], dead = new Set(), hints = { cells: [], kind: 'go', until: 0 }, won = false, found = 0, totalItems = 0;
-  var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0, bounce = 0, confetti = [];
+  var lastMove = 0, autoHints = 0, saidHalf = false, startDist = 1, dragging = false, nudgeAt = 0, bounce = 0, confetti = [], hintedThis = false;
 
   // Every maze played is kept, so the child can go back and forth with ◀ ▶.
   // A solved maze keeps its drawn line; an unsolved one starts clean each time it is opened.
@@ -422,12 +424,13 @@ canvas#cv { display: block; touch-action: none; }
     maze = { cols: e.c, rows: e.r, open: Uint8Array.from(e.o), start: e.s, goal: e.g, items: e.it };
     TH = THEMES[e.t] || THEMES[0];
     dead = new Set(); hints = { cells: [], kind: 'go', until: 0 };
-    autoHints = 0; saidHalf = false; confetti = []; totalItems = e.k; found = e.k - e.it.length;
+    autoHints = 0; saidHalf = false; confetti = []; hintedThis = false; totalItems = e.k; found = e.k - e.it.length;
     if (e.w && e.p) { path = e.p.slice(); won = true; } else { path = [maze.start]; won = false; }
     startDist = bfs(maze.start, maze.goal).length - 1;
     lastMove = performance.now();
     $('winCover').hidden = true;
     renderBar(); resize();
+    if (pol()) pol().reset();
     if (!announce) return;
     if (e.w) speak(['solved']);
     else {
@@ -468,6 +471,7 @@ canvas#cv { display: block; touch-action: none; }
     lastMove = performance.now();
     speak(auto ? ['yejun', 'hintA' + r(2)] : ['hint' + r(2)]);
     tone(880, 0.15, 'sine', 0.06);
+    if (!auto && !hintedThis && pol()) { hintedThis = true; pol().hint({ game: 'maze' }); }
   }
 
   function hitDeadEnd(gotStar) {
@@ -477,6 +481,7 @@ canvas#cv { display: block; touch-action: none; }
     back.forEach(function (b) { dead.add(b); });
     var fresh = neighbors(junction).filter(function (n) { return !dead.has(n) && path.indexOf(n) < 0; });
     showHint(back.slice(1).concat([junction]).concat(fresh), 'back', 6000);
+    if (pol()) pol().wrong({ game: 'maze' });
     if (gotStar) speak(['starDead' + r(2)]);
     else { speak(['dead' + r(3)]); tone(330, 0.25, 'triangle', 0.07); }
   }
@@ -487,7 +492,8 @@ canvas#cv { display: block; touch-action: none; }
     if (forward) tone(560 + (path.length % 5) * 40, 0.07, 'sine', 0.05);
     if (hints.cells.length && hints.kind === 'go' && hints.cells.indexOf(cur) >= 0) hints.cells = hints.cells.slice(hints.cells.indexOf(cur) + 1);
     var gotStar = false, k = maze.items.indexOf(cur);
-    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 30); renderBar(); }
+    if (k >= 0) { maze.items.splice(k, 1); found++; gotStar = true; state.stars++; store.set('stars', state.stars); saveHist(); sparkle(); burst(cur, 30); renderBar();
+      if (pol()) pol().right({ game: 'maze' }); }
     if (cur === maze.goal) { win(); return; }
     if (forward && degree(cur) === 1 && cur !== maze.start) { hitDeadEnd(gotStar); return; }
     if (gotStar) speak(['star' + r(2)]);
@@ -532,6 +538,7 @@ canvas#cv { display: block; touch-action: none; }
     won = true; hints.cells = [];
     state.stars++; store.set('stars', state.stars); renderBar();
     chime(); burst(maze.goal, 90);
+    if (pol()) pol().round({ game: 'maze', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount });
     speak(['yejun', 'great' + r(3), 'win' + TH.i].concat(found ? ['found' + Math.min(found, 3)] : []));
     var e = hist[cur]; if (e) { e.w = true; e.p = path.slice(); saveHist(); renderBar(); }
     var shownFor = cur;

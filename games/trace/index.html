@@ -107,10 +107,12 @@ canvas#cv { display: block; touch-action: none; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kktrace.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kktrace.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -148,7 +150,9 @@ canvas#cv { display: block; touch-action: none; }
     snake: function (R) { var p = [], rows = 3 + Math.floor(R() * 2); for (var r = 0; r < rows; r++) { var y = .14 + r / (rows - 1) * .72; if (r % 2 === 0) { p.push([.08, y]); p.push([.92, y]); } else { p.push([.92, y]); p.push([.08, y]); } } return p; }
   };
   var ORDER = ['wave', 'zigzag', 'hills', 'wave', 'snake', 'zigzag', 'loop', 'square', 'hills', 'star', 'spiral', 'snake', 'loop', 'star', 'spiral'];
-  var L = null, cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null, tracing = false, lastAct = 0, nudgeAt = 0, outAt = 0, hintAnim = null, saidHalf = false, confetti = [];
+  var L = null, cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null, tracing = false, lastAct = 0, nudgeAt = 0, outAt = 0, hintAnim = null, saidHalf = false, confetti = [], saidHalfPolish = false, hintedThis = false;
+  var SHAPE_NAMES = { wave: '물결', zigzag: '지그재그', hills: '언덕', loop: '고불고불', spiral: '나선', star: '별', square: '네모', snake: '뱀' };
+  function weakOf() { return { game: 'trace', key: L.name, label: '선 따라 그리기: ' + (SHAPE_NAMES[L.name] || L.name), area: 'art' }; }
   function makeLevel(level) {
     var R = rng(level * 5303 + 17), name = level < ORDER.length ? ORDER[level] : ORDER[Math.floor(R() * ORDER.length)], pair = PAIRS[Math.floor(R() * PAIRS.length)];
     return { name: name, pts: SHAPES[name](R), pair: pair, w: widthFor(level) };
@@ -156,7 +160,9 @@ canvas#cv { display: block; touch-action: none; }
   function build() {
     var r = $('board').getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.floor(r.width), h = Math.floor(r.height); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * dpr; cv.height = h * dpr;
-    var pad = Math.min(w, h) * .1, bx = pad, by = pad * .8, bw = w - pad * 2, bh = h - pad * 1.6;
+    // 마스코트가 앉는 오른쪽 아래 모서리는 길을 그리지 않도록 비워 둔다
+    var res = window.innerWidth <= 480 ? 40 : 76;
+    var pad = Math.min(w, h) * .1, bx = pad, by = pad * .8, bw = w - pad * 2 - res, bh = h - pad * 1.6 - res;
     var pts = L.pts.map(function (p) { return [bx + p[0] * bw, by + p[1] * bh]; }), cum = [0];
     for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     G = { w: w, h: h, pts: pts, cum: cum, len: cum[cum.length - 1], tol: Math.min(w, h) * L.w };
@@ -175,6 +181,8 @@ canvas#cv { display: block; touch-action: none; }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); L.p = solved[pos] ? 1e9 : 0; L.done = !!solved[pos];
     $('winCover').hidden = true; tracing = false; saidHalf = false; hintAnim = null; lastAct = performance.now(); build(); if (L.done) L.p = G.len; renderBar();
+    hintedThis = false; saidHalfPolish = false;
+    if (P()) P().reset();
     if (announce) { if (L.done) speak(['solved']); else if (pos > 0 && widthFor(pos) < widthFor(pos - 1) - .004) speak(['narrow']); else speak(['start']); }
   }
   function renderBar() {
@@ -193,19 +201,23 @@ canvas#cv { display: block; touch-action: none; }
     if (!tracing || L.done) return;
     var q = xy(e), pr = project(q[0], q[1], Math.max(0, L.p - G.tol), Math.min(G.len, L.p + G.tol * 2.5));
     if (pr.d <= G.tol * 1.15) { if (pr.at > L.p) { L.p = pr.at; lastAct = performance.now(); if ((L.p / G.len) % .05 < .01) tone(500 + L.p / G.len * 500, .04, .03); } }
-    else if (pr.d > G.tol * 1.6) { tracing = false; tone(240, .15, .05); if (performance.now() - outAt > 3000) { outAt = performance.now(); speak(['out']); } return; }
+    else if (pr.d > G.tol * 1.6) { tracing = false; tone(240, .15, .05); if (P()) P().wrong(weakOf()); if (performance.now() - outAt > 3000) { outAt = performance.now(); speak(['out']); } return; }
     if (!saidHalf && L.p > G.len * .5 && G.len > 600) { saidHalf = true; speak(['half']); }
+    if (!saidHalfPolish && L.p > G.len * .5 && P()) { saidHalfPolish = true; P().right(Object.assign({ el: cv }, weakOf())); }
     if (L.p >= G.len - G.tol * .5) { L.p = G.len; win(); }
   }
   cv.addEventListener('pointermove', move);
   ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { tracing = false; }); });
   function win() {
     L.done = true; tracing = false; solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
+    if (P()) P().right({ game: 'trace', key: L.name, label: '선 따라 그리기: ' + (SHAPE_NAMES[L.name] || L.name), area: 'art' });
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
     var end = pointAt(G.len); for (var i = 0; i < 70; i++) confetti.push({ x: end[0], y: end[1], vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: ['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0'][i % 5], life: 1 });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.pair[0] + L.pair[1]; $('winText').textContent = '길 ' + (pos + 1) + ' 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1800);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.pair[0] + L.pair[1]; $('winText').textContent = '길 ' + (pos + 1) + ' 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'trace', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1800);
   }
-  function showHow() { if (!L || L.done) return; hintAnim = { t0: performance.now() }; lastAct = performance.now(); speak(['look']); }
+  function showHow() { if (!L || L.done) return; hintAnim = { t0: performance.now() }; lastAct = performance.now(); speak(['look']);
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); } }
   function frame(t) {
     requestAnimationFrame(frame);
     if (!G) return;

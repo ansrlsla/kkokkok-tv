@@ -79,6 +79,8 @@ button, select { font: inherit; color: inherit; }
 .progress { display: flex; justify-content: center; gap: 8px; }
 .progress span { width: 18px; height: 18px; border-radius: 50%; background: #EDE6F5; } .progress span.ok { background: #2FB57C; }
 @keyframes shake { 25% { translate: -8px 0; } 75% { translate: 8px 0; } }
+/* 휴대폰 폭: 고르는 카드 줄을 마스코트 자리에서 조금 비켜 준다 */
+@media (max-width: 480px) { .choices { padding-right: 34px; } }
 </style>
 </head>
 <body>
@@ -125,10 +127,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkmissing.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkmissing.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -175,7 +179,9 @@ button, select { font: inherit; color: inherit; }
     }
     return { cfg: cfg, qs: qs };
   }
-  var L = null, qi = 0, Q = null, phase = 'idle', got = [], gen = 0, mistakes = 0;
+  var L = null, qi = 0, Q = null, phase = 'idle', got = [], gen = 0, mistakes = 0, hintedThis = false;
+  var KIND_NAMES = { miss: '없어진 그림 찾기', miss2: '없어진 두 그림 찾기', 'new': '새로 온 그림 찾기', swap: '자리 바뀐 그림 찾기' };
+  function weakOf() { return { game: 'missing', key: Q.kind, label: KIND_NAMES[Q.kind] || '기억 놀이', area: 'memory' }; }
   function sizeTiles(n) {
     var r = $('shelf').getBoundingClientRect(), best = null;
     for (var cols = 1; cols <= n; cols++) { var rows = Math.ceil(n / cols), ts = Math.min((r.width - 40 - (cols - 1) * 12) / cols, (r.height - 40 - (rows - 1) * 12) / rows); if (!best || ts > best.ts) best = { cols: cols, ts: ts }; }
@@ -189,8 +195,9 @@ button, select { font: inherit; color: inherit; }
   }
   function renderProgress() { var p = $('progress'); p.replaceChildren(); for (var i = 0; i < L.qs.length; i++) { var s = document.createElement('span'); if (i < qi) s.className = 'ok'; p.appendChild(s); } }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); qi = 0; mistakes = 0; gen++;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); qi = 0; mistakes = 0; gen++; hintedThis = false;
     $('winCover').hidden = true; renderBar(); renderProgress(); $('choices').replaceChildren(); $('curtain').classList.remove('down');
+    if (P()) P().reset();
     if (solved[pos] && announce !== 'intro') { showItems(L.qs[0].items, false); if (announce) speak(['solved']); phase = 'idle'; return; }
     if (announce === false) { showItems(L.qs[0].items, false); phase = 'idle'; return; }
     var pre = announce === 'intro' ? ['intro'] : (pos > 0 && setup(pos).n > setup(pos - 1).n ? ['more'] : []);
@@ -217,15 +224,20 @@ button, select { font: inherit; color: inherit; }
     unlock(); if (phase !== 'answer' || b.disabled) return;
     if (Q.answer.indexOf(o) >= 0 && got.indexOf(o) < 0) {
       got.push(o); b.classList.add('right'); b.disabled = true; tone(784, .12, .08);
+      if (P()) P().right(Object.assign({ el: b }, weakOf()));
       // put it back on the shelf
       var at = Q.items.indexOf(o), t = $('items').children[at]; if (t) { t.textContent = o; t.classList.remove('empty'); t.classList.add('right'); }
       if (got.length >= Q.answer.length) next(); else speak(['one']);
-    } else { mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']); }
+    } else { mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']);
+      if (P()) P().wrong(weakOf()); }
   }
   function pickTile(i, b) {
     unlock(); if (phase !== 'answer') return;
-    if (Q.answer.indexOf(i) >= 0 && got.indexOf(i) < 0) { got.push(i); b.classList.add('right'); tone(784, .12, .08); if (got.length >= Q.answer.length) next(); else speak(['one']); }
-    else if (got.indexOf(i) < 0) { mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']); }
+    if (Q.answer.indexOf(i) >= 0 && got.indexOf(i) < 0) { got.push(i); b.classList.add('right'); tone(784, .12, .08);
+      if (P()) P().right(Object.assign({ el: b }, weakOf()));
+      if (got.length >= Q.answer.length) next(); else speak(['one']); }
+    else if (got.indexOf(i) < 0) { mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']);
+      if (P()) P().wrong(weakOf()); }
   }
   function next() {
     phase = 'done'; qi++; renderProgress();
@@ -234,12 +246,14 @@ button, select { font: inherit; color: inherit; }
   }
   function peek() {
     if (phase !== 'answer') return; var my = ++gen; phase = 'peek'; speak(['peek']); showItems(Q.items, false); $('choices').replaceChildren();
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
     setTimeout(function () { if (my !== gen) return; reveal(my); }, 3000);
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '친구 ' + L.cfg.n + '명 · 3문제 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '친구 ' + L.cfg.n + '명 · 3문제 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'missing', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>kkokkok QA — 마스코트 자리</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 0; padding: 10px; background: #1b1b22; color: #eee; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 3px 6px; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+  .ok { color: #6ee7a8; } .bad { color: #ff8b7a; font-weight: 700; } .warn { color: #ffd479; }
+  iframe { width: 390px; height: 844px; border: 1px solid #444; background: #fff; }
+  #frame2 { width: 1280px; height: 700px; }
+</style>
+</head>
+<body>
+<h3 id="status">starting…</h3>
+<p>각 게임을 휴대폰 폭(390×844)과 데스크톱(1280×700)으로 띄우고, 시작을 누른 뒤
+  꼬꼬 마스코트가 누르는 것(단추·링크·입력·<code>[data-kkp-avoid]</code>)을 가리는지 잰다.</p>
+<table id="tbl"><thead><tr><th>page</th><th>size</th><th>mascot</th><th>겹침</th><th>가린 것</th></tr></thead><tbody></tbody></table>
+<iframe id="frame1"></iframe>
+<iframe id="frame2"></iframe>
+<script>
+(function () {
+  'use strict';
+  var PAGES = [
+    'games/hangul/index.html', 'games/listen/index.html', 'games/match/index.html', 'games/firstsound/index.html',
+    'games/count/index.html', 'games/compare/index.html', 'games/pattern/index.html', 'games/seesaw/index.html', 'games/sudoku/index.html',
+    'games/memory/index.html', 'games/simon/index.html', 'games/missing/index.html', 'games/gonogo/index.html', 'games/spot/index.html',
+    'maze/index.html',
+    'games/puzzle/index.html', 'games/tangram/index.html', 'games/mirror/index.html', 'games/robot/index.html', 'games/story/index.html',
+    'games/sort/index.html', 'games/trace/index.html', 'games/color/index.html', 'games/brush/index.html'
+  ];
+  var SIZES = [{ name: '390×844', w: 390, h: 844, frame: 'frame1' }, { name: '1280×700', w: 1280, h: 700, frame: 'frame2' }];
+  var ROOT = new URL('../', location.href).href;
+  var tbody = document.querySelector('#tbl tbody'), status = document.getElementById('status');
+  var report = window.__report = [];
+  var SEL = 'button, a[href], input, select, textarea, [data-kkp-avoid]';
+
+  function row(cells) {
+    var tr = document.createElement('tr');
+    cells.forEach(function (c, i) { var td = document.createElement(i === 0 ? 'th' : 'td'); td.textContent = c.text; if (c.cls) td.className = c.cls; tr.appendChild(td); });
+    tbody.appendChild(tr);
+    return tr;
+  }
+
+  function describe(el) {
+    var s = el.tagName.toLowerCase();
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') s += '.' + el.className.trim().split(/\s+/).join('.');
+    var t = (el.textContent || '').trim().slice(0, 8);
+    return s + (t ? ' "' + t + '"' : '');
+  }
+
+  function measure(w, h) {
+    var f = document.querySelector('#' + SIZES.filter(function (s) { return s.w === w; })[0].frame);
+    var doc = f.contentDocument, win = f.contentWindow;
+    var out = { m: false, polish: false, hits: [], err: '' };
+    try {
+      out.polish = !!win.KkokkokPolish;
+      var m = doc.getElementById('kkpMascot');
+      if (!m) { out.err = 'no mascot'; return out; }
+      var mr = m.getBoundingClientRect();
+      if (!mr.width) { out.err = 'mascot 0px'; return out; }
+      out.m = true;
+      out.box = [Math.round(mr.left), Math.round(mr.top), Math.round(mr.width)];
+      var list = doc.querySelectorAll(SEL);
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.closest && el.closest('[hidden]')) continue;
+        if (m.contains(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        var ow = Math.min(mr.right, r.right) - Math.max(mr.left, r.left);
+        var oh = Math.min(mr.bottom, r.bottom) - Math.max(mr.top, r.top);
+        if (ow > 1 && oh > 1) out.hits.push(describe(el) + ' [' + Math.round(ow * oh) + 'px²]');
+      }
+    } catch (e) { out.err = 'frame: ' + e.message; }
+    return out;
+  }
+
+  function runSize(page, size, cb) {
+    var f = document.getElementById(size.frame);
+    f.style.width = size.w + 'px'; f.style.height = size.h + 'px';
+    var done = false;
+    function finish() {
+      if (done) return; done = true;
+      setTimeout(function () {
+        var res = measure(size.w, size.h);
+        cb(res);
+      }, 900);
+    }
+    f.onload = function () {
+      setTimeout(function () {
+        try {
+          var d = f.contentDocument, b = d.getElementById('startBtn');
+          if (b) b.click();
+        } catch (e) { /* start screen may be absent */ }
+        setTimeout(finish, 1400);
+      }, 700);
+    };
+    f.src = ROOT + page + (page.indexOf('?') < 0 ? '?test' : '&test');
+  }
+
+  function run(i) {
+    if (i >= PAGES.length) {
+      var bad = report.filter(function (r) { return r.hits.length || !r.m; });
+      status.textContent = 'DONE ' + PAGES.length + ' pages × 2 sizes · 문제: ' + bad.length;
+      window.__done = true;
+      return;
+    }
+    var page = PAGES[i];
+    status.textContent = '(' + (i + 1) + '/' + PAGES.length + ') ' + page;
+    runSize(page, SIZES[0], function (a) {
+      report.push({ page: page, size: SIZES[0].name, m: a.m, hits: a.hits, err: a.err });
+      row([{ text: page }, { text: SIZES[0].name }, { text: a.m ? 'ok ' + (a.box ? a.box.join(',') : '') : 'NONE', cls: a.m ? 'ok' : 'bad' },
+        { text: String(a.hits.length), cls: a.hits.length ? 'bad' : 'ok' }, { text: a.err || a.hits.join(' | ') }]);
+      runSize(page, SIZES[1], function (b) {
+        report.push({ page: page, size: SIZES[1].name, m: b.m, hits: b.hits, err: b.err });
+        row([{ text: page }, { text: SIZES[1].name }, { text: b.m ? 'ok ' + (b.box ? b.box.join(',') : '') : 'NONE', cls: b.m ? 'ok' : 'bad' },
+          { text: String(b.hits.length), cls: b.hits.length ? 'bad' : 'ok' }, { text: b.err || b.hits.join(' | ') }]);
+        run(i + 1);
+      });
+    });
+  }
+  run(0);
+})();
+</script>
+</body>
+</html>

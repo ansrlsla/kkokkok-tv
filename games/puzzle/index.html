@@ -76,6 +76,9 @@ button, select { font: inherit; color: inherit; }
 @keyframes snap { 50% { transform: scale(1.08); } }
 .slotgap { width: var(--ps, 80px); height: var(--ps, 80px); flex: none; }
 .progress { font-size: clamp(1.2rem, 3vw, 1.6rem); color: var(--soft); }
+/* 마스코트가 조각 트레이/판과 겹치지 않게 아래·오른쪽에 자리를 비워 둔다 */
+.table { padding: 0 0 74px; }
+@media (max-width: 480px) { .table { padding-bottom: 50px; } }
 </style>
 </head>
 <body>
@@ -125,10 +128,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var pol = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkpuzzle.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkpuzzle.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -175,13 +180,15 @@ button, select { font: inherit; color: inherit; }
     return c.toDataURL('image/png');
   }
   var P = null, drag = null, lastAct = 0;
+  function weakOf() { return { game: 'puzzle', key: 'n' + P.n, label: '퍼즐 ' + P.n + '×' + P.n, area: 'space' }; }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
     var n = gridFor(pos), R = rng(pos * 31 + n), order = []; for (var i = 0; i < n * n; i++) order.push(i);
     for (var k = order.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = order[k]; order[k] = order[j]; order[j] = t; }
-    P = { n: n, img: paint(pos), order: order, placed: {}, said: false };
+    P = { n: n, img: paint(pos), order: order, placed: {}, said: false, hinted: false };
     if (solved[pos]) order.forEach(function (i) { P.placed[i] = 1; });
     lastAct = performance.now(); layout(); renderBar();
+    if (pol()) pol().reset();
     if (announce) speak([solved[pos] ? 'solved' : 'intro']);
   }
   function renderBar() {
@@ -191,9 +198,11 @@ button, select { font: inherit; color: inherit; }
     $('progress').textContent = Object.keys(P.placed).length + ' / ' + P.n * P.n;
   }
   function layout() {
-    var t = $('table').getBoundingClientRect(), portrait = t.height > t.width;
-    var bw = Math.floor(portrait ? Math.min(t.width, t.height * .55) : Math.min(t.height, t.width * .58)), cs = bw / P.n;
-    var trayW = portrait ? t.width : t.width - bw - 24, trayH = portrait ? t.height - bw - 16 : bw, left = P.n * P.n - Object.keys(P.placed).length;
+    var t = $('table').getBoundingClientRect(), st = getComputedStyle($('table'));
+    var padL = parseFloat(st.paddingLeft) || 0, padR = parseFloat(st.paddingRight) || 0, padB = parseFloat(st.paddingBottom) || 0;
+    var tw = t.width - padL - padR, th = t.height - padB, portrait = th > tw;
+    var bw = Math.floor(portrait ? Math.min(tw, th * .55) : Math.min(th, tw * .58)), cs = bw / P.n;
+    var trayW = portrait ? tw : tw - bw - 24, trayH = portrait ? th - bw - 16 : bw, left = P.n * P.n - Object.keys(P.placed).length;
     var ps = Math.floor(Math.min(cs, Math.sqrt(trayW * trayH / Math.max(1, left)) * .82, 130));
     var root = document.documentElement.style; root.setProperty('--bw', bw + 'px'); root.setProperty('--cs', cs + 'px'); root.setProperty('--ps', ps + 'px');
     $('ghost').style.backgroundImage = 'url(' + P.img + ')';
@@ -227,24 +236,27 @@ button, select { font: inherit; color: inherit; }
     var b = $('board').getBoundingClientRect(), cx = b.left + (d.i % P.n + .5) * d.cs, cy = b.top + (Math.floor(d.i / P.n) + .5) * d.cs;
     if (Math.hypot(e.clientX - cx, e.clientY - cy) < d.cs * .5) {
       P.placed[d.i] = 1; tone(700 + Object.keys(P.placed).length * 6, .09, .07); layout(); renderBar();
+      if (pol()) pol().right(weakOf());
       var done = Object.keys(P.placed).length, all = P.n * P.n;
       if (done >= all) win(); else if (!P.said && done >= all / 2) { P.said = true; speak(['half']); } else if (done % 6 === 0) speak(['good' + Math.floor(Math.random() * 3)]);
     } else {
       d.el.style.visibility = '';
-      if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) { tone(240, .15, .05); speak(['wrong']); }
+      if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) { tone(240, .15, .05); speak(['wrong']); if (pol()) pol().wrong(weakOf()); }
     }
   });
   function giveHint() {
     if (!P) return; var left = P.order.filter(function (i) { return !P.placed[i]; }); if (!left.length) return;
     var i = left[0], c = $('board').querySelector('.cellg[data-i="' + i + '"]'), p = $('tray').querySelector('.pc[data-i="' + i + '"]');
     if (c) c.classList.add('glow'); if (p) p.classList.add('glow'); speak(['hint']); lastAct = performance.now();
+    if (!P.hinted && pol()) { P.hinted = true; pol().hint(weakOf()); }
     setTimeout(function () { if (c) c.classList.remove('glow'); if (p) p.classList.remove('glow'); }, 5000);
   }
   setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && P && performance.now() - lastAct > 20000) giveHint(); }, 1000);
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1800);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 1800);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }

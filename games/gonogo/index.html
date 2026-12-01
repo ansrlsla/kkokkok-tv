@@ -124,10 +124,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkgonogo.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkgonogo.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -166,7 +168,8 @@ button, select { font: inherit; color: inherit; }
     var seq = []; for (var i = 0; i < cfg.count; i++) { var go = R() < .7, isT = cfg.not ? !go : go; seq.push(isT ? ti : others[Math.floor(R() * others.length)]); }
     return { cfg: cfg, ti: ti, seq: seq };
   }
-  var L = null, run = null, stage = $('stage');
+  var L = null, run = null, stage = $('stage'), hintedThis = false;
+  function weakOf() { var t = T[L.ti]; return { game: 'gonogo', key: L.cfg.not ? 'not' + L.ti : 'go' + L.ti, label: L.cfg.not ? t[1] + t[2] + ' 참고 나머지 잡기' : t[1] + '만 잡기', area: 'memory' }; }
   function renderRule() {
     var r = $('rule'); r.replaceChildren(); var t = T[L.ti];
     var pic = document.createElement('span'); pic.className = 'pic' + (L.cfg.not ? ' no' : ''); pic.textContent = t[0];
@@ -174,8 +177,9 @@ button, select { font: inherit; color: inherit; }
     r.appendChild(pic); r.appendChild(txt);
   }
   function open(p, announce) {
-    stopRun(); pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); stage.replaceChildren(); $('meter').style.width = '0';
+    stopRun(); pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); stage.replaceChildren(); $('meter').style.width = '0'; hintedThis = false;
     $('winCover').hidden = true; renderRule(); renderBar();
+    if (P()) P().reset();
     if (announce === false) return;
     if (solved[pos] && announce === true) { speak(['solved']); return; }
     begin(announce === 'intro');
@@ -200,7 +204,7 @@ button, select { font: inherit; color: inherit; }
   }
   function spawn(me, k) {
     var r = stage.getBoundingClientRect(), s = Math.round(Math.max(84, Math.min(140, Math.min(r.width, r.height) * .22)));
-    var x, y, tries = 0; do { x = 10 + Math.random() * (r.width - s - 20); y = 10 + Math.random() * (r.height - s - 20); tries++; } while (tries < 20 && me.live.some(function (o) { return Math.hypot(o.x - x, o.y - y) < s * 1.2; }));
+    var x, y, tries = 0; do { x = 10 + Math.random() * (r.width - s - 20); y = 10 + Math.random() * (r.height - s - 20); tries++; } while (tries < 20 && (me.live.some(function (o) { return Math.hypot(o.x - x, o.y - y) < s * 1.2; }) || (x + s > r.width - 76 && y + s > r.height - 76)));
     var b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.style.setProperty('--s', s + 'px'); b.style.left = x + 'px'; b.style.top = y + 'px'; b.textContent = T[k][0]; b.dataset.go = isGo(k) ? 1 : 0;
     var item = { el: b, k: k, x: x, y: y, gone: false };
     b.addEventListener('pointerdown', function (e) { e.preventDefault(); unlock(); tap(me, item); });
@@ -214,16 +218,17 @@ button, select { font: inherit; color: inherit; }
   }
   function tap(me, item) {
     if (item.gone || me.done) return;
-    if (isGo(item.k)) { me.hits++; remove(me, item, 'hit'); tone(660 + me.hits * 15, .1, .07); if (me.hits % 4 === 0 && quiet()) speak(['good' + (1 + me.hits % 2)]); }
-    else { me.wrong++; item.el.classList.remove('bad'); void item.el.offsetWidth; item.el.classList.add('bad'); tone(200, .2, .07); if (quiet(1200)) speak(['oops']); }
+    if (isGo(item.k)) { me.hits++; remove(me, item, 'hit'); tone(660 + me.hits * 15, .1, .07); if (P()) P().right(Object.assign({ el: item.el }, weakOf())); if (me.hits % 4 === 0 && quiet()) speak(['good' + (1 + me.hits % 2)]); }
+    else { me.wrong++; item.el.classList.remove('bad'); void item.el.offsetWidth; item.el.classList.add('bad'); tone(200, .2, .07); if (P()) P().wrong(weakOf()); if (quiet(1200)) speak(['oops']); }
   }
   function finish(me) {
     me.done = true; var ok = me.wrong <= L.cfg.allow && me.hits >= Math.ceil(me.goCount * .6);
     var stat = '잡은 것 ' + me.hits + '/' + me.goCount + ' · 참기 실수 ' + me.wrong + '번';
-    if (!ok) { speak(['retry']); $('winPic').textContent = '💪'; $('winTitle').textContent = '한 번 더!'; $('winText').textContent = stat; $('nextBtn').textContent = '다시 하기'; $('nextBtn').dataset.retry = 1; $('winCover').hidden = false; return; }
+    if (!ok) { speak(['retry']); var cover = $('winCover'); cover.classList.remove('kkp-win'); var oldBox = cover.querySelector('.kkp-win__box'); if (oldBox) oldBox.remove(); $('winPic').textContent = '💪'; $('winTitle').textContent = '한 번 더!'; $('winText').textContent = stat; $('nextBtn').textContent = '다시 하기'; $('nextBtn').dataset.retry = 1; $('winCover').hidden = false; return; }
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = T[L.ti][0]; $('winTitle').textContent = '해냈어!'; $('winText').textContent = stat + ' · 별 ' + state.stars + '개'; $('nextBtn').textContent = '다음 판'; $('nextBtn').dataset.retry = ''; $('winCover').hidden = false; }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = T[L.ti][0]; $('winTitle').textContent = '해냈어!'; $('winText').textContent = stat + ' · 별 ' + state.stars + '개'; $('nextBtn').textContent = '다음 판'; $('nextBtn').dataset.retry = ''; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'gonogo', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -233,7 +238,7 @@ button, select { font: inherit; color: inherit; }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
-  $('hintBtn').addEventListener('click', function () { unlock(); if (L) speak([(L.cfg.not ? 'n' : 't') + L.ti]); });
+  $('hintBtn').addEventListener('click', function () { unlock(); if (L) { speak([(L.cfg.not ? 'n' : 't') + L.ti]); if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); } } });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, 'intro'); });
   $('nextBtn').addEventListener('click', function () { unlock(); if ($('nextBtn').dataset.retry) { $('winCover').hidden = true; $('nextBtn').dataset.retry = ''; begin(false); } else open(pos + 1, 'play'); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, 'play'); });

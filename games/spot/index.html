@@ -126,10 +126,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkspot.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkspot.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -165,7 +167,11 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return { diffs: 7, items: 22 };
     return { diffs: 5, items: Math.min(14 + level, 20) };
   }
-  var L = null, found = {}, lastAct = 0, busy = false, sq = 0;
+  var L = null, found = {}, lastAct = 0, busy = false, sq = 0, hintedThis = false;
+  function weakOf() {
+    if (L.type === 'shadow') return { game: 'spot', key: 'shadow', label: '그림자 주인 찾기', area: 'memory' };
+    return { game: 'spot', key: 'diffs' + L.diffs.length, label: '다른 그림 ' + L.diffs.length + '곳 찾기', area: 'memory' };
+  }
   function makeLevel(level) {
     var R = rng(level * 2711 + (state.diff === 'easy' ? 1 : state.diff === 'hard' ? 7 : 4));
     if (level % 3 === 2) {     // every third level: shadow matching, 5 questions
@@ -191,8 +197,9 @@ button, select { font: inherit; color: inherit; }
     return { type: 'spot', bg: sc.bg, left: items, right: right, diffs: diffs };
   }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); found = {}; sq = 0; busy = false; lastAct = performance.now(); $('winCover').hidden = true;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); found = {}; sq = 0; busy = false; lastAct = performance.now(); $('winCover').hidden = true; hintedThis = false;
     renderBar(); render();
+    if (P()) P().reset();
     if (announce) speak([solved[pos] ? 'solved' : (L.type === 'shadow' ? 'shadow' : 'intro')]);
   }
   function renderBar() {
@@ -230,6 +237,7 @@ button, select { font: inherit; color: inherit; }
     var es = parseFloat(getComputedStyle(sc).getPropertyValue('--es')) || 48;
     if (best >= 0 && bd < es * 1.1) {
       found[best] = 1; tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3)]); render();
+      if (P()) P().right(weakOf());
       if (Object.keys(found).length >= L.diffs.length) win('win');
     } else {
       var m = document.createElement('div'); m.className = 'miss'; m.textContent = '🤔'; m.style.left = x * 100 + '%'; m.style.top = y * 100 + '%'; sc.appendChild(m); setTimeout(function () { m.remove(); }, 700); tone(260, .12, .05);
@@ -239,18 +247,22 @@ button, select { font: inherit; color: inherit; }
     if (busy) return; unlock(); lastAct = performance.now();
     if (e === L.qs[sq].answer) {
       busy = true; btn.classList.add('right'); var sil = document.querySelector('.silhouette'); if (sil) sil.style.filter = 'none'; tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3)]);
+      if (P()) P().right(Object.assign({ el: btn }, weakOf()));
       setTimeout(function () { sq++; busy = false; if (sq >= L.qs.length) return win('winShadow'); render(); speak(['shadow']); }, 1300);
-    } else { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrongShadow']); }
+    } else { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrongShadow']);
+      if (P()) P().wrong(weakOf()); }
   }
   function giveHint() {
     if (!L || L.type !== 'spot') return; var i = L.diffs.findIndex(function (_, k) { return !found[k]; }); if (i < 0) return;
     document.querySelectorAll('.scene').forEach(function (sc) { var rg = ringAt(L.diffs[i], true); sc.appendChild(rg); setTimeout(function () { rg.remove(); }, 3500); });
     speak(['hint']); lastAct = performance.now();
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
   setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && L && L.type === 'spot' && performance.now() - lastAct > 20000) giveHint(); }, 1000);
   function win(line) {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak([line]); tone(1047, .4, .1);
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1700);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'spot', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1700);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
