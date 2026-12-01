@@ -41,7 +41,7 @@ button, select { font: inherit; color: inherit; }
 .scene .fence { left: 0; right: 0; bottom: 26vh; width: 100%; opacity: .5; }
 @keyframes sunSpin { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translateX(26px); } }
-.app { position: relative; z-index: 1; height: 100%; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 6px;
+.app { position: relative; z-index: 1; width: 100%; max-width: 1240px; margin-inline: auto; height: 100%; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 6px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; }
@@ -91,8 +91,8 @@ button, select { font: inherit; color: inherit; }
 .field { position: relative; min-height: 0; border-radius: 30px; padding: clamp(10px, 1.8vw, 20px); overflow: hidden;
   background-color: #FFFDF3;
   background-image:
-    linear-gradient(90deg, rgb(226 106 96 / .11) 50%, transparent 50%),
-    linear-gradient(180deg, rgb(226 106 96 / .11) 50%, transparent 50%);
+    linear-gradient(90deg, rgb(226 106 96 / .095) 50%, transparent 50%),
+    linear-gradient(180deg, rgb(226 106 96 / .095) 50%, transparent 50%);
   background-size: 34px 34px;
   box-shadow: 0 0 0 5px #FFFDF7, 0 0 0 9px rgb(226 106 96 / .35), 0 14px 22px rgb(110 80 30 / .22); }
 .field::after { content: ''; position: absolute; inset: 7px; border-radius: 24px; border: 3px dashed rgb(226 106 96 / .32); pointer-events: none; }
@@ -369,7 +369,7 @@ button, select { font: inherit; color: inherit; }
     var rows = Math.ceil(frames / cols), gap = 18, pad = 8, g = 5;
     box.style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
     var fw = (r.width - (cols - 1) * gap) / cols, fh = (r.height - (rows - 1) * gap) / rows;
-    var sz = Math.floor(Math.max(20, Math.min((fw - pad * 2 - g * 4) / 5, (fh - pad * 2 - g) / 2, 104)));
+    var sz = Math.floor(Math.max(20, Math.min((fw - pad * 2 - g * 4) / 5, (fh - pad * 2 - g) / 2, 132)));
     box.style.setProperty('--sz', sz + 'px');
   }
   function slotOf(btn) { return btn.parentNode; }
