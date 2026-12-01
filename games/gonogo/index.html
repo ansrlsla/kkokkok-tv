@@ -138,6 +138,8 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 480px) { .bar { min-height: 52px; gap: 5px; } .left, .nav, .tools { gap: 5px; } .stars { font-size: 1.2rem; padding: 2px 9px 2px 4px; } .stars svg { width: 24px; height: 24px; } .level { font-size: .88rem; padding: 5px 10px; } .round { width: 46px; height: 46px; }
   .rule { font-size: .95rem; padding: 5px 10px; gap: 7px; } .ocean { border-radius: 22px; } }
 @media (prefers-reduced-motion: reduce) { .rays, .kelp, .bubbles i, .waves { animation: none !important; } }
+.swapflash { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 6; padding: 14px 34px; border-radius: 999px; background: #FF7A3D; color: #fff; font-size: clamp(2rem, 6vw, 3.2rem); box-shadow: 0 6px 0 #C8531F; animation: swapIn .5s cubic-bezier(.2,1.6,.4,1); pointer-events: none; }
+@keyframes swapIn { from { transform: translate(-50%, -50%) scale(.3); } }
 </style>
 </head>
 <body>
@@ -220,7 +222,7 @@ button, select { font: inherit; color: inherit; }
   // 잡으면 안 되는 것 — 바다 친구도 있고, 사람이 버린 물건도 있다(색이 다르게 보인다)
   var OTHERS = ['🐟', '🐙', '🦀', '🐢', '🐳', '🦐', '🦑', '🐚', '⭐', '🦞', '🐡',
     '🥾', '🥫', '🧦', '🍌', '🥤', '🧴', '📦', '🧢'];
-  var LINES = { intro: '예준아, 말하는 친구만 콕 눌러! 다른 건 꾹 참아!', oops: '앗, 그건 참아야 해!', good1: '좋아!', good2: '잘 잡았어!', hold: '잘 참았어!', win: '정말 잘 참고 잘 잡았어! 최고야!',
+  var LINES = { swap: '바꿔! 이제부터는 규칙이 달라!', intro: '예준아, 말하는 친구만 콕 눌러! 다른 건 꾹 참아!', oops: '앗, 그건 참아야 해!', good1: '좋아!', good2: '잘 잡았어!', hold: '잘 참았어!', win: '정말 잘 참고 잘 잡았어! 최고야!',
     retry: '아쉬워! 한 번 더 해 볼까?', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', ready: '준비, 시작!', fast: '이번엔 조금 더 빨라!' };
   THEMES.forEach(function (t, i) { LINES['t' + i] = t.say + '만 잡아! 다른 건 참아!'; LINES['n' + i] = t.say + '는 참고, 나머지를 다 잡아!'; });
 
@@ -250,12 +252,17 @@ button, select { font: inherit; color: inherit; }
     var R = rng(level * 3301 + 7), cfg = setup(level), ti = Math.floor(R() * THEMES.length);
     var pool = OTHERS.filter(function (e) { return THEMES[ti].family.indexOf(e) < 0; });
     var seq = [];
+    // 바꿔!: 보통은 8판부터 세 판에 한 번, 어려움은 5판부터 — 판 중간에 잡을 것이 바뀐다 (규칙을 바꿔 생각하는 힘)
+    var sw = state.diff === 'easy' ? false : state.diff === 'hard' ? level >= 4 && level % 3 === 0 : level >= 7 && level % 3 === 0;
+    var ti2 = sw ? (ti + 1 + Math.floor(R() * (THEMES.length - 1))) % THEMES.length : -1, swAt = sw ? Math.floor(cfg.count / 2) : -1;
     for (var i = 0; i < cfg.count; i++) {
-      var go = R() < .7, isT = cfg.not ? !go : go;
-      var k = isT ? THEMES[ti].family[Math.floor(R() * THEMES[ti].family.length)] : pool[Math.floor(R() * pool.length)];
-      seq.push({ e: k, go: cfg.not ? k !== null && !THEMES[ti].family.includes(k) : THEMES[ti].family.includes(k) });
+      var tt = sw && i >= swAt ? ti2 : ti, nott = cfg.not && !(sw && i >= swAt);
+      var pl = OTHERS.filter(function (e) { return THEMES[tt].family.indexOf(e) < 0; }), go = R() < .7, isT = nott ? !go : go;
+      var k = isT ? THEMES[tt].family[Math.floor(R() * THEMES[tt].family.length)] : pl[Math.floor(R() * pl.length)];
+      seq.push({ e: k, go: nott ? k !== null && !THEMES[tt].family.includes(k) : THEMES[tt].family.includes(k) });
     }
-    return { cfg: cfg, ti: ti, seq: seq };
+    void pool;
+    return { cfg: cfg, ti: ti, seq: seq, ti2: ti2, swAt: swAt };
   }
   var L = null, run = null, stage = $('stage'), hintedThis = false;
   function weakOf() { var t = THEMES[L.ti]; return { game: 'gonogo', key: L.cfg.not ? 'not' + L.ti : 'go' + L.ti, label: L.cfg.not ? t.name + ' 참고 나머지 잡기' : t.name + '만 잡기', area: 'memory' }; }
@@ -277,6 +284,7 @@ button, select { font: inherit; color: inherit; }
     var r = $('ready'); r.classList.toggle('off', !on); if (on) { $('readyText').textContent = '준비!'; setTimeout(function () { if (!$('ready').classList.contains('off')) $('readyText').textContent = '시작!'; }, 1300); }
   }
   function begin(withIntro) {
+    if (L && L.ti2 >= 0 && L.ti === L.ti2) { L = makeLevel(pos); renderRule(); }
     stopRun(); stage.querySelectorAll('.it, .missmark').forEach(function (e) { e.remove(); }); $('meter').style.width = '0';
     var ids = withIntro ? ['intro', (L.cfg.not ? 'n' : 't') + L.ti] : [(L.cfg.not ? 'n' : 't') + L.ti];
     if (!withIntro && pos > 0 && setup(pos).life < setup(pos - 1).life - 250) ids.unshift('fast');
@@ -292,6 +300,12 @@ button, select { font: inherit; color: inherit; }
     if (me.done || me !== run) return;
     if (me.i >= L.seq.length) { if (!me.live.length) finish(me); else me.timers.push(setTimeout(function () { next(me); }, 260)); return; }
     if (me.live.length >= L.cfg.both) { me.timers.push(setTimeout(function () { next(me); }, 160)); return; }
+    if (me.i === L.swAt && !me.switched) {
+      if (me.live.length) { me.timers.push(setTimeout(function () { next(me); }, 200)); return; }
+      me.switched = true; L.ti = L.ti2; L.cfg = Object.assign({}, L.cfg, { not: false }); renderRule(); tone(660, .12, .08); setTimeout(function () { tone(880, .14, .08); }, 140);
+      var bw = document.createElement('div'); bw.className = 'swapflash'; bw.textContent = '🔄 바꿔!'; stage.appendChild(bw); setTimeout(function () { bw.remove(); }, 2400);
+      speak(['swap', 't' + L.ti]); me.timers.push(setTimeout(function () { next(me); }, 3600)); return;
+    }
     spawn(me, L.seq[me.i++]); $('meter').style.width = (me.i / L.seq.length * 100) + '%';
     me.timers.push(setTimeout(function () { next(me); }, L.cfg.gap + (L.cfg.both > 1 ? L.cfg.life * .45 : L.cfg.life)));
   }
