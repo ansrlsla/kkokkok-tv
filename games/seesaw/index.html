@@ -78,17 +78,17 @@ button, select { font: inherit; color: inherit; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 시소 */
 .stage { position: relative; min-height: 0; display: grid; place-items: center; }
-.seesaw { position: relative; width: 100%; max-width: 620px; aspect-ratio: 400 / 236; max-height: 100%; }
+.seesaw { position: relative; width: 100%; max-width: 660px; aspect-ratio: 400 / 300; max-height: 100%; }
 .seesaw svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .beam, .pan { transition: transform .55s cubic-bezier(.3, 1.35, .4, 1); }
 .pan { transition: transform .55s cubic-bezier(.3, 1.35, .4, 1); }
 .seesaw .hintglow { opacity: 0; transition: opacity .25s; }
 .seesaw.glow .hintglow { opacity: 1; }
-.side { position: absolute; top: 6%; width: 42%; height: 62%; border: 0; background: transparent; cursor: pointer; border-radius: 22px; }
+.side { position: absolute; top: 6%; width: 44%; height: 56%; border: 0; background: transparent; cursor: pointer; border-radius: 22px; }
 .side.l { left: 0; } .side.r { right: 0; }
 .side:active { background: rgb(255 255 255 / .25); }
 .side:focus-visible { outline: 4px solid #FFB42B; outline-offset: 2px; }
-.side span { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+.side span { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); white-space: nowrap;
   font-size: .78rem; color: #7A4E1E; background: rgb(255 253 247 / .92); border-radius: 999px; padding: 2px 8px; box-shadow: 0 2px 0 rgb(150 95 50 / .2); }
 .balanced { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); padding: 3px 14px; border-radius: 999px;
   background: linear-gradient(180deg, #FFD166, #FF9F45); color: #4A2A00; box-shadow: 0 3px 0 #C98410; font-size: clamp(.9rem, 2.4vw, 1.1rem);
@@ -179,29 +179,29 @@ button, select { font: inherit; color: inherit; }
   <div class="say"><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
   <main class="stage">
     <div class="seesaw" id="seesaw">
-      <svg viewBox="0 0 400 236" aria-hidden="true">
-        <ellipse cx="200" cy="222" rx="120" ry="9" fill="#3E6B8C" opacity=".16"/>
-        <path d="M200 120L164 218h72z" fill="#8A6FE0" stroke="#6B4FC0" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M186 206h28l6 12h-40z" fill="#6B4FC0" opacity=".55"/>
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <ellipse cx="200" cy="286" rx="126" ry="9" fill="#3E6B8C" opacity=".16"/>
+        <path d="M200 168L162 280h76z" fill="#8A6FE0" stroke="#6B4FC0" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M184 262h32l7 15h-46z" fill="#6B4FC0" opacity=".55"/>
         <g class="beam">
-          <rect x="24" y="112" width="352" height="16" rx="8" fill="#E0A15C" stroke="#9A5C24" stroke-width="3"/>
-          <rect x="30" y="114.5" width="340" height="4" rx="2" fill="#FFE3BC" opacity=".7"/>
-          <circle cx="200" cy="120" r="9" fill="#FFD166" stroke="#9A5C24" stroke-width="3"/>
+          <rect x="18" y="158" width="364" height="17" rx="8.5" fill="#E0A15C" stroke="#9A5C24" stroke-width="3"/>
+          <rect x="25" y="161" width="350" height="4" rx="2" fill="#FFE3BC" opacity=".7"/>
+          <circle cx="200" cy="166" r="10" fill="#FFD166" stroke="#9A5C24" stroke-width="3"/>
           <g class="pan" id="panL">
-            <path d="M40 128v22M120 128v22" stroke="#9A5C24" stroke-width="3"/>
-            <path d="M28 150h104l-14 34H42z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M34 158h92" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-            <text class="items" id="itemsL" x="80" y="146" text-anchor="middle" font-size="30" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
+            <path d="M36 175v22M124 175v22" stroke="#9A5C24" stroke-width="3"/>
+            <path d="M24 198h112l-16 42H40z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M32 207h96" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+            <text class="items" id="itemsL" x="80" y="192" text-anchor="middle" font-size="32" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
           </g>
           <g class="pan" id="panR">
-            <path d="M280 128v22M360 128v22" stroke="#9A5C24" stroke-width="3"/>
-            <path d="M268 150h104l-14 34H282z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M274 158h92" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-            <text class="items" id="itemsR" x="320" y="146" text-anchor="middle" font-size="30" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
+            <path d="M276 175v22M364 175v22" stroke="#9A5C24" stroke-width="3"/>
+            <path d="M264 198h112l-16 42H280z" fill="#FFF3D2" stroke="#C98A4B" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M272 207h96" stroke="#E0B277" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+            <text class="items" id="itemsR" x="320" y="192" text-anchor="middle" font-size="32" font-family="Noto Color Emoji, Apple Color Emoji, Segoe UI Emoji, sans-serif"></text>
           </g>
         </g>
-        <circle class="hintglow" cx="80" cy="164" r="46" fill="#FFD166" opacity="0"/>
-        <circle class="hintglow" cx="320" cy="164" r="46" fill="#FFD166" opacity="0"/>
+        <circle class="hintglow" cx="80" cy="214" r="50" fill="#FFD166" opacity="0"/>
+        <circle class="hintglow" cx="320" cy="214" r="50" fill="#FFD166" opacity="0"/>
       </svg>
       <button type="button" class="side l" id="pickL" aria-label="왼쪽이 더 무거워요"><span>왼쪽이 무거워</span></button>
       <button type="button" class="side r" id="pickR" aria-label="오른쪽이 더 무거워요"><span>오른쪽이 무거워</span></button>
@@ -337,9 +337,9 @@ button, select { font: inherit; color: inherit; }
     }
   }
   function tilt(deg) {
-    $('seesaw').querySelector('.beam').setAttribute('transform', 'rotate(' + deg + ' 200 120)');
-    $('panL').setAttribute('transform', 'rotate(' + (-deg) + ' 80 138)');
-    $('panR').setAttribute('transform', 'rotate(' + (-deg) + ' 320 138)');
+    $('seesaw').querySelector('.beam').setAttribute('transform', 'rotate(' + deg + ' 200 166)');
+    $('panL').setAttribute('transform', 'rotate(' + (-deg) + ' 80 186)');
+    $('panR').setAttribute('transform', 'rotate(' + (-deg) + ' 320 186)');
   }
   function renderQ() {
     var q = L[qi];
