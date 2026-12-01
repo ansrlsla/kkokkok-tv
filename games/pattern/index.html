@@ -317,9 +317,10 @@ button, select { font: inherit; color: inherit; }
     var stage = $('train').parentNode.getBoundingClientRect();
     var W = stage.width, H = stage.height, q = qs[qi];
     if (!q || !W) return;
+    if (H < 80) { setTimeout(layout, 140); return; }   // 아직 자리가 잡히기 전
     var n = q.seq.length;
     // 세 줄까지, 칸이 가장 커지는 줄 나눔을 고른다 (한 줄에 많이 놓을수록 칸은 작아진다)
-    var best = { cs: 0, per: n };
+    var best = { cs: 0, per: Math.min(n, 4), score: -1 };
     for (var per = Math.min(n, 2); per <= Math.min(n, 6); per++) {
       var rows = Math.ceil(n / per);
       if (rows > 3) continue;
@@ -327,7 +328,8 @@ button, select { font: inherit; color: inherit; }
       var cs = Math.min(csW, csH, 118), score = cs * (1 + 0.03 * per);
       if (score > best.score) best = { cs: cs, per: per, score: score };
     }
-    var csPick = Math.max(30, Math.floor(best.cs || 48)), perPick = best.per || n;
+    if (!(best.cs > 0)) { setTimeout(layout, 160); return; }
+    var csPick = Math.max(28, Math.floor(best.cs)), perPick = best.per;
     $('train').style.setProperty('--cs', csPick + 'px');
     renderTrain(csPick, perPick);
   }
@@ -480,6 +482,7 @@ button, select { font: inherit; color: inherit; }
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (qi < qs.length) layout(); });
+  if (window.ResizeObserver) new ResizeObserver(function () { if (qi < qs.length) layout(); }).observe(document.querySelector('.stage'));
   open(pos, false);
   requestAnimationFrame(layout);
   if (/[?&]test\b/.test(location.search)) window.__kk = { get q() { return qs[qi]; }, get qi() { return qi; }, get bi() { return bi; }, all: makeLevel };
