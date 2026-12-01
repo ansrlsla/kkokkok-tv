@@ -367,8 +367,8 @@ button, select { font: inherit; color: inherit; }
       tilt(-14);   // 왼쪽이 무거우니 왼쪽이 내려가 있어요
     }
     panItems($('itemsL'), leftItems);
-    panItems($('itemsR'), rightItems);
-    storePan(q);
+    if (q.type === 'balance') { q._placed = q._placed || []; panItems($('itemsR'), q._placed); }
+    else panItems($('itemsR'), rightItems);
     renderAddState();
     speak(q.type === 'pick' ? ['qheavy'] : ['balance']);
   }
