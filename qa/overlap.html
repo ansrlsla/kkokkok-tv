@@ -109,6 +109,7 @@
   }
 
   function run(i) {
+    if (SHOW) { showOne(decodeURIComponent(SHOW[1])); return; }
     if (i >= PAGES.length) {
       var bad = report.filter(function (r) { return r.hits.length || !r.m; });
       status.textContent = 'DONE ' + PAGES.length + ' pages × 2 sizes · 문제: ' + bad.length;
@@ -129,6 +130,27 @@
       });
     });
   }
+  // ?show=games/sudoku/index.html 처럼 한 장만 390px로 띄우고 시작까지 눌러 놓는다 (눈으로 보는 점검)
+  function showOne(page) {
+    var f = document.getElementById('frame1');
+    f.style.width = '390px'; f.style.height = '844px';
+    document.getElementById('frame2').style.display = 'none';
+    status.textContent = 'show ' + page + ' (390×844)';
+    window.__shown = true;
+    f.onload = function () {
+      setTimeout(function () {
+        try {
+          var d = f.contentDocument, w = f.contentWindow;
+          try { w.Element.prototype.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+          try { w.Element.prototype.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+          var b = d.getElementById('startBtn'); if (b) b.click();
+        } catch (e) { /* ignore */ }
+      }, 600);
+    };
+    f.src = ROOT + page + (page.indexOf('?') < 0 ? '?test' : '&test');
+  }
+
+  var SHOW = /[?&]show=([^&]+)/.exec(location.search);
   run(0);
 })();
 </script>
