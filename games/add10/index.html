@@ -388,9 +388,10 @@ button, select { font: inherit; color: inherit; }
     var more = q.type === 'add' ? q.b : q.need;
     var sum = q.type === 'add' ? q.a + q.b : q.total;
     [[have, ''], ['+', 'op'], [more, ''], ['=', 'op'], [sum, 'sum']].forEach(function (p) { box.appendChild(tile(p[0], p[1])); });
+    box.setAttribute('aria-label', have + ' 더하기 ' + more + '는 ' + sum);
     box.classList.add('is-on');
   }
-  function bondOff() { $('bond').classList.remove('is-on'); $('bond').replaceChildren(); }
+  function bondOff() { $('bond').classList.remove('is-on'); $('bond').removeAttribute('aria-label'); $('bond').replaceChildren(); }
   function renderRound() {
     var q = qs[qi]; if (!q) return;
     busy = false; misses = 0; hintedThis = false; placed = 0; slots = []; lastAct = performance.now();
