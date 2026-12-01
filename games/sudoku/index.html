@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>예준이 꼬마 스도쿠</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFF6E4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* Layout: same frame as the other games: top bar, a big "listen again" button, then a grid of letter cards. */
+:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --line: #E9E1EF; --yolk: #FFB42B; --good: #2FB57C; --bad: #E5533D;
+  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+button, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid var(--yolk); outline-offset: 3px; }
+.app { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px;
+  padding-block: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.left, .nav, .tools { display: flex; align-items: center; gap: 10px; }
+.stars { display: flex; align-items: center; gap: 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); font-variant-numeric: tabular-nums; }
+.stars svg { width: 40px; height: 40px; }
+.level { font-size: clamp(1rem, 2.6vw, 1.4rem); color: var(--soft); text-align: center; }
+.level b { font-weight: 400; color: var(--ink); }
+.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .25); display: grid; place-items: center; cursor: pointer; }
+.round:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(74 63 107 / .25); }
+.round:disabled { opacity: .35; }
+.round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+.ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
+.listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
+.listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
+.listen svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dots { display: flex; gap: 8px; }
+.dot { width: 18px; height: 18px; border-radius: 50%; border: 3px solid rgb(74 63 107 / .25); }
+.dot.on { background: var(--good); border-color: var(--good); }
+.grid { min-height: 0; display: grid; gap: clamp(10px, 2vw, 18px); align-content: center; justify-content: center; }
+.cardbtn { border: 0; border-radius: 22px; background: var(--sheet); box-shadow: 0 5px 0 rgb(74 63 107 / .18); cursor: pointer; display: grid; place-items: center; font-size: var(--fs, 3rem); line-height: 1.05; padding: 6px; min-width: 0; }
+.cardbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
+.cardbtn.right { background: var(--good); color: #fff; animation: pop .4s ease-out; }
+.cardbtn.wrong { animation: shake .4s; background: #FBE0DB; }
+@keyframes pop { 50% { transform: scale(1.12); } }
+@keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+.bubble { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: min(96%, 40rem); padding: 8px 18px; border-radius: 18px; background: var(--sheet); box-shadow: 0 3px 0 rgb(74 63 107 / .2); font-size: clamp(1.1rem, 2.8vw, 1.5rem); text-align: center; pointer-events: none; z-index: 3; }
+.cover { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); background: rgb(255 246 228 / .96); text-align: center; overflow-y: auto; }
+.card { display: grid; justify-items: center; gap: 16px; width: min(100%, 40rem); }
+.card h1, .card h2 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1.1; }
+.card p { margin: 0; font-size: clamp(1.1rem, 3vw, 1.4rem); color: var(--soft); }
+.big { font-size: clamp(5rem, 18vmin, 9rem); line-height: 1; }
+.go { border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.8rem, 5vw, 2.4rem); padding: 18px 52px; cursor: pointer; box-shadow: 0 5px 0 #C98410; }
+.parent { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; font-size: 1rem; color: var(--soft); }
+.parent select { font-size: 1rem; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--sheet); color: var(--ink); }
+.link { border: 0; background: none; color: var(--soft); text-decoration: underline; cursor: pointer; font-size: 1rem; padding: 8px; }
+.back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
+.back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.play { min-height: 0; display: grid; grid-template-columns: auto auto; gap: 24px; place-content: center; align-items: center; padding: 8px 14px 14px; }
+@media (orientation: portrait) { .play { grid-template-columns: auto; } }
+.board { display: grid; background: #4A3F6B; gap: 2px; padding: 4px; border-radius: 18px; box-shadow: 0 5px 0 rgba(74,63,107,.25); }
+.cell { width: var(--cs); height: var(--cs); background: #fff; border: 0; padding: 0; display: grid; place-items: center; font-size: calc(var(--cs) * .64); line-height: 1; cursor: pointer; }
+.cell.given { background: #F3EEFA; cursor: default; }
+.cell.sel { background: #FFF1C2; box-shadow: inset 0 0 0 4px #FFB42B; }
+.cell.ok { animation: pop .35s; }
+.cell.bad { animation: shake .4s; background: #FFD6D6; }
+.cell.clash { background: #FFD6D6; }
+.cell.glow { box-shadow: inset 0 0 0 5px #2FB57C; animation: pulse .6s 4; }
+.cell.br { margin-right: 4px; } .cell.bb { margin-bottom: 4px; }
+.pal { display: grid; gap: 12px; }
+.sym { width: clamp(70px, 10vw, 96px); height: clamp(70px, 10vw, 96px); border-radius: 22px; border: 4px solid #E7DDF0; background: #fff; font-size: clamp(44px, 6.5vw, 62px); line-height: 1; cursor: pointer; padding: 0; box-shadow: 0 4px 0 rgba(74,63,107,.15); }
+.sym:active { transform: translateY(3px); }
+@keyframes pop { 50% { transform: scale(1.15); } }
+@keyframes pulse { 50% { box-shadow: inset 0 0 0 9px #2FB57C; } }
+@keyframes shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+</style>
+</head>
+<body>
+<div class="app" style="grid-template-rows: auto minmax(0, 1fr);">
+  <header class="bar">
+    <div class="left">
+      <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
+      <div class="stars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#FFC23C" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="starCount">0</span></div>
+    </div>
+    <div class="nav">
+      <button type="button" class="round" id="prevBtn" aria-label="전 판"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="level" id="levelText">판 1</div>
+      <button type="button" class="round" id="fwdBtn" aria-label="다음 판"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="tools">
+      <button type="button" class="round" id="hintBtn" aria-label="힌트"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button>
+      <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+  </header>
+  <main class="play" id="play"><div class="board" id="board"></div><div class="pal" id="pal"></div></main>
+</div>
+<div class="bubble" id="bubble" hidden></div>
+
+<section class="cover" id="startCover">
+  <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
+  <div class="card">
+    <div class="big" aria-hidden="true">🍓</div>
+    <h1>예준이 꼬마 스도쿠</h1>
+    <p>가로줄, 세로줄, 굵은 네모 안에 같은 그림이 한 번씩만 들어가요</p>
+    <button type="button" class="go" id="startBtn">시작!</button>
+    <div class="parent">
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (4×4, 빈칸 3~7개)</option><option value="normal">보통 (4×4 빈칸 4~10개 → 6×6)</option><option value="hard">어려움 (6×6)</option></select></label>
+      <button type="button" class="link" id="resetBtn">처음부터 다시</button>
+    </div>
+  </div>
+</section>
+<section class="cover" id="winCover" hidden>
+  <div class="card">
+    <div class="big" id="winPic" aria-hidden="true">🍓</div>
+    <h2>다 채웠어!</h2>
+    <p id="winText"></p>
+    <button type="button" class="go" id="nextBtn">다음 판</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem('kksudoku.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem('kksudoku.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
+  };
+  var LINES = { intro: '예준아, 한 줄에 같은 그림이 두 번 나오면 안 돼! 빈칸에 들어갈 그림을 찾아 봐!', row: '옆으로 같은 줄에 벌써 있어!', col: '위아래 줄에 벌써 있어!', box: '이 네모 안에 벌써 있어!',
+    wrong: '다시 생각해 봐!', good1: '맞았어!', good2: '딱 맞아!', pickcell: '빈칸을 먼저 눌러 봐!', hint: '반짝이는 칸을 채워 봐!', win: '다 채웠어! 정말 똑똑해!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', more: '이번엔 빈칸이 더 많아졌어!', big: '이번엔 그림이 여섯 개야!' };
+  var SETS = [['🍎', '🍌', '🍇', '🍓', '🍊', '🍉'], ['🐶', '🐱', '🐰', '🐻', '🐸', '🐷'], ['🚗', '🚌', '🚀', '⛵', '🚲', '🚂'], ['⭐', '🌙', '☀️', '🌈', '❄️', '⚡'], ['🔴', '🟡', '🔵', '🟢', '🟣', '🟠'], ['🐠', '🐙', '🦀', '🐳', '🐢', '🦈']];
+
+  var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
+  function speak(ids) {
+    var text = ids.map(function (i) { return LINES[i] || ''; }).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 2600);
+    if (!audio) return;
+    var my = ++token; playing.forEach(function (s) { try { s.stop(); } catch (e) { /* done */ } }); playing = [];
+    Promise.all(ids.map(load)).then(function (bufs) { if (my !== token) return; var t = audio.currentTime + .05; bufs.forEach(function (buf) { var s = audio.createBufferSource(); s.buffer = buf; s.connect(gain); s.start(t); playing.push(s); t += buf.duration + .1; }); }, function () {});
+  }
+  function tone(f, d, v) { if (!audio) return; try { var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; g.gain.setValueAtTime(v || .07, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + .02); } catch (e) { /* ignore */ } }
+
+  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
+  function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function setup(level) {
+    if (state.diff === 'easy') return { n: 4, blanks: Math.min(7, 3 + Math.floor(level / 2)) };
+    if (state.diff === 'hard') return { n: 6, blanks: Math.min(22, 12 + level) };
+    if (level < 12) return { n: 4, blanks: Math.min(10, 4 + Math.floor(level / 2)) };
+    return { n: 6, blanks: Math.min(20, 8 + (level - 12)) };
+  }
+  function shuffle(a, R) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function dims(n) { return n === 4 ? [2, 2] : [2, 3]; }  // box rows, box cols
+  function solve(g, n, limit) {
+    var br = dims(n)[0], bc = dims(n)[1], count = 0;
+    (function rec() {
+      if (count >= limit) return; var at = g.indexOf(-1); if (at < 0) { count++; return; }
+      var r = Math.floor(at / n), c = at % n;
+      for (var v = 0; v < n; v++) { if (fits(g, n, r, c, v)) continue; g[at] = v; rec(); g[at] = -1; if (count >= limit) return; }
+    })();
+    return count;
+  }
+  function fits(g, n, r, c, v) {
+    var br = dims(n)[0], bc = dims(n)[1];
+    for (var k = 0; k < n; k++) { if (g[r * n + k] === v && k !== c) return 'row'; if (g[k * n + c] === v && k !== r) return 'col'; }
+    var r0 = r - r % br, c0 = c - c % bc; for (var i = r0; i < r0 + br; i++) for (var j = c0; j < c0 + bc; j++) if ((i !== r || j !== c) && g[i * n + j] === v) return 'box';
+    return '';
+  }
+  function makeLevel(level) {
+    var R = rng(level * 6173 + 41), cfg = setup(level), n = cfg.n, br = dims(n)[0], bc = dims(n)[1], sol = [];
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) sol.push((bc * (r % br) + Math.floor(r / br) + c) % n);
+    // shuffle symbols, rows within bands, bands, columns within stacks, stacks
+    var sym = shuffle(Array.from({ length: n }, function (_, i) { return i; }), R);
+    var bands = shuffle(Array.from({ length: n / br }, function (_, i) { return i; }), R), rows = []; bands.forEach(function (b) { shuffle(Array.from({ length: br }, function (_, i) { return b * br + i; }), R).forEach(function (x) { rows.push(x); }); });
+    var stacks = shuffle(Array.from({ length: n / bc }, function (_, i) { return i; }), R), cols = []; stacks.forEach(function (s) { shuffle(Array.from({ length: bc }, function (_, i) { return s * bc + i; }), R).forEach(function (x) { cols.push(x); }); });
+    var full = []; for (r = 0; r < n; r++) for (c = 0; c < n; c++) full.push(sym[sol[rows[r] * n + cols[c]]]);
+    // empty cells one by one while the answer stays the only one
+    var puzzle = full.slice(), order = shuffle(Array.from({ length: n * n }, function (_, i) { return i; }), R), blanks = 0;
+    for (var k = 0; k < order.length && blanks < cfg.blanks; k++) { var at = order[k], keep = puzzle[at]; puzzle[at] = -1; if (solve(puzzle.slice(), n, 2) === 1) blanks++; else puzzle[at] = keep; }
+    var set = SETS[Math.floor(R() * SETS.length)].slice(0, n);
+    return { n: n, full: full, puzzle: puzzle, now: puzzle.slice(), set: set, blanks: blanks };
+  }
+  var L = null, sel = -1, lastAct = 0, mistakes = 0;
+  function layout() {
+    var play = $('play').getBoundingClientRect(), portrait = window.matchMedia('(orientation: portrait)').matches, n = L.n;
+    var avail = portrait ? Math.min(play.width - 40, play.height - 260) : Math.min(play.height - 30, play.width - 260);
+    var cs = Math.floor(Math.max(44, Math.min(120, (avail - 12 - n * 2) / n)));
+    $('board').style.setProperty('--cs', cs + 'px'); $('board').style.gridTemplateColumns = 'repeat(' + n + ', auto)';
+    $('pal').style.gridTemplateColumns = portrait ? 'repeat(' + n + ', auto)' : 'repeat(' + (n > 4 ? 2 : 1) + ', auto)';
+  }
+  function render() {
+    var b = $('board'), n = L.n, br = dims(n)[0], bc = dims(n)[1]; b.replaceChildren();
+    L.now.forEach(function (v, i) {
+      var r = Math.floor(i / n), c = i % n, el = document.createElement('button'); el.type = 'button';
+      el.className = 'cell' + (L.puzzle[i] >= 0 ? ' given' : '') + (i === sel ? ' sel' : '') + (c % bc === bc - 1 && c < n - 1 ? ' br' : '') + (r % br === br - 1 && r < n - 1 ? ' bb' : '');
+      el.textContent = v >= 0 ? L.set[v] : ''; el.dataset.i = i; el.addEventListener('click', function () { tapCell(i); }); b.appendChild(el);
+    });
+    var p = $('pal'); p.replaceChildren();
+    L.set.forEach(function (s, v) { var e = document.createElement('button'); e.type = 'button'; e.className = 'sym'; e.textContent = s; e.dataset.v = v; e.addEventListener('click', function () { tapSym(v); }); p.appendChild(e); });
+    layout();
+  }
+  function cellEl(i) { return $('board').children[i]; }
+  function tapCell(i) { unlock(); lastAct = performance.now(); if (solved[pos] || L.puzzle[i] >= 0 || L.now[i] === L.full[i]) return; sel = i; tone(500, .05, .04); render(); }
+  function tapSym(v) {
+    unlock(); lastAct = performance.now(); if (solved[pos]) return;
+    if (sel < 0) { // no cell chosen: pick the first empty cell that needs this picture... no, ask for a cell first
+      speak(['pickcell']); var first = L.now.indexOf(-1); if (first >= 0) { sel = first; render(); } return; }
+    var i = sel, n = L.n, r = Math.floor(i / n), c = i % n;
+    if (v === L.full[i]) {
+      L.now[i] = v; sel = -1; tone(784, .1, .08); render(); cellEl(i).classList.add('ok');
+      if (L.now.indexOf(-1) < 0) { win(); return; }
+      if (Math.random() < .4) speak(['good' + (1 + Math.floor(Math.random() * 2))]);
+      var nx = L.now.indexOf(-1); if (nx >= 0) { sel = nx; render(); }
+      return;
+    }
+    mistakes++; tone(200, .2, .06);
+    var why = fits(L.now, n, r, c, v), el = cellEl(i); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
+    if (why) { // show where the same picture already is
+      var br = dims(n)[0], bc = dims(n)[1], clash = -1;
+      for (var k = 0; k < n * n; k++) { if (L.now[k] !== v || k === i) continue; var kr = Math.floor(k / n), kc = k % n; if ((why === 'row' && kr === r) || (why === 'col' && kc === c) || (why === 'box' && Math.floor(kr / br) === Math.floor(r / br) && Math.floor(kc / bc) === Math.floor(c / bc))) { clash = k; break; } }
+      if (clash >= 0) { var ce = cellEl(clash); ce.classList.add('clash'); setTimeout(function () { ce.classList.remove('clash'); }, 1500); }
+      speak([why]);
+    } else speak(['wrong']);
+  }
+  // hint: a blank that has only one picture that fits
+  function hint() {
+    if (!L || solved[pos]) return; lastAct = performance.now(); var n = L.n, best = -1;
+    for (var i = 0; i < n * n && best < 0; i++) { if (L.now[i] >= 0) continue; var ok = 0; for (var v = 0; v < n; v++) if (!fits(L.now, n, Math.floor(i / n), i % n, v)) ok++; if (ok === 1) best = i; }
+    if (best < 0) best = L.now.indexOf(-1); if (best < 0) return;
+    sel = best; render(); cellEl(best).classList.add('glow'); speak(['hint']);
+  }
+  setInterval(function () { if (!L || solved[pos] || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 25000) hint(); }, 1000);
+  function open(p, announce) {
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); sel = -1; mistakes = 0;
+    if (solved[pos]) L.now = L.full.slice(); else sel = L.now.indexOf(-1);
+    $('winCover').hidden = true; render(); renderBar(); lastAct = performance.now();
+    if (announce) { var a = setup(pos), b = pos > 0 ? setup(pos - 1) : a; speak([solved[pos] ? 'solved' : a.n > b.n ? 'big' : a.blanks > b.blanks ? 'more' : 'hint']); }
+  }
+  function win() {
+    solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
+    [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.set[0]; $('winText').textContent = L.n + '×' + L.n + ' 빈칸 ' + L.blanks + '개 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1500);
+  }
+  function renderBar() {
+    $('starCount').textContent = state.stars;
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = '판 ' + (pos + 1) + (solved[pos] ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = pos <= 0;
+  }
+
+  function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
+  $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
+  $('hintBtn').addEventListener('click', function () { unlock(); hint(); });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
+  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('diff').value = state.diff;
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  window.addEventListener('resize', function () { if (L) layout(); });
+  open(pos, false);
+  if (/[?&]test\b/.test(location.search)) window.__kk = { get L() { return L; }, gen: function (lv) { var m = makeLevel(lv); var ok = true, n = m.n; for (var i = 0; i < n * n; i++) if (fits(m.full, n, Math.floor(i / n), i % n, m.full[i])) ok = false; return n + ':' + m.blanks + (ok ? '' : '!BAD') + (solve(m.puzzle.slice(), n, 2) === 1 ? '' : '!MULTI'); } };
+})();
+</script>
+</body>
+</html>
