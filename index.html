@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>예준이 앱</title>
+<title>예준이 놀이터</title>
 <meta name="theme-color" content="#FFF6E4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="app-icon-192.png">
@@ -11,104 +11,131 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<!-- The whole screen — daily adventure, sticker book, game shelf, parent dashboard — is
+     rendered by the shared shell, so the home screen and the games share one progress store. -->
+<link rel="stylesheet" href="shared/app-shell.css">
+<script src="shared/app-shell.js" defer></script>
 <style>
-/* Layout: the app's front door: a greeting, then the games in boxed groups by subject. */
-:root { --paper: #FFF6E4; --sheet: #FFFDF7; --ink: #2E2A3A; --soft: #7B7488; --yolk: #FFB42B; --stage: #0B1512;
-  --font: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; color-scheme: light; }
-* { box-sizing: border-box; }
-html, body { height: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font); -webkit-user-select: none; user-select: none; }
-main { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: clamp(18px, 4vh, 36px);
-  padding-block: max(20px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-h1 { margin: 0; font-weight: 400; font-size: clamp(2.4rem, 7vw, 4rem); text-align: center; }
-.doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: clamp(12px, 2.4vw, 22px); width: min(100%, 64rem); }
-.door { display: grid; justify-items: center; gap: 14px; padding: clamp(18px, 3vw, 30px) 16px; border-radius: 28px; background: var(--sheet);
-  color: var(--ink); text-decoration: none; font-size: clamp(1.8rem, 4.5vw, 2.6rem); box-shadow: 0 6px 0 rgb(74 63 107 / .18); }
-.door:active { transform: translateY(4px); box-shadow: 0 2px 0 rgb(74 63 107 / .18); }
-.door img, .door .glyph { width: clamp(96px, 16vw, 140px); height: auto; aspect-ratio: 1; border-radius: 26px; }
-.door .glyph { display: grid; place-items: center; font-size: clamp(3.2rem, 8vw, 4.6rem); background: var(--tile, #4A9BE0); color: #fff; }
-.door { font-size: clamp(1.4rem, 3.4vw, 2rem); }
-.door.tv img { background: var(--stage); }
-main { gap: clamp(14px, 3vh, 26px); }
-.group { width: min(100%, 64rem); border: 4px solid var(--g); border-radius: 32px; padding: clamp(12px, 2vw, 20px); background: color-mix(in srgb, var(--g) 8%, #fff); }
-.group h2 { margin: 0 0 12px; font-weight: 400; font-size: clamp(1.5rem, 3.6vw, 2.1rem); color: var(--g); display: flex; align-items: center; gap: 10px; }
-.group h2 span { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: 0 .2em; border-radius: 12px; background: var(--g); color: #fff; font-size: .9em; }
-.group .doors { width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: clamp(10px, 1.8vw, 16px); }
-.group .door { padding: clamp(12px, 2vw, 18px) 10px; gap: 10px; font-size: clamp(1.15rem, 2.6vw, 1.5rem); text-align: center; }
-.group .door img, .group .door .glyph { width: clamp(72px, 11vw, 104px); border-radius: 22px; }
-.group .door .glyph { font-size: clamp(2.4rem, 5.6vw, 3.4rem); }
-:focus-visible { outline: 4px solid var(--yolk); outline-offset: 4px; }
+/* Base page only. Everything inside the app comes from shared/app-shell.css. */
+:root { color-scheme: light; }
+html, body { min-height: 100%; }
+body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  -webkit-touch-callout: none; touch-action: manipulation; }
+:focus-visible { outline: 4px solid #FFB42B; outline-offset: 3px; }
 </style>
 </head>
-<body>
-<main>
-  <h1>예준아, 뭐 할까?</h1>
-  <section class="group" style="--g:#3BA7D9">
-    <h2><span aria-hidden="true">🪥</span>생활 습관</h2>
-    <div class="doors">
-      <a class="door" href="games/brush/"><span class="glyph" style="--tile:#3BA7D9" aria-hidden="true">🪥</span>치카치카</a>
-    </div>
+<body class="kk-home" data-kk-page="home">
+
+<header class="kk-top">
+  <a class="kk-brand" href="./" aria-label="예준이 놀이터 처음 화면">
+    <span class="kk-brand__mascot" id="kkBrandMascot" aria-hidden="true"></span>
+    <span class="kk-brand__name">예준이 놀이터<span class="kk-brand__sub">꼭꼭 놀고, 꼭꼭 배우고</span></span>
+  </a>
+  <div class="kk-stats">
+    <div class="kk-pill kk-pill--stars" title="모은 별"><span class="kk-pill__star" aria-hidden="true">⭐</span><b id="kkStars">0</b><span class="kk-sr">개 모은 별</span></div>
+    <div class="kk-pill kk-pill--mission" id="kkMissionPill"><span aria-hidden="true">🎯</span><b id="kkMissionCount">0/3</b><span class="kk-pill__label">오늘의 모험</span></div>
+    <button type="button" class="kk-pill kk-pill--action" id="kkStickerBtn" aria-haspopup="dialog">📖 스티커북 <span class="kk-pill__badge" id="kkStickerBadge" hidden>0</span></button>
+    <button type="button" class="kk-pill kk-pill--action" id="kkParentBtn" aria-haspopup="dialog">👨‍👩‍👦 부모님</button>
+  </div>
+</header>
+
+<div class="kk-wrap">
+  <section class="kk-greeting">
+    <h1 id="kkGreeting">예준아, 뭐 하고 놀까?</h1>
+    <p id="kkGreetSub">오늘의 3단계 모험부터 시작해 볼까?</p>
+    <a class="kk-resume" id="kkResume" hidden href="./"><span>이어서</span> <b id="kkResumeName"></b> →</a>
   </section>
-  <section class="group" style="--g:#4A9BE0">
-    <h2><span aria-hidden="true">가</span>한글</h2>
-    <div class="doors">
-      <a class="door" href="games/hangul/"><span class="glyph" aria-hidden="true">가</span>한글 쓰기</a>
-      <a class="door" href="games/listen/"><span class="glyph" style="--tile:#2FB57C" aria-hidden="true">👂</span>글자 찾기</a>
-      <a class="door" href="games/match/"><span class="glyph" style="--tile:#FF8A3D" aria-hidden="true">🍎</span>짝 맞추기</a>
-      <a class="door" href="games/firstsound/"><span class="glyph" style="--tile:#8A6FE0" aria-hidden="true">ㄱ</span>첫소리 놀이</a>
+
+  <section class="kk-hero" aria-labelledby="kkDailyTitle">
+    <div class="kk-hero__head">
+      <div>
+        <p class="kk-kicker">오늘의 3단계 모험</p>
+        <h2 class="kk-hero__title" id="kkDailyTitle">한글 → 숫자 → 하나 더</h2>
+        <p class="kk-hero__sub" id="kkDailySub">1단계부터 차례대로 해 봐요</p>
+      </div>
+      <div class="kk-ring" id="kkRing" aria-hidden="true"><b id="kkRingText">0/3</b></div>
     </div>
+    <ol class="kk-steps" id="kkSteps" aria-label="오늘의 모험 단계"></ol>
+    <div class="kk-bonus" id="kkBonus"></div>
   </section>
-  <section class="group" style="--g:#E5533D">
-    <h2><span aria-hidden="true">🔢</span>숫자·셈</h2>
-    <div class="doors">
-      <a class="door" href="games/count/"><span class="glyph" style="--tile:#E5533D" aria-hidden="true">123</span>숫자 세기</a>
-      <a class="door" href="games/compare/"><span class="glyph" style="--tile:#1F9468" aria-hidden="true">⚖️</span>크다 작다</a>
-      <a class="door" href="games/pattern/"><span class="glyph" style="--tile:#3D8FD6" aria-hidden="true">🔴🔵</span>패턴 놀이</a>
-      <a class="door" href="games/seesaw/"><span class="glyph" style="--tile:#FF9A3C" aria-hidden="true">⚖️</span>무게 시소</a>
-      <a class="door" href="games/sudoku/"><span class="glyph" style="--tile:#FF6F91" aria-hidden="true">🍓</span>꼬마 스도쿠</a>
+
+  <section class="kk-explore" aria-labelledby="kkExploreTitle">
+    <div class="kk-explore__head">
+      <h2 id="kkExploreTitle">영역별 놀이</h2>
+      <p id="kkExploreSub">25가지 놀이</p>
     </div>
+    <div class="kk-chips" id="kkChips" role="tablist" aria-label="영역 고르기"></div>
+    <div class="kk-grid" id="kkGrid"></div>
   </section>
-  <section class="group" style="--g:#8A6FE0">
-    <h2><span aria-hidden="true">🧠</span>기억력·집중력</h2>
-    <div class="doors">
-      <a class="door" href="games/memory/"><span class="glyph" style="--tile:#8A6FE0" aria-hidden="true">🃏</span>카드 뒤집기</a>
-      <a class="door" href="games/simon/"><span class="glyph" style="--tile:#2FB57C" aria-hidden="true">🎵</span>순서 기억</a>
-      <a class="door" href="games/missing/"><span class="glyph" style="--tile:#C9402C" aria-hidden="true">🎩</span>뭐가 없어졌을까?</a>
-      <a class="door" href="games/gonogo/"><span class="glyph" style="--tile:#E5533D" aria-hidden="true">✋</span>잡아라! 참아라!</a>
-      <a class="door" href="games/spot/"><span class="glyph" style="--tile:#FFB42B" aria-hidden="true">🔍</span>다른 그림 찾기</a>
+
+  <p class="kk-foot">별 3개마다 스티커 한 장 · 부모님은 위쪽 <b>부모님</b> 버튼</p>
+</div>
+
+<!-- sticker book -->
+<div class="kk-sheet" id="kkStickerSheet" hidden>
+  <div class="kk-sheet__backdrop" data-kk-close></div>
+  <div class="kk-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="kkStickerTitle">
+    <div class="kk-sheet__head">
+      <div>
+        <h2 id="kkStickerTitle">스티커 도감</h2>
+        <p id="kkStickerSub">0 / 25 장</p>
+      </div>
+      <button type="button" class="kk-close" data-kk-close aria-label="닫기">✕</button>
     </div>
-  </section>
-  <section class="group" style="--g:#2FB57C">
-    <h2><span aria-hidden="true">🧩</span>모양·공간</h2>
-    <div class="doors">
-      <a class="door" href="maze/"><img src="maze/icon-512.png" alt="">예준이 미로</a>
-      <a class="door" href="games/puzzle/"><span class="glyph" style="--tile:#6B4C9A" aria-hidden="true">🧩</span>퍼즐</a>
-      <a class="door" href="games/tangram/"><span class="glyph" style="--tile:#3D8FD6" aria-hidden="true">🔷</span>칠교 놀이</a>
-      <a class="door" href="games/mirror/"><span class="glyph" style="--tile:#7FB8EE" aria-hidden="true">🪞</span>거울 그림</a>
+    <div class="kk-credits">
+      <div class="kk-credits__row"><span>별 <b id="kkStickerStars">0</b>개 모았어요</span><span id="kkStickerNext">다음 스티커까지 3개</span></div>
+      <div class="kk-track"><i id="kkStickerFill" style="width:0%"></i></div>
     </div>
-  </section>
-  <section class="group" style="--g:#FF9A3C">
-    <h2><span aria-hidden="true">🤔</span>생각하기</h2>
-    <div class="doors">
-      <a class="door" href="games/robot/"><span class="glyph" style="--tile:#5A6B7D" aria-hidden="true">🤖</span>로봇 길 찾기</a>
-      <a class="door" href="games/story/"><span class="glyph" style="--tile:#9A6236" aria-hidden="true">📖</span>이야기 순서</a>
-      <a class="door" href="games/sort/"><span class="glyph" style="--tile:#D9A55C" aria-hidden="true">🧺</span>분류 놀이</a>
+    <div id="kkStickerCats"></div>
+    <button type="button" class="kk-cta" id="kkUnlockBtn">새 스티커 열기 🎁</button>
+  </div>
+</div>
+
+<!-- sticker reveal (full screen) -->
+<div class="kk-reveal" id="kkReveal" role="dialog" aria-modal="true" aria-labelledby="kkRevealName" hidden>
+  <p class="kk-reveal__kicker">새 스티커!</p>
+  <div class="kk-reveal__ring"><div class="kk-reveal__emoji" id="kkRevealEmoji">🦖</div></div>
+  <p class="kk-reveal__name" id="kkRevealName">티라노</p>
+  <p class="kk-reveal__line" id="kkRevealLine">크앙! 용감한 공룡이야</p>
+  <button type="button" class="kk-cta" id="kkRevealDone">스티커북에 붙이기</button>
+</div>
+
+<!-- parent gate -->
+<div class="kk-sheet" id="kkGateSheet" hidden>
+  <div class="kk-sheet__backdrop" data-kk-close></div>
+  <div class="kk-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="kkGateTitle" style="width:min(100%,430px)">
+    <div class="kk-sheet__head">
+      <div>
+        <h2 id="kkGateTitle">부모님 확인</h2>
+        <p>어른만 들어갈 수 있어요</p>
+      </div>
+      <button type="button" class="kk-close" data-kk-close aria-label="닫기">✕</button>
     </div>
-  </section>
-  <section class="group" style="--g:#E0497A">
-    <h2><span aria-hidden="true">✏️</span>그리기·손놀림</h2>
-    <div class="doors">
-      <a class="door" href="games/trace/"><span class="glyph" style="--tile:#2D6690" aria-hidden="true">〰️</span>선 따라 그리기</a>
-      <a class="door" href="games/color/"><span class="glyph" style="--tile:#E0497A" aria-hidden="true">🎨</span>색칠 놀이</a>
+    <div class="kk-gate">
+      <p class="kk-gate__q" id="kkGateQ">3 × 4 = ?</p>
+      <div class="kk-gate__row">
+        <input id="kkGateInput" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="답을 적어 주세요">
+        <button type="button" class="kk-cta" id="kkGateSubmit" style="width:auto;margin:0;padding:12px 24px">확인</button>
+      </div>
+      <p class="kk-gate__err" id="kkGateErr"></p>
     </div>
-  </section>
-  <section class="group" style="--g:#1FA4A0">
-    <h2><span aria-hidden="true">🎈</span>자유 놀이</h2>
-    <div class="doors">
-      <a class="door" href="games/aquarium/"><span class="glyph" style="--tile:#2F8FD0" aria-hidden="true">🐠</span>수족관</a>
+  </div>
+</div>
+
+<!-- parent dashboard -->
+<div class="kk-sheet" id="kkParentSheet" hidden>
+  <div class="kk-sheet__backdrop" data-kk-close></div>
+  <div class="kk-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="kkParentTitle">
+    <div class="kk-sheet__head">
+      <div>
+        <h2 id="kkParentTitle">부모님 대시보드</h2>
+        <p id="kkParentSub">예준이의 놀이 기록</p>
+      </div>
+      <button type="button" class="kk-close" data-kk-close aria-label="닫기">✕</button>
     </div>
-  </section>
-</main>
+    <div class="kk-pd" id="kkParentBody"></div>
+  </div>
+</div>
+
 </body>
 </html>
