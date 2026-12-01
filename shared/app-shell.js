@@ -29,10 +29,9 @@
     memory: { id: 'memory', name: '기억·집중', short: '기억', color: '#8A6FE0', tint: '#EFEBFB', glyph: '🧠', emoji: '🧠' },
     space:  { id: 'space',  name: '모양·공간', short: '모양', color: '#2FB57C', tint: '#E6F7F0', glyph: '🧩', emoji: '🧩' },
     think:  { id: 'think',  name: '생각하기', short: '생각', color: '#FF9A3C', tint: '#FFF0E1', glyph: '🤔', emoji: '🤔' },
-    art:    { id: 'art',    name: '그리기·생활', short: '그리기', color: '#E0497A', tint: '#FDEAF0', glyph: '✏️', emoji: '✏️' },
-    free:   { id: 'free',   name: '자유 놀이', short: '자유', color: '#1FA4A0', tint: '#E4F6F5', glyph: '🎈', emoji: '🎈' }
+    art:    { id: 'art',    name: '그리기·생활', short: '그리기', color: '#E0497A', tint: '#FDEAF0', glyph: '✏️', emoji: '✏️' }
   };
-  var AREA_ORDER = ['hangul', 'number', 'memory', 'space', 'think', 'art', 'free'];
+  var AREA_ORDER = ['hangul', 'number', 'memory', 'space', 'think', 'art'];
   var BALANCE_AREAS = ['hangul', 'number', 'memory', 'space', 'think', 'art'];
 
   // prefix is the game's own localStorage namespace; the shell never writes to it.
@@ -60,8 +59,7 @@
     { id: 'sort',      prefix: 'kksort',      name: '분류 놀이',        area: 'think',  glyph: '🧺',    tile: '#D9A55C', href: 'games/sort/' },
     { id: 'trace',     prefix: 'kktrace',     name: '선 따라 그리기',   area: 'art',    glyph: '〰️',   tile: '#2D6690', href: 'games/trace/' },
     { id: 'color',     prefix: 'kkcolor',     name: '색칠 놀이',        area: 'art',    glyph: '🎨',    tile: '#E0497A', href: 'games/color/' },
-    { id: 'brush',     prefix: 'kkbrush',     name: '치카치카',         area: 'art',    glyph: '🪥',    tile: '#3BA7D9', href: 'games/brush/' },
-    { id: 'aquarium',  prefix: 'kkaqua',      name: '수족관',           area: 'free',   glyph: '🐠',    tile: '#2F8FD0', href: 'games/aquarium/' }
+    { id: 'brush',     prefix: 'kkbrush',     name: '치카치카',         area: 'art',    glyph: '🪥',    tile: '#3BA7D9', href: 'games/brush/' }
   ];
   var GAME_BY_ID = {}, GAME_BY_PREFIX = {};
   GAMES.forEach(function (g) { GAME_BY_ID[g.id] = g; GAME_BY_PREFIX[g.prefix] = g; });
@@ -187,6 +185,7 @@
     return {
       v: 1, created: Date.now(), updated: Date.now(),
       totalStars: 0, mirror: {}, stats: {}, days: {},
+      weakItems: {},
       stickers: {}, lastUnlocked: null,
       dailyDate: '', dailyTasks: [], dailyBonus: false, dailyNonce: 0,
       settings: { sound: true }
@@ -205,6 +204,7 @@
       if (!s.stats || typeof s.stats !== 'object') s.stats = {};
       if (!s.days || typeof s.days !== 'object') s.days = {};
       if (!s.stickers || typeof s.stickers !== 'object') s.stickers = {};
+      if (!s.weakItems || typeof s.weakItems !== 'object' || Array.isArray(s.weakItems)) s.weakItems = {};
       if (typeof s.totalStars !== 'number' || !isFinite(s.totalStars)) s.totalStars = 0;
     }
     return s;
@@ -370,7 +370,7 @@
     var seen = {};
     picked = picked.filter(function (g) { if (seen[g.id]) return false; seen[g.id] = 1; return true; });
     GAMES.forEach(function (g) {
-      if (picked.length >= 3 || seen[g.id] || g.area === 'free') return;
+      if (picked.length >= 3 || seen[g.id]) return;
       if (['hangul', 'number', 'memory', 'space', 'think', 'art'].indexOf(g.area) >= 0) { picked.push(g); seen[g.id] = 1; }
     });
     return picked.slice(0, 3).map(function (g) {
@@ -446,6 +446,89 @@
     saveState();
   }
 
+  /* ------------------------------------------------------------- weak items */
+
+  // Items a child got wrong or needed a hint on, so a game can bring them back gently
+  // and the parent dashboard can say what to practise. One flat map under the shared state:
+  //   key   'listen|가'  (game id + the item's own key)
+  //   score  goes up on a miss/hint, down on a clean answer; at 0 the item is gone again
+  var WEAK_MAX = 90;
+
+  function weakKey(o) {
+    return (o.game || '') + '|' + (o.key !== undefined && o.key !== null ? o.key : o.label);
+  }
+
+  function weakAreaOf(o) {
+    if (o.area) return o.area;
+    var g = o.game && GAME_BY_ID[o.game];
+    return g ? g.area : '';
+  }
+
+  function weakRecord(o) {
+    if (!o || !o.game || (o.label === undefined && o.key === undefined)) return null;
+    if (!st.weakItems || typeof st.weakItems !== 'object') st.weakItems = {};
+    var k = weakKey(o), e = st.weakItems[k];
+    if (!e || typeof e !== 'object') {
+      e = st.weakItems[k] = {
+        game: o.game, key: String(o.key !== undefined && o.key !== null ? o.key : o.label), label: '',
+        area: '', score: 0, miss: 0, hit: 0, first: Date.now(), last: 0
+      };
+    }
+    if (o.label) e.label = String(o.label);
+    e.area = weakAreaOf(o);
+    var w = typeof o.weight === 'number' && isFinite(o.weight) ? o.weight : 1;
+    e.score = Math.round(Math.min(9, (Number(e.score) || 0) + w) * 10) / 10;
+    e.miss = (Number(e.miss) || 0) + 1;
+    e.last = Date.now();
+    pruneWeak();
+    saveState();
+    return e;
+  }
+
+  // a clean answer chips away at the record: two clean answers clear one miss
+  function weakResolve(o) {
+    if (!o || !o.game) return null;
+    var k = weakKey(o), e = st.weakItems && st.weakItems[k];
+    if (!e) return null;
+    e.hit = (Number(e.hit) || 0) + 1;
+    e.score = Math.round(((Number(e.score) || 0) - 0.5) * 10) / 10;
+    e.last = Date.now();
+    if (e.score <= 0) delete st.weakItems[k];
+    saveState();
+    return e;
+  }
+
+  function weakList(gameId, minScore) {
+    var out = [];
+    if (!st || !st.weakItems) return out;
+    var floor = typeof minScore === 'number' ? minScore : 0;
+    for (var k in st.weakItems) {
+      if (!Object.prototype.hasOwnProperty.call(st.weakItems, k)) continue;
+      var e = st.weakItems[k];
+      if (!e || typeof e !== 'object' || !e.label || !(e.game)) continue;
+      if (gameId && e.game !== gameId) continue;
+      if ((Number(e.score) || 0) < floor) continue;
+      out.push({ game: e.game, key: e.key, label: e.label, area: e.area || weakAreaOf(e), score: Number(e.score) || 0, miss: Number(e.miss) || 0, last: e.last || 0 });
+    }
+    out.sort(function (a, b) { return b.score - a.score || b.last - a.last; });
+    return out;
+  }
+
+  function pruneWeak() {
+    var keys = Object.keys(st.weakItems || {});
+    if (keys.length <= WEAK_MAX) return;
+    keys.sort(function (a, b) {
+      return ((Number(st.weakItems[a].score) || 0) - (Number(st.weakItems[b].score) || 0)) ||
+             ((st.weakItems[b].last || 0) - (st.weakItems[a].last || 0));
+    });
+    while (keys.length > WEAK_MAX) delete st.weakItems[keys.shift()];
+  }
+
+  function weakClear() {
+    st.weakItems = {};
+    saveState();
+  }
+
   /* ------------------------------------------------------------------ sound */
 
   var AC = null;
@@ -468,7 +551,7 @@
       o.start(start); o.stop(start + dur + 0.03);
     } catch (e) { /* ignore */ }
   }
-  function sfx(name) {
+  function sfx(name, opt) {
     if (!st || !st.settings.sound) return;
     var ctx = audio();
     if (!ctx) return;
@@ -491,6 +574,14 @@
     } else if (name === 'wrong') {
       tone(ctx, 320, t, 0.16, 'sine', 0.05);
       tone(ctx, 240, t + 0.1, 0.2, 'sine', 0.045);
+    } else if (name === 'combo') {
+      // each answer in a streak rings one step higher, like a little ladder of bells
+      var ladder = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.51];
+      var step = Math.max(1, Math.min(ladder.length, Number(opt) || 1)) - 1;
+      tone(ctx, ladder[step], t, 0.12, 'triangle', 0.055);
+      tone(ctx, ladder[step] * 2, t + 0.06, 0.16, 'sine', 0.03);
+    } else if (name === 'sparkle') {
+      [1567.98, 2093, 2637].forEach(function (f, i) { tone(ctx, f, t + i * 0.05, 0.12, 'sine', 0.03); });
     }
   }
   function setSound(on) {
@@ -1049,6 +1140,43 @@
     });
     body.appendChild(areaBox);
 
+    /* what the child keeps getting stuck on: gathered by the games' shared polish helper */
+    body.appendChild(h('h3', { text: '복습이 필요한 항목' }));
+    var weak = weakList(null, 0.5);
+    if (!weak.length) {
+      body.appendChild(h('p', { class: 'kk-pd__empty', text: '아직 자주 헷갈리는 항목이 없어요. 놀이에서 틀리거나 힌트를 쓴 글자·숫자가 여기에 모여요.' }));
+    } else {
+      var groups = {};
+      weak.forEach(function (e) {
+        var a = e.area || '_';
+        (groups[a] = groups[a] || []).push(e);
+      });
+      var order = AREA_ORDER.filter(function (a) { return groups[a]; });
+      Object.keys(groups).forEach(function (a) { if (order.indexOf(a) < 0) order.push(a); });
+      var weakBox = h('div', { class: 'kk-weak' });
+      order.forEach(function (a) {
+        var area = AREAS[a];
+        var list = groups[a].slice().sort(function (x, y) { return y.score - x.score || y.last - x.last; });
+        var chips = h('div', { class: 'kk-weak__chips' });
+        list.slice(0, 8).forEach(function (e) {
+          chips.appendChild(h('span', { class: 'kk-weak__chip' }, [
+            document.createTextNode(e.label + ' '),
+            h('em', { text: (e.miss > 1 ? e.miss + '번' : '1번') })
+          ]));
+        });
+        if (list.length > 8) chips.appendChild(h('span', { class: 'kk-weak__more', text: '+' + (list.length - 8) }));
+        weakBox.appendChild(h('div', { class: 'kk-weak__group', style: { '--c': area ? area.color : '#7B7488' } }, [
+          h('p', { class: 'kk-weak__area' }, [
+            document.createTextNode((area ? area.emoji + ' ' + area.name : '🎲 놀이') + ' '),
+            h('span', { text: list.length + '개' })
+          ]),
+          chips
+        ]));
+      });
+      body.appendChild(weakBox);
+      body.appendChild(h('p', { class: 'kk-pd__note', text: '이 항목들은 놀이에서 다시 만나게 해 줘요. 두 번 깨끗하게 맞히면 목록에서 사라져요.' }));
+    }
+
     body.appendChild(h('h3', { text: '부모님께' }));
     var ul = h('ul', { class: 'kk-pd__insights' });
     insights(counts, total, playsToday).forEach(function (it) {
@@ -1142,6 +1270,14 @@
         out.push({ icon: '🌈', text: '여섯 영역을 골고루 하고 있어요. 아주 좋은 흐름이에요.' });
       }
     }
+    var weakTop = weakList(null, 1).slice(0, 3);
+    if (weakTop.length) {
+      out.push({
+        icon: '🔁',
+        text: '자주 헷갈리는 항목: ' + weakTop.map(function (e) { return e.label; }).join(', ') +
+              '. 놀이에서 다시 만나게 해 주면 천천히 굳어요.'
+      });
+    }
     var done = doneCount();
     if (done < 3) {
       var nextTask = st.dailyTasks.filter(function (t) { return !t.done; })[0];
@@ -1159,7 +1295,7 @@
         : '스티커 ' + ownedCount() + '/' + STICKERS.length + '장. 별 ' + (STICKER_EVERY - (st.totalStars % STICKER_EVERY)) + '개를 더 모으면 한 장이 열려요.'
     });
     if (playsToday === 0 && weekTotal > 0) out.push({ icon: '🌤️', text: '오늘은 아직 놀이 기록이 없어요. 하루 10~15분이면 충분해요.' });
-    return out.slice(0, 5);
+    return out.slice(0, 6);
   }
 
   function openParent() {
@@ -1278,7 +1414,15 @@
     refresh: function () { syncGames(); ensureDaily(); return st; },
     addStars: function (n) { addStars(n); },
     toggleSound: function () { setSound(!st.settings.sound); return st.settings.sound; },
+    soundOn: function () { return !!(st && st.settings.sound); },
+    sfx: function (name, opt) { sfx(name, opt); },
     stickerCredits: stickerCredits,
-    unlockSticker: function () { return unlockSticker(); }
+    unlockSticker: function () { return unlockSticker(); },
+    weak: {
+      record: weakRecord,
+      resolve: weakResolve,
+      list: weakList,
+      clear: weakClear
+    }
   };
 })();

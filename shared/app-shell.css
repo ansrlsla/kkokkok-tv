@@ -545,3 +545,137 @@
 @media (prefers-reduced-motion: reduce) {
   .kk-home *, .kk-sheet *, .kk-toast, .kk-reveal * { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------- weak items (parent dashboard) */
+
+.kk-weak { display: grid; gap: 8px; }
+.kk-weak__group { padding: 10px 12px 11px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 rgba(74, 63, 107, .08); border-left: 5px solid var(--c, #4A9BE0); }
+.kk-weak__area { margin: 0 0 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; color: var(--c, #7B7488); }
+.kk-weak__area span { color: var(--kk-soft); font-size: .8rem; }
+.kk-weak__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kk-weak__chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 11px; border-radius: 999px; background: #FFF6E4; font-family: var(--kk-font); font-size: clamp(.92rem, 2.4vw, 1.05rem); }
+.kk-weak__chip em { font-style: normal; font-size: .72rem; color: #A8761A; }
+.kk-weak__more { align-self: center; color: var(--kk-soft); font-size: .8rem; }
+.kk-pd__empty, .kk-pd__note { margin: 0; padding: 10px 12px; border-radius: 14px; background: #fff; color: var(--kk-soft); font-size: clamp(.85rem, 1.6vw, .94rem); line-height: 1.45; box-shadow: 0 2px 0 rgba(74, 63, 107, .08); }
+.kk-pd__note { background: #FFF9EC; color: #8A6A2A; }
+
+/* ------------------------------------ game polish companion (games) */
+
+.kkp-m {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  z-index: 2147481900;
+  width: clamp(56px, 8vmin, 72px);
+  height: clamp(56px, 8vmin, 72px);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(46, 42, 58, .16));
+}
+.kkp-m svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.kkp-m[data-mood="idle"] svg { animation: kkp-breathe 3.4s ease-in-out infinite; }
+.kkp-m[data-mood="happy"] { animation: kkp-hop .62s cubic-bezier(.28, 1.6, .4, 1); }
+.kkp-m[data-mood="think"] { animation: kkp-tilt 1s ease-in-out; }
+.kkp-m[data-mood="cheer"] { animation: kkp-cheer .8s ease-in-out 2; }
+.kkp-m .kkp-m__face--think, .kkp-win__mascot .kkp-m__face--think { display: none; }
+.kkp-m[data-mood="think"] .kkp-m__face--happy { display: none; }
+.kkp-m[data-mood="think"] .kkp-m__face--think { display: inline; }
+@keyframes kkp-breathe { 50% { transform: translateY(-2px) scale(1.02, .98); } }
+@keyframes kkp-hop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-11px) scale(1.12, .92); }
+  70% { transform: translateY(0) scale(.95, 1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes kkp-tilt { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@keyframes kkp-cheer {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  30% { transform: translateY(-14px) rotate(-9deg) scale(1.1); }
+  60% { transform: translateY(-6px) rotate(9deg) scale(1.08); }
+}
+
+.kkp-say {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 78px);
+  z-index: 2147481901;
+  max-width: 48vw;
+  padding: 7px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: #FFFDF7;
+  color: #2E2A3A;
+  font-family: var(--kk-font);
+  font-size: clamp(.8rem, 2.6vw, .95rem);
+  line-height: 1.3;
+  box-shadow: 0 3px 0 rgba(74, 63, 107, .14), 0 0 0 2px rgba(255, 180, 43, .35);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .2s ease, transform .2s ease;
+  pointer-events: none;
+}
+.kkp-say.is-on { opacity: 1; transform: none; }
+
+.kkp-combo {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 118px);
+  z-index: 2147481901;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: linear-gradient(#FFD873, #FFB42B);
+  color: #4A2C00;
+  font-family: var(--kk-font);
+  font-size: clamp(.95rem, 3vw, 1.2rem);
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #C98410;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(.9);
+}
+.kkp-combo.is-on { animation: kkp-combo 2.6s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+@keyframes kkp-combo {
+  0% { opacity: 0; transform: translateY(10px) scale(.7); }
+  9% { opacity: 1; transform: translateY(0) scale(1.08); }
+  16% { transform: translateY(0) scale(1); }
+  90% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(1); }
+}
+
+.kkp-bursts { position: fixed; inset: 0; z-index: 2147482500; pointer-events: none; overflow: hidden; }
+.kkp-spark { position: absolute; transform: translate(-50%, -50%); animation: kkp-spark .85s ease-out forwards; text-shadow: 0 1px 3px rgba(255, 255, 255, .85); }
+@keyframes kkp-spark {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); }
+}
+
+/* round-clear summary inside each game's own win cover */
+.kkp-win { background: radial-gradient(circle at 50% 26%, #FFFAEA 0%, #FFEFC6 46%, #FFE3A0 100%); }
+.kkp-win__box { display: grid; justify-items: center; gap: 9px; margin-top: 2px; }
+.kkp-win__mascot { width: clamp(84px, 17vmin, 112px); height: clamp(84px, 17vmin, 112px); animation: kkp-hop .78s cubic-bezier(.28, 1.6, .4, 1) 2; }
+.kkp-win__mascot svg { display: block; width: 100%; height: 100%; }
+.kkp-win__cheer { margin: 0; font-size: clamp(1rem, 2.6vw, 1.2rem); color: #8A6A2A; }
+.kkp-win__stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.kkp-win__stat { display: grid; justify-items: center; min-width: 82px; padding: 8px 13px; border-radius: 15px; background: rgba(255, 255, 255, .94); box-shadow: 0 3px 0 rgba(74, 63, 107, .12); }
+.kkp-win__stat b { font-weight: 400; font-size: clamp(1.05rem, 3vw, 1.32rem); font-variant-numeric: tabular-nums; }
+.kkp-win__stat em { font-style: normal; font-size: .72rem; color: #7B7488; }
+.kkp-win__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.kkp-win__home { display: inline-flex; align-items: center; gap: 6px; padding: 11px 20px; border-radius: 999px; background: #fff; color: #4A3F6B; text-decoration: none; font-family: var(--kk-font); font-size: clamp(.98rem, 2.6vw, 1.12rem); box-shadow: 0 4px 0 rgba(74, 63, 107, .16); }
+.kkp-win__home:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(74, 63, 107, .16); }
+
+@media (max-width: 480px) {
+  /* 휴대폰 폭에서는 답 단추가 화면 끝까지 차므로, 마스코트는 모서리에 작게 앉아 숫자를 가리지 않는다 */
+  .kkp-m { width: 38px; height: 38px; right: 4px; bottom: 4px; }
+  .kkp-say { bottom: calc(max(4px, env(safe-area-inset-bottom, 0px)) + 42px); max-width: 62vw; }
+  .kkp-combo { bottom: calc(max(4px, env(safe-area-inset-bottom, 0px)) + 76px); right: 4px; font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kkp-m, .kkp-m svg, .kkp-combo, .kkp-spark, .kkp-win__mascot { animation: none !important; }
+}
+
+/* a soft green ring from the card the child just got right */
+.kkp-hit { animation: kkp-hit .5s ease-out; }
+@keyframes kkp-hit {
+  0% { box-shadow: 0 0 0 0 rgba(47, 181, 124, .55), 0 5px 0 rgba(74, 63, 107, .18); }
+  100% { box-shadow: 0 0 0 16px rgba(47, 181, 124, 0), 0 5px 0 rgba(74, 63, 107, .18); }
+}
+@media (prefers-reduced-motion: reduce) { .kkp-hit { animation: none !important; } }

@@ -119,10 +119,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkpattern.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkpattern.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -152,10 +154,19 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return { units: ['AABB', 'ABCD', 'ABAC', 'AABC', 'ABB'], blanks: 2, len: 12 };
     return level < 6 ? { units: ['AB', 'ABC', 'AAB', 'ABB'], blanks: 1, len: 9 } : { units: ['ABC', 'AAB', 'ABB', 'AABB', 'ABAC'], blanks: 2, len: 10 };
   }
+  function unitName(u) { return u + ' 패턴'; }
+  function weakUnits() {
+    var p = P();
+    if (!p) return [];
+    return p.weak('pattern').filter(function (e) { return e.score >= 1 && UNITS[e.key]; }).slice(0, 2).map(function (e) { return e.key; });
+  }
   function makeLevel(level) {
     var R = rng(level * 3083 + (state.diff === 'easy' ? 4 : state.diff === 'hard' ? 12 : 8)), S = shape(level), qs = [];
+    var again = weakUnits();
     for (var q = 0; q < QUESTIONS; q++) {
-      var unit = UNITS[S.units[Math.floor(R() * S.units.length)]], set = SETS[Math.floor(R() * SETS.length)].slice();
+      // 복습: 첫 문제는 지난번에 헷갈렸던 패턴 규칙을 다시 낸다
+      var pool = (q === 0 && again.length) ? [again[Math.floor(R() * again.length)]].concat(S.units) : S.units;
+      var unit = UNITS[pool[Math.floor(R() * pool.length)]], set = SETS[Math.floor(R() * SETS.length)].slice();
       for (var a = set.length - 1; a > 0; a--) { var j = Math.floor(R() * (a + 1)), t = set[a]; set[a] = set[j]; set[j] = t; }
       var len = Math.max(S.len, unit.length * 2 + S.blanks), seq = [];
       for (var i = 0; i < len; i++) seq.push(set[unit[i % unit.length]]);
@@ -164,13 +175,18 @@ button, select { font: inherit; color: inherit; }
       var used = set.slice(0, Math.max.apply(null, unit) + 1), extra = set.filter(function (x) { return used.indexOf(x) < 0; });
       var opts = used.concat(extra.slice(0, Math.max(0, 3 - used.length)));
       for (var b = opts.length - 1; b > 0; b--) { var k = Math.floor(R() * (b + 1)), u = opts[b]; opts[b] = opts[k]; opts[k] = u; }
-      qs.push({ seq: seq, blanks: blanks, opts: opts });
+      qs.push({ seq: seq, blanks: blanks, opts: opts, unit: unitKey(unit) });
     }
     return qs;
   }
-  var qs = [], qi = 0, bi = 0, busy = false;
+  function unitKey(unit) {
+    for (var k in UNITS) if (UNITS[k] === unit) return k;
+    return 'AB';
+  }
+  var qs = [], qi = 0, bi = 0, busy = false, hintedThis = false;
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; bi = 0; busy = false; $('winCover').hidden = true;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; bi = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
+    if (P()) P().reset();
     renderBar(); renderQ();
     if (announce) speak([solved[pos] ? 'solved' : 'q']);
   }
@@ -199,15 +215,27 @@ button, select { font: inherit; color: inherit; }
     if (busy) return; unlock();
     var q = qs[qi];
     if (x === q.seq[q.blanks[bi]]) {
-      bi++; tone(880, .15, .08); renderQ();
+      bi++; renderQ();
+      if (P()) P().right({ game: 'pattern', key: q.unit, label: unitName(q.unit), area: 'number', el: btn });
+      else tone(880, .15, .08);
       if (bi < q.blanks.length) { speak(['nextblank']); return; }
       busy = true; speak(['good' + Math.floor(Math.random() * 3)]);
-      setTimeout(function () { qi++; bi = 0; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak(['q']); }, 1300);
-    } else { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrong']); }
+      setTimeout(function () { qi++; bi = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak(['q']); }, 1300);
+    } else {
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      if (P()) P().wrong({ game: 'pattern', key: q.unit, label: unitName(q.unit), area: 'number' });
+      else tone(220, .2, .06);
+      speak(['wrong']);
+      if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'pattern', key: q.unit, label: unitName(q.unit), area: 'number' }); }
+    }
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    var mine = pos; setTimeout(function () {
+      if (pos !== mine) return;
+      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'pattern', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
+    }, 1600);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }

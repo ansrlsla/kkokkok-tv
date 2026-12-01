@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>kkokkok QA</title>
+<style>
+  body { font: 13px/1.4 system-ui, sans-serif; margin: 0; padding: 10px; background: #1b1b22; color: #eee; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 3px 6px; border-bottom: 1px solid #333; text-align: left; vertical-align: top; }
+  .ok { color: #6ee7a8; } .bad { color: #ff8b7a; font-weight: 700; }
+  iframe { width: 900px; height: 600px; border: 1px solid #444; }
+</style>
+</head>
+<body>
+<h3 id="status">starting…</h3>
+<table id="tbl"><thead><tr><th>page</th><th>syntax</th><th>shell</th><th>errors</th></tr></thead><tbody></tbody></table>
+<iframe id="frame"></iframe>
+<script>
+(function () {
+  'use strict';
+  var PAGES = [
+    'index.html',
+    'games/hangul/index.html', 'games/listen/index.html', 'games/match/index.html', 'games/firstsound/index.html',
+    'games/count/index.html', 'games/compare/index.html', 'games/pattern/index.html', 'games/seesaw/index.html', 'games/sudoku/index.html',
+    'games/memory/index.html', 'games/simon/index.html', 'games/missing/index.html', 'games/gonogo/index.html', 'games/spot/index.html',
+    'games/puzzle/index.html', 'games/tangram/index.html', 'games/mirror/index.html', 'games/robot/index.html', 'games/story/index.html',
+    'games/sort/index.html', 'games/trace/index.html', 'games/color/index.html', 'games/brush/index.html',
+    'maze/index.html'
+  ];
+  var ROOT = new URL('../', location.href).href;
+  var frame = document.getElementById('frame');
+  var tbody = document.querySelector('#tbl tbody');
+  var report = window.__report = [];
+  var done = 0;
+
+  function row(name) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + name + '</td><td>–</td><td>–</td><td></td>';
+    tbody.appendChild(tr);
+    return { tr: tr, cells: tr.children };
+  }
+
+  function syntaxCheck(html) {
+    var out = [];
+    var re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi, m, i = 0;
+    while ((m = re.exec(html))) {
+      i++;
+      if (/type\s*=\s*["'](?!text\/javascript|module)/i.test(m[0])) continue;
+      try { new Function(m[1]); } catch (e) { out.push('script#' + i + ': ' + e.message); }
+    }
+    return out;
+  }
+
+  function resourceCheck(html, page) {
+    var base = new URL(page, ROOT);
+    var urls = [];
+    var re = /(?:src|href)\s*=\s*"([^"]+)"/gi, m;
+    while ((m = re.exec(html))) {
+      var u = m[1];
+      if (/^(https?:|data:|#|mailto:)/.test(u)) continue;
+      urls.push(new URL(u, base).href);
+    }
+    return Promise.all(urls.map(function (u) {
+      return fetch(u, { method: 'GET' })
+        .then(function (r) { return r.ok ? null : 'missing ' + u.replace(ROOT, '') + ' (' + r.status + ')'; })
+        .catch(function () { return 'unreachable ' + u; });
+    })).then(function (res) { return res.filter(Boolean); });
+  }
+
+  function loadInFrame(html, page) {
+    return new Promise(function (resolve) {
+      var base = new URL(page, ROOT).href;
+      var inject = '<script>window.__err=[];' +
+        'window.addEventListener("error",function(e){if(e.target&&e.target.tagName){window.__err.push("resource "+e.target.tagName+" "+(e.target.getAttribute("src")||e.target.getAttribute("href")));}else{window.__err.push("error "+e.message+" @ "+(e.filename||"").split("/").pop()+":"+e.lineno);}},true);' +
+        'window.addEventListener("unhandledrejection",function(e){window.__err.push("rejection "+(e.reason&&e.reason.message||e.reason));});' +
+        '(function(c){console.error=function(){window.__err.push("console.error "+[].join.call(arguments," "));c.apply(console,arguments);};})(console.error);' +
+        '<\/script>';
+      var doc = html.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">' + inject);
+      if (doc === html) doc = '<base href="' + base + '">' + inject + html;
+      var settled = false;
+      function finish() {
+        if (settled) return; settled = true;
+        var w = frame.contentWindow, errs = [], shell = false, weak = null;
+        try { errs = (w.__err || []).slice(); } catch (e) { errs = ['frame inaccessible']; }
+        try { shell = !!(w.KkokkokShell && w.KkokkokShell.state); } catch (e) { shell = false; }
+        try { weak = !!(w.KkokkokPolish); } catch (e) { weak = false; }
+        resolve({ errors: errs, shell: shell, polish: weak });
+      }
+      frame.onload = function () { setTimeout(finish, 900); };
+      frame.srcdoc = doc;
+      setTimeout(finish, 6000);
+    });
+  }
+
+  function run(i) {
+    if (i >= PAGES.length) {
+      var bad = report.filter(function (r) { return !r.ok; });
+      document.getElementById('status').textContent = 'DONE ' + PAGES.length + ' pages · problems: ' + bad.length;
+      window.__done = true;
+      return;
+    }
+    var page = PAGES[i], r = row(page);
+    document.getElementById('status').textContent = '(' + (i + 1) + '/' + PAGES.length + ') ' + page;
+    fetch(ROOT + page).then(function (res) { return res.text(); }).then(function (html) {
+      var syn = syntaxCheck(html);
+      r.cells[1].textContent = syn.length ? syn.join(' | ') : 'ok';
+      r.cells[1].className = syn.length ? 'bad' : 'ok';
+      return resourceCheck(html, page).then(function (miss) {
+        return loadInFrame(html, page).then(function (res) {
+          var errs = syn.concat(miss, res.errors);
+          var ok = !errs.length;
+          r.cells[2].textContent = res.shell ? (res.polish ? 'shell+polish' : 'shell') : 'NO';
+          r.cells[2].className = res.shell ? 'ok' : 'bad';
+          r.cells[3].textContent = ok ? '0' : errs.join(' | ');
+          r.cells[3].className = ok ? 'ok' : 'bad';
+          report.push({ page: page, ok: ok, shell: res.shell, polish: res.polish, errors: errs });
+          run(i + 1);
+        });
+      });
+    }).catch(function (e) {
+      r.cells[3].textContent = 'harness: ' + e.message;
+      report.push({ page: page, ok: false, errors: ['harness: ' + e.message] });
+      run(i + 1);
+    });
+  }
+  run(0);
+})();
+</script>
+</body>
+</html>

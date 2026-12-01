@@ -107,10 +107,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kklisten.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kklisten.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -157,12 +159,31 @@ button, select { font: inherit; color: inherit; }
       for (var c = 0; c < P.cards && pool.length; c++) cards.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
       qs.push({ cards: cards, answer: cards[Math.floor(R() * cards.length)] });
     }
+    // 복습: 지난번에 헷갈렸던 글자를 마지막 문제에 살짝 다시 넣는다 (한 판에 하나만)
+    var again = reviewItem();
+    if (again >= 0 && qs.length) {
+      var q = qs[qs.length - 1], at = q.cards.indexOf(q.answer);
+      if (at < 0) at = 0;
+      var dup = q.cards.indexOf(again);
+      if (dup >= 0 && dup !== at) { q.cards[dup] = q.cards[at]; }
+      q.cards[at] = again; q.answer = again;
+    }
     return qs;
   }
-  var qs = [], qi = 0, misses = 0, busy = false;
+  function reviewItem() {
+    var p = P();
+    if (!p || pos < 1 || !ITEMS.length) return -1;
+    var weak = p.weak('listen').filter(function (e) { return e.score >= 1; });
+    if (!weak.length) return -1;
+    var e = weak[Math.floor(Math.random() * Math.min(3, weak.length))];
+    for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].t === e.label) return i;
+    return -1;
+  }
+  var qs = [], qi = 0, misses = 0, busy = false, hintedThis = false;
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos);
-    qs = makeLevel(pos); qi = 0; misses = 0; busy = false; $('winCover').hidden = true;
+    qs = makeLevel(pos); qi = 0; misses = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
+    if (P()) P().reset();
     renderBar(); renderQ();
     if (!announce) return;
     if (solved[pos]) speak(['solved']); else ask();
@@ -190,18 +211,23 @@ button, select { font: inherit; color: inherit; }
   function choose(btn, idx) {
     if (busy) return; unlock();
     if (idx === qs[qi].answer) {
-      busy = true; btn.classList.add('right'); tone(880, .15, .08);
+      busy = true; btn.classList.add('right');
+      if (P()) P().right({ game: 'listen', key: ITEMS[idx].t, label: ITEMS[idx].t, area: 'hangul', el: btn });
+      else tone(880, .15, .08);
       speak(['good' + Math.floor(Math.random() * 3), 'i' + idx]);
       setTimeout(function () {
         qi++;
         if (qi >= qs.length) return win();
-        renderBar(); renderQ(); busy = false; setTimeout(ask, 250);
+        renderBar(); renderQ(); busy = false; hintedThis = false; setTimeout(ask, 250);
       }, 1300);
     } else {
-      misses++; btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06);
+      misses++; btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      if (P()) P().wrong({ game: 'listen', key: ITEMS[idx].t, label: ITEMS[idx].t, area: 'hangul' });
+      else tone(220, .2, .06);
       speak(['again', 'i' + qs[qi].answer], true); hint('다시 들어 봐! 🔊');
       if (misses >= 3) {   // after a few misses, show where it is
         var right = $('grid').querySelector('[data-idx="' + qs[qi].answer + '"]'); if (right) right.style.boxShadow = '0 0 0 6px #2FB57C';
+        if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'listen', key: ITEMS[qs[qi].answer].t, label: ITEMS[qs[qi].answer].t, area: 'hangul' }); }
       }
     }
   }
@@ -209,7 +235,11 @@ button, select { font: inherit; color: inherit; }
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars);
     qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
     var mine = pos;
-    setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    setTimeout(function () {
+      if (pos !== mine) return;
+      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'listen', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
+    }, 1600);
   }
 
   // ---------- buttons ----------

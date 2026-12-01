@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>kkokkok QA — phone width</title>
+<style>
+  body { font: 12px/1.4 system-ui, sans-serif; margin: 0; padding: 8px; background: #1b1b22; color: #eee; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { padding: 4px 0; color: #9aa; }
+  iframe { width: 390px; height: 844px; border: 1px solid #444; background: #fff; }
+</style>
+</head>
+<body>
+<p>390 × 844 (휴대폰 폭)에서 여섯 영역 대표 화면 + 첫 화면 + 부모님 대시보드</p>
+<div class="row" id="row"></div>
+<script>
+(function () {
+  'use strict';
+  var ROOT = new URL('../', location.href).href;
+  var PAGES = ['index.html', 'games/listen/index.html', 'games/count/index.html', 'games/pattern/index.html', 'games/compare/index.html'];
+  var row = document.getElementById('row');
+  PAGES.forEach(function (p) {
+    var fig = document.createElement('figure');
+    var cap = document.createElement('figcaption');
+    cap.textContent = p;
+    var f = document.createElement('iframe');
+    f.src = ROOT + p;
+    fig.appendChild(cap); fig.appendChild(f);
+    row.appendChild(fig);
+  });
+})();
+</script>
+</body>
+</html>
