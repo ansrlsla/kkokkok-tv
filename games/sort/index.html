@@ -113,6 +113,7 @@ button, select { font: inherit; color: inherit; }
 .card .howto { display: grid; gap: 8px; width: 100%; }
 .card .howto div { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #FFF6E4; font-size: 1rem; color: #6B5A45; }
 .card .howto span { font-size: 1.35rem; }
+@media (max-width: 640px) { .baskets:has(> .bk:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 10px; } .baskets:has(> .bk:nth-child(4)) .bk { min-height: 84px; max-width: none; } }
 </style>
 </head>
 <body>
@@ -176,7 +177,7 @@ button, select { font: inherit; color: inherit; }
     get: function (k, d) { try { var v = localStorage.getItem('kksort.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kksort.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
   };
-  var LINES = { intro: '예준아, 그림을 맞는 바구니에 넣어 봐!', cat3: '동물, 탈것, 음식을 나눠 담아 봐!', fly: '날 수 있는 것과 날 수 없는 것을 나눠 봐!', water: '물에 사는 것과 땅에 사는 것을 나눠 봐!',
+  var LINES = { skysea: '어디에 사는지, 무엇인지 두 가지를 함께 생각해서 나눠 봐!', intro: '예준아, 그림을 맞는 바구니에 넣어 봐!', cat3: '동물, 탈것, 음식을 나눠 담아 봐!', fly: '날 수 있는 것과 날 수 없는 것을 나눠 봐!', water: '물에 사는 것과 땅에 사는 것을 나눠 봐!',
     color: '빨간 것, 노란 것, 초록 것을 나눠 봐!', hotcold: '뜨거운 것과 차가운 것을 나눠 봐!', wear: '입는 것과 먹는 것을 나눠 봐!', vehicle: '하늘, 바다, 땅에서 다니는 것을 나눠 봐!',
     wrong: '이건 여기가 아니야! 다시 생각해 봐!', good1: '맞아!', good2: '딱 맞는 바구니야!', win: '다 나눠 담았어! 정말 잘했어!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', hint: '반짝이는 바구니에 넣어 봐!', more: '이번엔 바구니가 세 개야!' };
   var RULES = {
@@ -188,7 +189,10 @@ button, select { font: inherit; color: inherit; }
     color: [['🔴', '빨간 것', '🍎 🍓 🍒 🚒 🌹 🍅 ❤️ 🦞'], ['🟡', '노란 것', '🍌 🌻 🐥 ⭐ 🍋 🧀 🌽 🚕'], ['🟢', '초록 것', '🥦 🥒 🐸 🍀 🌲 🥝 🍏 🦖']],
     vehicle: [['☁️', '하늘', '✈️ 🚁 🚀 🛸 🎈 🪂'], ['🌊', '바다', '⛵ 🚤 🛳️ 🚢 🛶 🚣'], ['🛣️', '땅', '🚗 🚌 🚲 🚂 🚜 🚑']]
   };
+  // 두 가지를 함께 보기: 어디(하늘/바다) × 무엇(동물/탈것) — 네 바구니
+  RULES.skysea = [['☁️🐾', '하늘 동물', '🐦 🦋 🐝 🦅 🦉 🕊️'], ['☁️🚗', '하늘 탈것', '✈️ 🚁 🚀 🎈 🪂 🛸'], ['🌊🐾', '바다 동물', '🐟 🐙 🐳 🐬 🦀 🐠'], ['🌊🚗', '바다 탈것', '⛵ 🚤 🛳️ 🚢 🛶 🚣']];
   var TWO = ['wear', 'water', 'fly', 'hotcold'], THREE = ['cat3', 'color', 'vehicle'];
+  function fourAt(level) { return state.diff === 'hard' ? level >= 4 && level % 3 === 1 : state.diff === 'normal' && level >= 7 && level % 3 === 1; }
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
   function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
@@ -212,7 +216,9 @@ button, select { font: inherit; color: inherit; }
   }
   function shuffle(a, R) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function makeLevel(level) {
-    var R = rng(level * 2333 + 53), cfg = setup(level), list = cfg.three ? THREE : TWO, rule = list[(level + Math.floor(R() * 2)) % list.length], groups = RULES[rule], items = [], seen = {};
+    var R = rng(level * 2333 + 53), cfg = setup(level), list = cfg.three ? THREE : TWO, rule = list[(level + Math.floor(R() * 2)) % list.length], items = [], seen = {};
+    if (fourAt(level)) { rule = 'skysea'; cfg = Object.assign({}, cfg, { per: 3 }); }
+    var groups = RULES[rule];
     groups.forEach(function (g, gi) { shuffle(g[2].split(' '), R).filter(function (e) { return !seen[e]; }).slice(0, cfg.per).forEach(function (e) { seen[e] = 1; items.push({ e: e, g: gi, done: false }); }); });
     return { cfg: cfg, rule: rule, groups: groups, items: shuffle(items, R) };
   }
