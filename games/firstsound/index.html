@@ -114,10 +114,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkfirst.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkfirst.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -148,12 +150,21 @@ button, select { font: inherit; color: inherit; }
   var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function shape(level) { if (state.diff === 'easy') return { cards: 4, maxAns: 1 }; if (state.diff === 'hard') return { cards: 6, maxAns: 3 }; return level < 8 ? { cards: 4, maxAns: 1 } : { cards: 6, maxAns: 2 }; }
+  function consLabel(c) { return c + ' 첫소리'; }
+  function weakCons() {
+    var p = P();
+    if (!p) return [];
+    return p.weak('firstsound').filter(function (e) { return e.score >= 1 && CONS.indexOf(e.key) >= 0; }).slice(0, 2).map(function (e) { return e.key; });
+  }
   function makeLevel(level) {
     var R = rng(level * 7907 + (state.diff === 'easy' ? 5 : state.diff === 'hard' ? 9 : 7)), S = shape(level), qs = [];
     var groups = {}; PICS.forEach(function (i) { var f = first(ITEMS[i].t); (groups[f] = groups[f] || []).push(i); });
     var usable = CONS.filter(function (c) { return groups[c] && groups[c].length; });
+    var again = weakCons().filter(function (c) { return usable.indexOf(c) >= 0; });
     for (var q = 0; q < QUESTIONS; q++) {
-      var c = usable[Math.floor(R() * usable.length)], same = groups[c].slice(), want = Math.min(same.length, 1 + Math.floor(R() * S.maxAns)), cards = [];
+      // 복습: 첫 문제는 지난번에 헷갈렸던 첫소리를 다시 낸다
+      var c = (q === 0 && again.length) ? again[Math.floor(R() * again.length)] : usable[Math.floor(R() * usable.length)];
+      var same = groups[c].slice(), want = Math.min(same.length, 1 + Math.floor(R() * S.maxAns)), cards = [];
       for (var a = 0; a < want; a++) cards.push(same.splice(Math.floor(R() * same.length), 1)[0]);
       var others = PICS.filter(function (i) { return first(ITEMS[i].t) !== c; });
       while (cards.length < S.cards) cards.push(others.splice(Math.floor(R() * others.length), 1)[0]);
@@ -162,9 +173,10 @@ button, select { font: inherit; color: inherit; }
     }
     return qs;
   }
-  var qs = [], qi = 0, got = {}, busy = false, lastAct = 0, misses = 0;
+  var qs = [], qi = 0, got = {}, busy = false, lastAct = 0, misses = 0, hintedThis = false;
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; got = {}; busy = false; misses = 0; lastAct = performance.now(); $('winCover').hidden = true;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; got = {}; busy = false; misses = 0; lastAct = performance.now(); hintedThis = false; $('winCover').hidden = true;
+    if (P()) P().reset();
     renderBar(); renderQ();
     if (announce) { if (solved[pos]) speak(['solved']); else ask(); }
   }
@@ -189,19 +201,34 @@ button, select { font: inherit; color: inherit; }
     if (busy || got[idx]) return; unlock(); lastAct = performance.now();
     var q = qs[qi];
     if (q.answers.indexOf(idx) >= 0) {
-      got[idx] = 1; btn.classList.add('right'); tone(880, .15, .08);
+      got[idx] = 1; btn.classList.add('right');
       var left = q.answers.filter(function (a) { return !got[a]; }).length;
+      if (P()) P().right({ game: 'firstsound', key: q.c, label: consLabel(q.c), area: 'hangul', el: btn });
+      else tone(880, .15, .08);
       speak(['i' + idx].concat(left ? ['more'] : ['good' + Math.floor(Math.random() * 3)]));
-      if (!left) { busy = true; setTimeout(function () { qi++; got = {}; misses = 0; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; setTimeout(ask, 250); }, 1500); }
+      if (!left) { busy = true; setTimeout(function () { qi++; got = {}; misses = 0; hintedThis = false; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; setTimeout(ask, 250); }, 1500); }
     } else {
-      misses++; btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['i' + idx, 'again']);
+      misses++; btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      if (P()) P().wrong({ game: 'firstsound', key: q.c, label: consLabel(q.c), area: 'hangul' });
+      else tone(220, .2, .06);
+      speak(['i' + idx, 'again']);
+      if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'firstsound', key: q.c, label: consLabel(q.c), area: 'hangul' }); }
     }
   }
-  function giveHint() { var q = qs[qi]; if (!q) return; var a = q.answers.filter(function (x) { return !got[x]; })[0]; var el = $('grid').querySelector('[data-idx="' + a + '"]'); if (el) { el.classList.add('glow'); setTimeout(function () { el.classList.remove('glow'); }, 4000); } speak(['hint']); lastAct = performance.now(); }
+  function giveHint() {
+    var q = qs[qi]; if (!q) return;
+    var a = q.answers.filter(function (x) { return !got[x]; })[0]; var el = $('grid').querySelector('[data-idx="' + a + '"]'); if (el) { el.classList.add('glow'); setTimeout(function () { el.classList.remove('glow'); }, 4000); }
+    speak(['hint']); lastAct = performance.now();
+    if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'firstsound', key: q.c, label: consLabel(q.c), area: 'hangul' }); }
+  }
   setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && qi < qs.length && performance.now() - lastAct > 15000) giveHint(); }, 1000);
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    var mine = pos; setTimeout(function () {
+      if (pos !== mine) return;
+      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'firstsound', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
+    }, 1600);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }

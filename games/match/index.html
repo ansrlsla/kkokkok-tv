@@ -121,10 +121,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkmatch.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkmatch.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -151,12 +153,24 @@ button, select { font: inherit; color: inherit; }
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function pairsFor(level) { if (state.diff === 'easy') return 3; if (state.diff === 'hard') return 6; return level < 8 ? 4 : level < 20 ? 5 : 6; }
   var round = null, done = 0, lastAct = 0, sel = null;
+  function wordIndex(t) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].t === t && WORDS.indexOf(i) >= 0) return i; return -1; }
+  function reviewWords(max) {
+    var p = P();
+    if (!p) return [];
+    return p.weak('match').filter(function (e) { return e.score >= 1; }).slice(0, max || 2).map(function (e) { return wordIndex(e.label); }).filter(function (i) { return i >= 0; });
+  }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
     var R = rng(pos * 104729 + (state.diff === 'easy' ? 11 : state.diff === 'hard' ? 33 : 22)), pool = WORDS.slice(), n = pairsFor(pos), ws = [];
     for (var i = 0; i < n; i++) ws.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
-    var ps = ws.slice(); for (var k = ps.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = ps[k]; ps[k] = ps[j]; ps[j] = t; }
+    // 복습: 지난번에 헷갈렸던 낱말을 한 판에 최대 둘까지 다시 넣는다
+    reviewWords(2).forEach(function (idx, k) {
+      if (k >= ws.length || ws.indexOf(idx) >= 0) return;
+      ws[k] = idx;
+    });
+    var ps = ws.slice(); for (var k2 = ps.length - 1; k2 > 0; k2--) { var j = Math.floor(R() * (k2 + 1)), t = ps[k2]; ps[k2] = ps[j]; ps[j] = t; }
     round = { words: ws, pics: ps, ok: {} }; done = 0; sel = null; lastAct = performance.now();
+    if (P()) P().reset();
     if (solved[pos]) ws.forEach(function (w) { round.ok[w] = 1; });
     render(); renderBar();
     if (announce) speak([solved[pos] ? 'solved' : 'intro']);
@@ -198,22 +212,33 @@ button, select { font: inherit; color: inherit; }
   function wordAt(x, y) { var found = null; document.querySelectorAll('.word').forEach(function (w) { var r = w.getBoundingClientRect(); if (x >= r.left - 20 && x <= r.right + 20 && y >= r.top - 10 && y <= r.bottom + 10) found = +w.dataset.idx; }); return found; }
   function tryPair(pic, word) {
     lastAct = performance.now(); sel = null;
+    var el = document.querySelector('.word[data-idx="' + word + '"]');
     if (pic === word && !round.ok[word]) {
-      round.ok[word] = 1; done++; tone(880, .15, .08); render(); speak(['good' + Math.floor(Math.random() * 3), 'i' + word]);
+      round.ok[word] = 1; done++; render();
+      if (P()) P().right({ game: 'match', key: ITEMS[word].t, label: ITEMS[word].t, area: 'hangul', el: el });
+      else tone(880, .15, .08);
+      speak(['good' + Math.floor(Math.random() * 3), 'i' + word]);
       if (Object.keys(round.ok).length >= round.words.length) setTimeout(win, 1200);
     } else {
-      tone(220, .2, .06); speak(['again']); render();
-      var w = document.querySelector('.word[data-idx="' + word + '"]'); if (w) { w.classList.add('wrong'); }
+      if (P()) P().wrong({ game: 'match', key: ITEMS[word].t, label: ITEMS[word].t, area: 'hangul' });
+      else tone(220, .2, .06);
+      speak(['again']); render();
+      if (el) { el.classList.add('wrong'); }
     }
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']); tone(1047, .4, .1);
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    var mine = pos; setTimeout(function () {
+      if (pos !== mine) return;
+      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'match', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
+    }, 1600);
   }
   function giveHint() {
     var left = round.pics.filter(function (i) { return !round.ok[i]; }); if (!left.length) return;
     var i = left[0], w = document.querySelector('.word[data-idx="' + i + '"]'), p = document.querySelector('.pic[data-idx="' + i + '"]');
     if (w) w.classList.add('glow'); if (p) p.classList.add('sel'); sel = i; speak(['hint']); lastAct = performance.now();
+    if (P()) P().hint({ game: 'match', key: ITEMS[i].t, label: ITEMS[i].t, area: 'hangul' });
     setTimeout(function () { if (w) w.classList.remove('glow'); }, 4000);
   }
   setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && round && performance.now() - lastAct > 14000) giveHint(); }, 1000);

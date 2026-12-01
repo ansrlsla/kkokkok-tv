@@ -121,10 +121,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkcount.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkcount.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -156,10 +158,32 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return [20, 40];
     return [Math.min(10 + level, 22), Math.min(15 + level * 2, 30)];
   }
+  function bucketLabel(n) {
+    var lo = n <= 10 ? 1 : n <= 20 ? 11 : n <= 30 ? 21 : 31;
+    var hi = lo === 1 ? 10 : lo === 11 ? 20 : lo === 21 ? 30 : 40;
+    return '숫자 ' + lo + '~' + hi;
+  }
+  function weakRange() {
+    var p = P();
+    if (!p) return null;
+    var weak = p.weak('count').filter(function (e) { return e.score >= 1; });
+    for (var i = 0; i < weak.length; i++) {
+      var m = /숫자 (\d+)~(\d+)/.exec(weak[i].label || '');
+      if (m) return [+m[1], +m[2]];
+    }
+    return null;
+  }
   function makeLevel(level) {
     var R = rng(level * 6151 + (state.diff === 'easy' ? 3 : state.diff === 'hard' ? 9 : 6)), rg = range(level), out = [];
+    var wr = weakRange();
     for (var q = 0; q < QUESTIONS; q++) {
-      var n = rg[0] + Math.floor(R() * (rg[1] - rg[0] + 1)), thing = THINGS[Math.floor(R() * THINGS.length)], pts = [];
+      // 복습: 마지막 문제는 자주 틀린 숫자 범위에서 낸다 (지금 어려움 안에서 겹치는 부분만)
+      var use = rg;
+      if (q === QUESTIONS - 1 && wr) {
+        var lo = Math.max(rg[0], wr[0]), hi = Math.min(rg[1], wr[1]);
+        if (lo <= hi) use = [lo, hi];
+      }
+      var n = use[0] + Math.floor(R() * (use[1] - use[0] + 1)), thing = THINGS[Math.floor(R() * THINGS.length)], pts = [];
       // scatter without overlapping: try random spots, keep the ones far enough apart
       var minD = .12; for (var tries = 0; pts.length < n && tries < 6000; tries++) {
         var x = .06 + R() * .88, y = .08 + R() * .84;
@@ -172,9 +196,10 @@ button, select { font: inherit; color: inherit; }
     }
     return out;
   }
-  var qs = [], qi = 0, tapped = [], busy = false, lastAct = 0;
+  var qs = [], qi = 0, tapped = [], busy = false, lastAct = 0, hintedThis = false;
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; busy = false; $('winCover').hidden = true;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
+    if (P()) P().reset();
     renderBar(); renderQ();
     if (announce) speak([solved[pos] ? 'solved' : 'q']);
   }
@@ -209,22 +234,33 @@ button, select { font: inherit; color: inherit; }
     if (busy) return; unlock(); lastAct = performance.now();
     var q = qs[qi];
     if (n === q.n) {
-      busy = true; btn.classList.add('right'); tone(880, .15, .08); speak(['good' + Math.floor(Math.random() * 3), 'n' + n]);
-      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak(['q']); }, 1500);
+      busy = true; btn.classList.add('right');
+      if (P()) P().right({ game: 'count', key: bucketLabel(q.n), label: bucketLabel(q.n), area: 'number', el: btn });
+      else tone(880, .15, .08);
+      speak(['good' + Math.floor(Math.random() * 3), 'n' + n]);
+      setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; hintedThis = false; speak(['q']); }, 1500);
     } else {
-      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); tone(220, .2, .06); speak(['wrong']);
+      btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+      if (P()) P().wrong({ game: 'count', key: bucketLabel(q.n), label: bucketLabel(q.n), area: 'number' });
+      else tone(220, .2, .06);
+      speak(['wrong']);
+      if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'count', key: bucketLabel(q.n), label: bucketLabel(q.n), area: 'number' }); }
     }
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    var mine = pos; setTimeout(function () {
+      if (pos !== mine) return;
+      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'count', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
+    }, 1600);
   }
-  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && qi < qs.length && performance.now() - lastAct > 18000) { speak(['hint']); lastAct = performance.now(); } }, 1000);
+  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && qi < qs.length && performance.now() - lastAct > 18000) { speak(['hint']); lastAct = performance.now(); if (!hintedThis && P() && qs[qi]) { hintedThis = true; P().hint({ game: 'count', key: bucketLabel(qs[qi].n), label: bucketLabel(qs[qi].n), area: 'number' }); } } }, 1000);
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
   $('listenBtn').addEventListener('click', function () { unlock(); speak(['q']); });
-  $('hintBtn').addEventListener('click', function () { unlock(); speak(['hint']); });
+  $('hintBtn').addEventListener('click', function () { unlock(); speak(['hint']); if (!hintedThis && P() && qs[qi]) { hintedThis = true; P().hint({ game: 'count', key: bucketLabel(qs[qi].n), label: bucketLabel(qs[qi].n), area: 'number' }); } });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro']); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
