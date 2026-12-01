@@ -72,6 +72,7 @@ button, select { font: inherit; color: inherit; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .play { min-height: 0; display: grid; grid-template-columns: auto auto; gap: 24px; place-content: center; align-items: center; padding: 8px 14px 14px; }
+.app { grid-template-columns: minmax(0, 1fr); }
 @media (orientation: portrait) { .play { grid-template-columns: auto; } }
 .board { display: grid; background: #4A3F6B; gap: 2px; padding: 4px; border-radius: 18px; box-shadow: 0 5px 0 rgba(74,63,107,.25); }
 .cell { width: var(--cs); height: var(--cs); background: #fff; border: 0; padding: 0; display: grid; place-items: center; font-size: calc(var(--cs) * .64); line-height: 1; cursor: pointer; }
