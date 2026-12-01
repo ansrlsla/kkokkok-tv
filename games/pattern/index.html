@@ -313,18 +313,17 @@ button, select { font: inherit; color: inherit; }
     var stage = $('train').parentNode.getBoundingClientRect();
     var W = stage.width, H = stage.height, q = qs[qi];
     if (!q || !W) return;
-    var n = q.seq.length, cs = 44;
-    for (var t = 124; t >= 40; t -= 2) {
-      var eng = t * 1.75, per = Math.max(1, Math.floor((W - eng - 8) / (t + 7)));
-      var rows = Math.ceil(n / per);
-      if (rows * (t * 1.02 + 22) <= H) { cs = t; break; }
-    }
+    var n = q.seq.length;
+    // 한 줄에 다섯 칸까지. 길면 두 줄, 더 길면 세 줄로 나눠 칸을 크게 유지한다
+    var rows = Math.min(3, Math.max(1, Math.ceil(n / 5))), per = Math.ceil(n / rows);
+    var csW = (W - 8 - 7 * per) / (1.75 + per), csH = (H - rows * 24) / rows / 1.06;
+    var cs = Math.max(32, Math.floor(Math.min(csW, csH, 120)));
     $('train').style.setProperty('--cs', cs + 'px');
-    renderTrain(cs, W);
+    renderTrain(cs, per);
   }
-  function renderTrain(cs, W) {
+  function renderTrain(cs, per) {
     var q = qs[qi], box = $('train');
-    var eng = cs * 1.75, per = Math.max(1, Math.floor((W - eng - 8) / (cs + 7)));
+    per = per || Math.max(1, Math.floor(($('train').parentNode.getBoundingClientRect().width - cs * 1.75 - 8) / (cs + 7)));
     var rows = Math.ceil(q.seq.length / per);
     box.replaceChildren();
     box.style.gridTemplateRows = 'repeat(' + rows + ', auto)';
@@ -384,7 +383,7 @@ button, select { font: inherit; color: inherit; }
       else tone(880, .15, .08);
       fly(btn, slot, emoji, function () {
         bi = biNext + 1;
-        renderTrain(+getComputedStyle($('train')).getPropertyValue('--cs').replace('px', ''), $('train').getBoundingClientRect().width);
+        layout();
         busy = false;
         if (bi < q.blanks.length) { speak(['nextblank']); return; }
         busy = true;
