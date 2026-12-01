@@ -71,6 +71,16 @@ button, select { font: inherit; color: inherit; }
 .back-home { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: max(16px, env(safe-area-inset-top, 0px)); display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 10px 20px 10px 14px; border-radius: 999px; background: var(--yolk); color: #3A2400; text-decoration: none; font-size: 1.3rem; box-shadow: 0 4px 0 #C98410; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
+.progress { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 880px; margin: 0 auto; padding: 0 2px; }
+.progress__label { font-size: clamp(.86rem, 2.3vw, 1.05rem); color: #6B4A2E; min-width: 4.6em; white-space: nowrap; }
+.progress__track { position: relative; flex: 1; height: 16px; border-radius: 999px; background: rgb(120 90 50 / .2); box-shadow: inset 0 3px 5px rgb(90 60 30 / .3), 0 1px 0 rgb(255 255 255 / .6); overflow: hidden; }
+.progress__track i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .3s cubic-bezier(.3, 1.4, .5, 1);
+  background: linear-gradient(90deg, #FFD166, #7FD8A8 55%, #4A9BE0 100%); box-shadow: 0 0 10px rgb(140 200 240 / .8); }
+.progress__star { font-size: 1.1rem; line-height: 1; filter: grayscale(1) opacity(.45); transition: transform .25s, filter .25s; }
+.progress__star.on { filter: none; transform: scale(1.25) rotate(14deg); }
+.boardwrap { padding: 10px; border-radius: 22px; background: linear-gradient(180deg, #E6B37A, #C98A4B 55%, #A96C33);
+  box-shadow: 0 8px 0 #8B5A28, 0 14px 22px rgb(90 55 20 / .3), inset 0 0 0 2px rgb(255 255 255 / .35); }
+.board { border-radius: 12px; box-shadow: inset 0 0 0 3px #FFF7E6, 0 2px 6px rgb(90 55 20 / .28); }
 .play { min-height: 0; display: grid; grid-template-columns: auto auto; gap: 24px; place-content: center; align-items: center; padding: 8px 14px 14px; }
 .app { grid-template-columns: minmax(0, 1fr); }
 @media (orientation: portrait) { .play { grid-template-columns: auto; } }
@@ -81,6 +91,14 @@ button, select { font: inherit; color: inherit; }
 .cell.ok { animation: pop .35s; }
 .cell.bad { animation: shake .4s; background: #FFD6D6; }
 .cell.clash { background: #FFD6D6; }
+.cell.peer { background: #FFF7DC; }
+.cell.same { background: #E4F2FF; }
+.cell.sel { background: #FFF1C2; box-shadow: inset 0 0 0 4px #FFB42B; }
+.sym { position: relative; }
+.sym .left { position: absolute; right: -4px; top: -4px; min-width: 22px; height: 22px; border-radius: 11px; font-style: normal;
+  font-size: .78rem; line-height: 22px; text-align: center; color: #fff; background: linear-gradient(180deg, #6FD3F0, #2C9EC4); box-shadow: 0 2px 0 #1C7C9C, 0 0 0 2px #fff; }
+.sym.done { opacity: .5; }
+.sym.done .left { background: #B9B2A6; box-shadow: 0 2px 0 #8E867A, 0 0 0 2px #fff; }
 .cell.glow { box-shadow: inset 0 0 0 5px #2FB57C; animation: pulse .6s 4; }
 .cell.br { margin-right: 4px; } .cell.bb { margin-bottom: 4px; }
 .pal { display: grid; gap: 12px; }
@@ -94,7 +112,7 @@ button, select { font: inherit; color: inherit; }
 </style>
 </head>
 <body>
-<div class="app" style="grid-template-rows: auto minmax(0, 1fr);">
+<div class="app" style="grid-template-rows: auto auto minmax(0, 1fr);">
   <header class="bar">
     <div class="left">
       <button type="button" class="round" id="homeBtn" aria-label="시작 화면으로"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5v-5.5h3v5.5h5V10"/></svg></button>
@@ -110,7 +128,12 @@ button, select { font: inherit; color: inherit; }
       <button type="button" class="round" id="fullBtn" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </header>
-  <main class="play" id="play"><div class="board" id="board"></div><div class="pal" id="pal"></div></main>
+  <div class="progress">
+    <span class="progress__label" id="progLabel">0 / 0 칸</span>
+    <div class="progress__track" id="progBar" role="progressbar" aria-label="칸 채우기 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="progFill"></i></div>
+    <span class="progress__star" id="progStar" aria-hidden="true">★</span>
+  </div>
+  <main class="play" id="play"><div class="boardwrap"><div class="board" id="board"></div></div><div class="pal" id="pal"></div></main>
 </div>
 <div class="bubble" id="bubble" hidden></div>
 
@@ -119,10 +142,10 @@ button, select { font: inherit; color: inherit; }
   <div class="card">
     <div class="big" aria-hidden="true">🍓</div>
     <h1>예준이 꼬마 스도쿠</h1>
-    <p>가로줄, 세로줄, 굵은 네모 안에 같은 그림이 한 번씩만 들어가요</p>
+    <p>가로줄·세로줄(그리고 굵은 네모)에 같은 그림이 한 번씩만 들어가요</p>
     <button type="button" class="go" id="startBtn">시작!</button>
     <div class="parent">
-      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (4×4, 빈칸 3~7개)</option><option value="normal">보통 (4×4 빈칸 4~10개 → 6×6)</option><option value="hard">어려움 (6×6)</option></select></label>
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (3×3 워밍업 → 4×4)</option><option value="normal">보통 (3×3 → 4×4 → 6×6)</option><option value="hard">어려움 (4×4 → 6×6)</option></select></label>
       <button type="button" class="link" id="resetBtn">처음부터 다시</button>
     </div>
   </div>
@@ -165,8 +188,10 @@ button, select { font: inherit; color: inherit; }
   var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved.' + state.diff, {});
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function setup(level) {
-    if (state.diff === 'easy') return { n: 4, blanks: Math.min(7, 3 + Math.floor(level / 2)) };
-    if (state.diff === 'hard') return { n: 6, blanks: Math.min(22, 12 + level) };
+    // 1~2판은 3×3 워밍업 (가로·세로에 한 번씩만)
+    if (state.diff === 'easy') return level < 2 ? { n: 3, blanks: 3 } : { n: 4, blanks: Math.min(7, 4 + Math.floor(level / 2)) };
+    if (state.diff === 'hard') return level < 2 ? { n: 4, blanks: 6 } : { n: 6, blanks: Math.min(22, 12 + level) };
+    if (level < 2) return { n: 3, blanks: 3 + level };
     if (level < 12) return { n: 4, blanks: Math.min(10, 4 + Math.floor(level / 2)) };
     return { n: 6, blanks: Math.min(20, 8 + (level - 12)) };
   }
@@ -184,6 +209,7 @@ button, select { font: inherit; color: inherit; }
   function fits(g, n, r, c, v) {
     var br = dims(n)[0], bc = dims(n)[1];
     for (var k = 0; k < n; k++) { if (g[r * n + k] === v && k !== c) return 'row'; if (g[k * n + c] === v && k !== r) return 'col'; }
+    if (n === 3) return '';   // 3×3 워밍업은 가로·세로만
     var r0 = r - r % br, c0 = c - c % bc; for (var i = r0; i < r0 + br; i++) for (var j = c0; j < c0 + bc; j++) if ((i !== r || j !== c) && g[i * n + j] === v) return 'box';
     return '';
   }
@@ -212,14 +238,45 @@ button, select { font: inherit; color: inherit; }
   }
   function render() {
     var b = $('board'), n = L.n, br = dims(n)[0], bc = dims(n)[1]; b.replaceChildren();
+    var sr = sel >= 0 ? Math.floor(sel / n) : -1, sc = sel >= 0 ? sel % n : -1;
+    var sBox = sel >= 0 && n !== 3 ? [Math.floor(sr / br), Math.floor(sc / bc)] : null;
+    var selSym = sel >= 0 ? L.now[sel] : -2;
     L.now.forEach(function (v, i) {
       var r = Math.floor(i / n), c = i % n, el = document.createElement('button'); el.type = 'button';
-      el.className = 'cell' + (L.puzzle[i] >= 0 ? ' given' : '') + (i === sel ? ' sel' : '') + (c % bc === bc - 1 && c < n - 1 ? ' br' : '') + (r % br === br - 1 && r < n - 1 ? ' bb' : '');
-      el.textContent = v >= 0 ? L.set[v] : ''; el.dataset.i = i; el.addEventListener('click', function () { tapCell(i); }); b.appendChild(el);
+      var peer = sel >= 0 && i !== sel && (r === sr || c === sc || (sBox && Math.floor(r / br) === sBox[0] && Math.floor(c / bc) === sBox[1]));
+      var same = sel >= 0 && i !== sel && selSym >= 0 && v === selSym;
+      el.className = 'cell' + (L.puzzle[i] >= 0 ? ' given' : '') + (i === sel ? ' sel' : '') + (peer ? ' peer' : '') + (same ? ' same' : '')
+        + (n !== 3 && c % bc === bc - 1 && c < n - 1 ? ' br' : '') + (n !== 3 && r % br === br - 1 && r < n - 1 ? ' bb' : '');
+      el.textContent = v >= 0 ? L.set[v] : '';
+      el.dataset.i = i;
+      el.setAttribute('aria-label', (r + 1) + '줄 ' + (c + 1) + '칸' + (v >= 0 ? ' ' + L.set[v] : ' 빈칸'));
+      el.addEventListener('click', function () { tapCell(i); });
+      b.appendChild(el);
     });
     var p = $('pal'); p.replaceChildren();
-    L.set.forEach(function (s, v) { var e = document.createElement('button'); e.type = 'button'; e.className = 'sym'; e.textContent = s; e.dataset.v = v; e.addEventListener('click', function () { tapSym(v); }); p.appendChild(e); });
+    L.set.forEach(function (s, v) {
+      var placed = 0; for (var k = 0; k < L.now.length; k++) if (L.now[k] === v) placed++;
+      var left = L.n - placed;
+      var e = document.createElement('button'); e.type = 'button'; e.className = 'sym' + (left <= 0 ? ' done' : '');
+      e.textContent = s; e.dataset.v = v;
+      var bd = document.createElement('i'); bd.className = 'left'; bd.textContent = left; e.appendChild(bd);
+      e.addEventListener('click', function () { tapSym(v); });
+      p.appendChild(e);
+    });
+    updateProgress();
     layout();
+  }
+  function updateProgress() {
+    var total = L.blanks || 0, done = 0;
+    for (var k = 0; k < L.now.length; k++) if (L.puzzle[k] < 0 && L.now[k] === L.full[k]) done++;
+    var pct = total ? Math.round(Math.min(1, done / total) * 100) : 100;
+    var fill = $('progFill');
+    if (!fill) return;
+    fill.style.width = pct + '%';
+    $('progBar').setAttribute('aria-valuenow', pct);
+    $('progBar').setAttribute('aria-valuetext', done + ' / ' + total + ' 칸');
+    $('progLabel').textContent = done + ' / ' + total + ' 칸';
+    $('progStar').classList.toggle('on', pct >= 100);
   }
   function cellEl(i) { return $('board').children[i]; }
   function tapCell(i) { unlock(); lastAct = performance.now(); if (solved[pos] || L.puzzle[i] >= 0 || L.now[i] === L.full[i]) return; sel = i; tone(500, .05, .04); render(); }
