@@ -314,12 +314,18 @@ button, select { font: inherit; color: inherit; }
     var W = stage.width, H = stage.height, q = qs[qi];
     if (!q || !W) return;
     var n = q.seq.length;
-    // 한 줄에 다섯 칸까지. 길면 두 줄, 더 길면 세 줄로 나눠 칸을 크게 유지한다
-    var rows = Math.min(3, Math.max(1, Math.ceil(n / 5))), per = Math.ceil(n / rows);
-    var csW = (W - 8 - 7 * per) / (1.75 + per), csH = (H - rows * 24) / rows / 1.06;
-    var cs = Math.max(32, Math.floor(Math.min(csW, csH, 120)));
-    $('train').style.setProperty('--cs', cs + 'px');
-    renderTrain(cs, per);
+    // 세 줄까지, 칸이 가장 커지는 줄 나눔을 고른다 (한 줄에 많이 놓을수록 칸은 작아진다)
+    var best = { cs: 0, per: n };
+    for (var per = Math.min(n, 2); per <= Math.min(n, 6); per++) {
+      var rows = Math.ceil(n / per);
+      if (rows > 3) continue;
+      var csW = (W - 8 - 7 * per) / (1.75 + per), csH = (H - rows * 24) / rows / 1.06;
+      var cs = Math.min(csW, csH, 118), score = cs * (1 + 0.03 * per);
+      if (score > best.score) best = { cs: cs, per: per, score: score };
+    }
+    var csPick = Math.max(30, Math.floor(best.cs || 48)), perPick = best.per || n;
+    $('train').style.setProperty('--cs', csPick + 'px');
+    renderTrain(csPick, perPick);
   }
   function renderTrain(cs, per) {
     var q = qs[qi], box = $('train');
