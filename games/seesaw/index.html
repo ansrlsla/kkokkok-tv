@@ -34,7 +34,7 @@ button, select { font: inherit; color: inherit; }
 @keyframes sunSpin { to { transform: rotate(360deg); } }
 @keyframes drift { to { transform: translateX(22px); } }
 .app { position: relative; z-index: 1; width: 100%; max-width: 1240px; margin-inline: auto; height: 100%; display: grid;
-  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 6px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: 6px;
   padding-block: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; }
@@ -78,6 +78,7 @@ button, select { font: inherit; color: inherit; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 시소 */
 .stage { position: relative; min-height: 0; display: grid; place-items: center; }
+.rig { display: grid; justify-items: center; gap: clamp(8px, 2vh, 18px); width: 100%; max-width: 660px; }
 .seesaw { position: relative; width: 100%; max-width: 660px; aspect-ratio: 400 / 300; max-height: 100%; }
 .seesaw svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .beam, .pan { transition: transform .55s cubic-bezier(.3, 1.35, .4, 1); }
@@ -178,6 +179,7 @@ button, select { font: inherit; color: inherit; }
   </div>
   <div class="say"><div class="bubble" id="bubble" role="status" aria-live="polite"></div></div>
   <main class="stage">
+    <div class="rig">
     <div class="seesaw" id="seesaw">
       <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <ellipse cx="200" cy="286" rx="126" ry="9" fill="#3E6B8C" opacity=".16"/>
@@ -207,11 +209,12 @@ button, select { font: inherit; color: inherit; }
       <button type="button" class="side r" id="pickR" aria-label="오른쪽이 더 무거워요"><span>오른쪽이 무거워</span></button>
       <span class="balanced" id="balancedTag">딱 맞았어!</span>
     </div>
-  </main>
-  <div class="tools-row">
+    <div class="tools-row">
     <button type="button" class="add minus" id="minusBtn" aria-label="하나 빼기"><span aria-hidden="true">↩</span> 하나 빼기</button>
     <button type="button" class="add" id="addBtn" aria-label="하나 더 놓기"><b id="addEmoji">🍎</b> 하나 더</button>
-  </div>
+    </div>
+    </div>
+  </main>
 </div>
 
 <section class="cover" id="startCover">
