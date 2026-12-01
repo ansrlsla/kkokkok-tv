@@ -87,14 +87,15 @@ button, select { font: inherit; color: inherit; }
 .chest.speaking .letter::before { animation: ringOut .9s ease-out 2; }
 @keyframes letterPulse { 50% { transform: scale(1.09); } }
 @keyframes ringOut { 0% { box-shadow: 0 0 0 3px rgb(255 236 170 / .7); } 100% { box-shadow: 0 0 0 16px rgb(255 236 170 / 0); } }
-.listen { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400;
+.listen { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border: 0; border-radius: 999px; background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400;
   font-size: clamp(1.1rem, 3.2vw, 1.5rem); padding: 10px 20px 10px 16px; box-shadow: 0 6px 0 #C98410, 0 10px 16px rgb(160 110 30 / .22); cursor: pointer; transition: transform .06s ease-out; }
 .listen:active { transform: translateY(4px); box-shadow: 0 2px 0 #C98410; }
 .listen svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .listen .wave { opacity: .2; animation: waveOut 1.6s ease-out infinite; }
 .listen .wave--b { animation-delay: .4s; }
 @keyframes waveOut { 0% { opacity: .15; } 45% { opacity: 1; } 100% { opacity: .15; } }
-@media (max-width: 480px) { .chest { padding-right: 12px; } .stage .wire, .stage .bulb { display: none; } }
+@media (max-width: 560px) { .chest__hint { display: none; } }
+@media (max-width: 480px) { .chest { padding-right: 14px; } .stage .wire, .stage .bulb { display: none; } }
 
 /* 액자에 걸린 그림 카드 */
 .grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 16px); align-content: center; justify-content: center; padding-bottom: 58px; max-width: 900px; margin: 0 auto; width: 100%; }
