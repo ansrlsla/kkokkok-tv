@@ -57,6 +57,7 @@
     var out = { m: false, polish: false, hits: [], err: '' };
     try {
       out.polish = !!win.KkokkokPolish;
+      out.where = (doc.title || '?') + ' ' + win.innerWidth + '×' + win.innerHeight;
       var m = doc.getElementById('kkpMascot');
       if (!m) { out.err = 'no mascot'; return out; }
       var mr = m.getBoundingClientRect();
@@ -111,13 +112,13 @@
     var page = PAGES[i];
     status.textContent = '(' + (i + 1) + '/' + PAGES.length + ') ' + page;
     runSize(page, SIZES[0], function (a) {
-      report.push({ page: page, size: SIZES[0].name, m: a.m, hits: a.hits, err: a.err });
+      report.push({ page: page, size: SIZES[0].name, m: a.m, hits: a.hits, err: a.err, where: a.where });
       row([{ text: page }, { text: SIZES[0].name }, { text: a.m ? 'ok ' + (a.box ? a.box.join(',') : '') : 'NONE', cls: a.m ? 'ok' : 'bad' },
-        { text: String(a.hits.length), cls: a.hits.length ? 'bad' : 'ok' }, { text: a.err || a.hits.join(' | ') }]);
+        { text: String(a.hits.length), cls: a.hits.length ? 'bad' : 'ok' }, { text: a.err || (a.where + ' · ' + a.hits.join(' | ')) }]);
       runSize(page, SIZES[1], function (b) {
-        report.push({ page: page, size: SIZES[1].name, m: b.m, hits: b.hits, err: b.err });
+        report.push({ page: page, size: SIZES[1].name, m: b.m, hits: b.hits, err: b.err, where: b.where });
         row([{ text: page }, { text: SIZES[1].name }, { text: b.m ? 'ok ' + (b.box ? b.box.join(',') : '') : 'NONE', cls: b.m ? 'ok' : 'bad' },
-          { text: String(b.hits.length), cls: b.hits.length ? 'bad' : 'ok' }, { text: b.err || b.hits.join(' | ') }]);
+          { text: String(b.hits.length), cls: b.hits.length ? 'bad' : 'ok' }, { text: b.err || (b.where + ' · ' + b.hits.join(' | ')) }]);
         run(i + 1);
       });
     });
