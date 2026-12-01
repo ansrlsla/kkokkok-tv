@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kkokkok QA — 한 화면 크기로 보기</title>
+<style>
+  body { font: 12px/1.4 system-ui, sans-serif; margin: 0; padding: 8px; background: #1b1b22; color: #eee; }
+  .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .bar a { color: #9ad; }
+  iframe { border: 1px solid #444; background: #fff; display: block; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<iframe id="frame"></iframe>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var ROOT = new URL('../', location.href).href;
+  var src = q.get('src') || 'index.html';
+  var w = Math.max(240, Math.min(1920, parseInt(q.get('w'), 10) || 390));
+  var h = Math.max(320, Math.min(1200, parseInt(q.get('h'), 10) || 844));
+  var f = document.getElementById('frame');
+  f.width = w; f.height = h; f.src = ROOT + src + (q.get('q') ? '?' + q.get('q') : '');
+  document.getElementById('bar').innerHTML = '<b>' + src + '</b> · ' + w + '×' + h +
+    ' · <a href="' + ROOT + 'qa/overlap.html">겹침 검사</a> · <a href="' + ROOT + 'qa/check.html">전체 검사</a>' +
+    ' · <a href="' + f.src + '" target="_blank">새 창으로</a>';
+})();
+</script>
+</body>
+</html>
