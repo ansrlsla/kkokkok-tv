@@ -566,8 +566,8 @@
   right: max(8px, env(safe-area-inset-right, 0px));
   bottom: max(8px, env(safe-area-inset-bottom, 0px));
   z-index: 2147481900;
-  width: clamp(52px, 7.4vmin, 64px);
-  height: clamp(52px, 7.4vmin, 64px);
+  width: clamp(56px, 8vmin, 72px);
+  height: clamp(56px, 8vmin, 72px);
   pointer-events: none;
   filter: drop-shadow(0 4px 8px rgba(46, 42, 58, .16));
 }
@@ -596,7 +596,7 @@
 .kkp-say {
   position: fixed;
   right: max(10px, env(safe-area-inset-right, 0px));
-  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 58px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 78px);
   z-index: 2147481901;
   max-width: 48vw;
   padding: 7px 12px;
@@ -617,7 +617,7 @@
 .kkp-combo {
   position: fixed;
   right: max(8px, env(safe-area-inset-right, 0px));
-  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 98px);
+  bottom: calc(max(8px, env(safe-area-inset-bottom, 0px)) + 118px);
   z-index: 2147481901;
   padding: 6px 13px;
   border-radius: 999px;
