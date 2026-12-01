@@ -62,6 +62,7 @@ button, select { font: inherit; color: inherit; }
 
 .table { min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(12px, 2vw, 24px); align-items: center; }
 @media (orientation: portrait) { .table { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; } }
+.app { grid-template-columns: minmax(0, 1fr); }
 .board { position: relative; width: var(--bw, 600px); height: var(--bw, 600px); border-radius: 14px; background: #fff; box-shadow: 0 0 0 4px #E3D6C3; overflow: hidden; }
 .ghost { position: absolute; inset: 0; background-size: cover; opacity: .22; }
 .cellg { position: absolute; border: 1px dashed rgb(74 63 107 / .18); }
