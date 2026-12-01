@@ -356,7 +356,7 @@ button, select { font: inherit; color: inherit; }
       }
       var crown = document.createElement('span'); crown.className = 'crown'; crown.textContent = '⭐';
       b.appendChild(plate); b.appendChild(crown);
-      if (q.kind === 'more' || q.kind === 'fewer') { var tally = document.createElement('span'); tally.className = 'tally'; tally.textContent = v; b.appendChild(tally); }
+      if (q.kind === 'more' || q.kind === 'fewer') { var tally = document.createElement('span'); tally.className = 'tally'; tally.textContent = v; tally.setAttribute('aria-hidden', 'true'); b.appendChild(tally); }
       b.addEventListener('click', function () { choose(b, i); });
       box.appendChild(b); panels.push(b);
       if (i === 0 && n === 2) {
@@ -409,7 +409,7 @@ button, select { font: inherit; color: inherit; }
   // 개수를 하나씩 짚어 볼 수 있게 숫자를 내보인다 (답은 알려 주지 않고 세기만 돕는다)
   function revealTallies() {
     var t = document.querySelectorAll('.tally');
-    for (var i = 0; i < t.length; i++) t[i].classList.add('show');
+    for (var i = 0; i < t.length; i++) { t[i].classList.add('show'); t[i].removeAttribute('aria-hidden'); }
   }
   function gatorEl() { return $('gator'); }
   function tilt(side) {
