@@ -196,7 +196,7 @@ button, select { font: inherit; color: inherit; }
     return { n: 6, blanks: Math.min(20, 8 + (level - 12)) };
   }
   function shuffle(a, R) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function dims(n) { return n === 4 ? [2, 2] : [2, 3]; }  // box rows, box cols
+  function dims(n) { return n === 3 ? [3, 1] : n === 4 ? [2, 2] : [2, 3]; }  // box rows, box cols (3×3은 줄만)
   function solve(g, n, limit) {
     var br = dims(n)[0], bc = dims(n)[1], count = 0;
     (function rec() {
