@@ -278,6 +278,10 @@
     if (combo > best) best = combo;
     mood('happy', combo >= 3 ? 1100 : 800);
     burst(o.el);
+    if (o.el && o.el.classList) {
+      o.el.classList.add('kkp-hit');
+      setTimeout(function () { if (o.el && o.el.classList) o.el.classList.remove('kkp-hit'); }, 520);
+    }
     sfx('combo', combo);
     if (combo >= 2) {
       comboFloat(combo);

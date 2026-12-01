@@ -671,3 +671,11 @@
 @media (prefers-reduced-motion: reduce) {
   .kkp-m, .kkp-m svg, .kkp-combo, .kkp-spark, .kkp-win__mascot { animation: none !important; }
 }
+
+/* a soft green ring from the card the child just got right */
+.kkp-hit { animation: kkp-hit .5s ease-out; }
+@keyframes kkp-hit {
+  0% { box-shadow: 0 0 0 0 rgba(47, 181, 124, .55), 0 5px 0 rgba(74, 63, 107, .18); }
+  100% { box-shadow: 0 0 0 16px rgba(47, 181, 124, 0), 0 5px 0 rgba(74, 63, 107, .18); }
+}
+@media (prefers-reduced-motion: reduce) { .kkp-hit { animation: none !important; } }
