@@ -348,7 +348,7 @@ button, select { font: inherit; color: inherit; }
     for (var i = 0; i < weak.length; i++) for (var k = 0; k < TARGETS.length; k++) if (TARGETS[k].s === weak[i].key) return TARGETS[k];
     return null;
   }
-  function makeRound(level) {
+  function makeRound(level) { level = (window.KkJourney && window.KkJourney.isBoss(level)) ? level + 4 : level;
     var R = rng(level * 5171 + rounds() * 37 + (state.diff === 'easy' ? 3 : state.diff === 'hard' ? 11 : 7));
     var pool = poolFor(level).slice(), out = [], n = rounds();
     for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(R() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }

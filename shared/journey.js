@@ -49,6 +49,9 @@
     '.kkj-stars b { color: #FFB42B; font-weight: 400; display: inline-block; animation: kkjStar .5s cubic-bezier(.2,1.6,.4,1) both; }',
     '.kkj-stars b:nth-child(2) { animation-delay: .18s; } .kkj-stars b:nth-child(3) { animation-delay: .36s; }',
     '@keyframes kkjStar { from { transform: scale(0) rotate(-40deg); } }',
+    'body.kkj-boss::before { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 6px #FFC23C, inset 0 0 40px 10px rgb(255 194 60 / .45); border-radius: 10px; }',
+    '.kkj-bossbadge { position: fixed; z-index: 31; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: 5px 18px; border-radius: 999px; background: linear-gradient(#FFD166, #FFB42B); color: #3A2400; font-family: "Jua", sans-serif; font-size: 1.05rem; box-shadow: 0 3px 0 #C98410; pointer-events: none; }',
+    '.kkj-bosswin { font-family: "Jua", sans-serif; font-size: 1.3rem; color: #C98410; margin: -4px 0 2px; }',
     '.kkj-mapbtn { border: 0; background: none; color: #7B7488; text-decoration: underline; font: inherit; font-size: 1.05rem; cursor: pointer; padding: 6px; }'
   ].join('\n');
 
@@ -116,6 +119,7 @@
     map.hidden = true; G.setLevel(l);
     var p = P(); snap = { w: p ? p.wrongCount : 0, h: p ? p.hintCount : 0 };
     var b = $('startBtn'); if (b) b.click();
+    bossLook(); walkthrough();
   }
   // round-clear card: stars from this round's slips and hints
   function hookRound() {
@@ -128,6 +132,7 @@
         var card = document.querySelector('#winCover .card') || $('winCover'); if (card) {
           var old = card.querySelector('.kkj-stars'); if (old) old.remove(); var row = el('div', 'kkj-stars'); row.setAttribute('aria-label', '별 ' + n + '개');
           for (var k = 0; k < 3; k++) row.appendChild(el(k < n ? 'b' : 'span', '', '★'));
+          var ob = card.querySelector('.kkj-bosswin'); if (ob) ob.remove(); if (l % PER === PER - 1) { var bw = el('div', 'kkj-bosswin', '👑 왕관 판 통과! 다음 마을이 기다려요'); card.insertBefore(bw, card.firstChild.nextSibling); }
           var h2 = card.querySelector('h2'); if (h2 && h2.nextSibling) card.insertBefore(row, h2.nextSibling); else card.insertBefore(row, card.firstChild);
           if (!card.querySelector('.kkj-mapbtn')) { var mb = el('button', 'kkj-mapbtn', '🗺️ 지도 보기'); mb.type = 'button'; mb.addEventListener('click', show); var nx = $('nextBtn'); if (nx && nx.parentNode) nx.parentNode.insertBefore(mb, nx.nextSibling); else card.appendChild(mb); }
         }
@@ -135,11 +140,35 @@
       return r;
     };
   }
+  var bossBadge = null;
+  function bossLook() {
+    var on = !map.hidden ? false : (PER && G.level() % PER === PER - 1);
+    document.body.classList.toggle('kkj-boss', !!on);
+    if (!bossBadge) { bossBadge = el('div', 'kkj-bossbadge', '👑 왕관 판 · 조금 더 어려워요'); document.body.appendChild(bossBadge); }
+    bossBadge.hidden = !on;
+  }
+  // 처음 하는 아이: 판을 시작하고 잠깐 가만히 있으면 힌트를 대신 눌러 무엇을 할지 보여 주고, 반짝이는 곳에 손가락
+  var touched = false;
+  function walkthrough() {
+    if (!firstTime()) return; touched = false; var t0 = Date.now();
+    setTimeout(function () {
+      if (touched || map.hidden === false || !firstTime()) return;
+      var hb = $('hintBtn'), p = P(); if (hb && hb.offsetParent !== null) { hb.click(); if (p) snap.h = p.hintCount; }
+      setTimeout(function () {
+        if (touched) return; var cand = document.querySelectorAll('[class*="glow"], [class*="hint"], [class*="pulse"], [class*="next"], [class*="shine"]'), pick = null;
+        for (var i = 0; i < cand.length && !pick; i++) { var c = cand[i], r = c.getBoundingClientRect(); if (r.width > 20 && r.height > 20 && r.top > 90 && !c.closest('.bar, header, #kkjMap, .kkj-hand') && c.id !== 'hintBtn') pick = c; }
+        coach(pick || hb, { ms: 5500 });
+      }, 900);
+    }, 4200);
+    void t0;
+  }
   function boot() {
     G = window.KkGame; if (!G || !$('startBtn')) return;
     game = (location.pathname.match(/games\/([^/]+)/) || [])[1] || 'game';
     var m = document.documentElement.innerHTML.match(/localStorage\.getItem\('(kk[a-z0-9]+\.)/); prefix = m ? m[1] : 'kk' + game + '.';
     build(); var sc = $('startCover'); if (sc) sc.hidden = true; show(); hookRound();
+    setInterval(bossLook, 600);
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest || !e.target.closest('#kkjMap')) touched = true; }, true);
     // the game's home button opens the map instead of the old start cover
     document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('#homeBtn'); if (!t) return; e.stopPropagation(); e.preventDefault(); show(); }, true);
     setTimeout(hookRound, 500);

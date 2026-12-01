@@ -311,7 +311,7 @@ button, select { font: inherit; color: inherit; }
   var pos = Math.max(0, store.get('pos.' + state.diff, 0)), solved = store.get('solved.' + state.diff, {});
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function roundCount() { return state.diff === 'easy' ? 2 : state.diff === 'hard' ? 4 : 3; }
-  function plan(level) {
+  function plan(level) { level = (window.KkJourney && window.KkJourney.isBoss(level)) ? level + 4 : level;
     var base;
     if (level === 0) base = ['f5', 'f10', 'p10'];
     else if (level === 1) base = ['f10', 'p10', 'a'];

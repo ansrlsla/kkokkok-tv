@@ -352,7 +352,7 @@ body.boss #garden { box-shadow: inset 0 0 0 5px #FFC23C; }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
     if (P()) P().reset();
-    document.body.classList.toggle('boss', boss()); var bb = $('bossBadge'); if (!bb) { bb = document.createElement('div'); bb.className = 'bossbadge'; bb.id = 'bossBadge'; bb.textContent = '👑 왕관 판'; document.body.appendChild(bb); } bb.hidden = !boss();
+    document.body.classList.toggle('boss', boss()); var bb = $('bossBadge'); if (!bb) { bb = document.createElement('div'); bb.className = 'bossbadge'; bb.id = 'bossBadge'; bb.textContent = '👑 왕관 판'; document.body.appendChild(bb); } bb.hidden = true;
     renderBar(); renderQ();
     if (announce) speak([solved[pos] ? 'solved' : boss() ? 'boss' : 'q']);
   }

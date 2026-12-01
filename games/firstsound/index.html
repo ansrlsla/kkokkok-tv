@@ -269,7 +269,7 @@ button, select { font: inherit; color: inherit; }
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // 한 문제에 담을 그림 수: 쉬움 2개, 보통 2개(8판부터 2~3개), 어려움 3개
-  function shape(level) {
+  function shape(level) { level = (window.KkJourney && window.KkJourney.isBoss(level)) ? level + 4 : level;
     if (state.diff === 'easy') return { cards: 4, minAns: 2, maxAns: 2 };
     if (state.diff === 'hard') return { cards: level < 6 ? 6 : 7, minAns: 3, maxAns: 3 };
     return level < 8 ? { cards: 5, minAns: 2, maxAns: 2 } : { cards: 6, minAns: 2, maxAns: 3 };
