@@ -24,7 +24,9 @@
   var h = Math.max(320, Math.min(1200, parseInt(q.get('h'), 10) || 844));
   var f = document.getElementById('frame');
   f.width = w; f.height = h;
-  f.style.width = w + 'px'; f.style.height = h + 'px'; f.style.maxWidth = 'none';
+  f.style.setProperty('width', w + 'px', 'important');
+  f.style.setProperty('height', h + 'px', 'important');
+  f.style.setProperty('max-width', 'none', 'important');
   f.src = ROOT + src + (q.get('q') ? '?' + q.get('q') : '');
   document.getElementById('bar').innerHTML = '<b>' + src + '</b> · ' + w + '×' + h +
     ' · <a href="' + ROOT + 'qa/overlap.html">겹침 검사</a> · <a href="' + ROOT + 'qa/check.html">전체 검사</a>' +
