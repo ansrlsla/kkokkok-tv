@@ -260,14 +260,17 @@
   function placeMascot(force) {
     if (!mascotEl || !mascotEl.offsetWidth) return;
     if (!force && coverOpen()) return;
-    if (!force && mascotPos && costAt(mascotPos[0], mascotPos[1], mascotEl.offsetWidth) === 0) return;
-    var size = mascotEl.offsetWidth, g = 6, W = window.innerWidth, H = window.innerHeight;
+    var W = window.innerWidth, H = window.innerHeight, size = mascotEl.offsetWidth;
+    if (W < size * 2 || H < size * 2) return;                       // laid out at no sensible size yet
+    if (mascotPos && (mascotPos[0] + size > W + 1 || mascotPos[1] + size > H + 1 || mascotPos[0] < -1 || mascotPos[1] < -1)) force = true;
+    if (!force && mascotPos && costAt(mascotPos[0], mascotPos[1], size) === 0) return;
+    var g = 6, hi = H - g - size * 2 - 24;
     var cands = [
       [W - g - size, H - g - size],                 // bottom right (where it normally lives)
       [g, H - g - size],                            // bottom left
-      [W - g - size, H - g - size * 2 - 24],        // bottom right, a row higher
-      [g, H - g - size * 2 - 24]                    // bottom left, a row higher
-    ];
+      [W - g - size, hi],                           // bottom right, a row higher
+      [g, hi]                                       // bottom left, a row higher
+    ].map(function (c) { return [Math.max(0, Math.min(W - size, c[0])), Math.max(0, Math.min(H - size, c[1]))]; });
     var cur = mascotPos ? costAt(mascotPos[0], mascotPos[1], size) : Infinity;
     var best = null, bestCost = Infinity;
     for (var i = 0; i < cands.length; i++) {
@@ -460,6 +463,8 @@
     mount();
     placeMascot(true);
     window.addEventListener('resize', function () { mascotPos = null; placeMascot(true); });
+    // the board changes under it all the time (cards, pieces, baskets), so look again now and then
+    setInterval(function () { placeMascot(false); }, 1200);
   }
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
