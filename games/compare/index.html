@@ -80,7 +80,7 @@ button, select { font: inherit; color: inherit; }
 .bubble.is-on { opacity: 1; transform: none; }
 /* 두 쟁반 */
 .stage { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 2px; padding-bottom: 2px; }
-.choices { min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.6vw, 20px); padding: 2px 4px; }
+.choices { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; gap: clamp(42px, 7vw, 84px); padding: 2px 4px; }
 .panel { position: relative; flex: 1 1 0; min-width: 0; max-width: 470px; height: auto; aspect-ratio: 1 / 2; max-height: min(100%, 560px); border: 0; cursor: pointer; padding: 0; border-radius: 26px;
   background: linear-gradient(180deg, #FFFCF2, #FFF1DA); box-shadow: 0 8px 0 rgb(150 95 50 / .3), 0 14px 20px rgb(90 60 20 / .16), inset 0 0 0 3px #fff;
   transition: transform .1s ease-out, box-shadow .1s ease-out; overflow: hidden; }
@@ -106,11 +106,15 @@ button, select { font: inherit; color: inherit; }
 @keyframes panelPop { 45% { transform: scale(1.04) rotate(-1.2deg); } }
 @keyframes wiggle { 20%, 60% { transform: translateX(-9px) rotate(-1.5deg); } 40%, 80% { transform: translateX(9px) rotate(1.5deg); } }
 /* 가운데에 툭 떨어지는 비교 표 */
-.sign { flex: 0 0 auto; align-self: center; width: clamp(48px, 7vw, 74px); height: clamp(48px, 7vw, 74px); display: grid; place-items: center;
-  border-radius: 50%; font-size: clamp(1.9rem, 5vw, 2.9rem); color: #fff; background: linear-gradient(180deg, #6FD3F0, #2C9EC4);
-  box-shadow: 0 6px 0 #1C7C9C, 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25); opacity: 0; transform: translateY(-34px) scale(.4) rotate(-16deg); }
+.sign { position: absolute; left: 50%; top: 50%; z-index: 2; width: clamp(46px, 6.6vw, 70px); height: clamp(46px, 6.6vw, 70px); display: grid; place-items: center;
+  border-radius: 50%; font-size: clamp(1.8rem, 4.8vw, 2.8rem); color: #fff; background: linear-gradient(180deg, #6FD3F0, #2C9EC4);
+  box-shadow: 0 6px 0 #1C7C9C, 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25); opacity: 0; transform: translate(-50%, -50%); }
 .sign.on { animation: signDrop .55s cubic-bezier(.2, 1.5, .45, 1) forwards; }
-@keyframes signDrop { 60% { opacity: 1; transform: translateY(4px) scale(1.1) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes signDrop {
+  0% { opacity: 0; transform: translate(-50%, -150%) scale(.4) rotate(-16deg); }
+  60% { opacity: 1; transform: translate(-50%, -46%) scale(1.12) rotate(4deg); }
+  100% { opacity: 1; transform: translate(-50%, -50%); }
+}
 /* 악어 */
 .croc { --ch: clamp(74px, 10.5vh, 116px); position: relative; display: grid; place-items: center; height: var(--ch); padding-bottom: 4px; margin-top: -4px; }
 .croc svg { display: block; height: var(--ch); width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
