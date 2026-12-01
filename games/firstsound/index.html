@@ -25,11 +25,8 @@ body::before { content: ''; position: fixed; inset: 0; z-index: 0; pointer-event
   background: radial-gradient(60% 40% at 50% -6%, rgb(255 236 190 / .85), transparent 70%); }
 /* 다락방 장식: 줄에 매달린 전구와 벽난로 불빛 */
 .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.stage .wire { position: absolute; left: -5%; right: -5%; top: 52px; height: 40px; border-bottom: 2px dashed rgb(120 75 40 / .28); border-radius: 0 0 50% 50%; }
-.stage .bulb { position: absolute; top: 74px; width: 12px; height: 16px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 35%, #FFF6C0, #FFC23C 70%);
-  box-shadow: 0 0 14px 4px rgb(255 200 80 / .55); animation: glowBulb 3.4s ease-in-out infinite; }
-.stage .bulb:nth-child(odd) { animation-delay: 1.1s; }
-@keyframes glowBulb { 50% { opacity: .55; box-shadow: 0 0 8px 2px rgb(255 200 80 / .35); } }
+.stage .glow { position: absolute; left: 50%; top: 12%; width: min(1200px, 92vw); height: 62vh; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 190 / .55), rgb(255 214 150 / .18) 60%, transparent 100%); }
 .stage .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 16vh; min-height: 90px;
   background: repeating-linear-gradient(90deg, #C9915C 0 46px, #BE8552 46px 48px), linear-gradient(180deg, #C48A55, #A96F3F); opacity: .55; }
 button, select { font: inherit; color: inherit; }
@@ -95,7 +92,7 @@ button, select { font: inherit; color: inherit; }
 .listen .wave--b { animation-delay: .4s; }
 @keyframes waveOut { 0% { opacity: .15; } 45% { opacity: 1; } 100% { opacity: .15; } }
 @media (max-width: 560px) { .chest__hint { display: none; } }
-@media (max-width: 480px) { .chest { padding-right: 14px; } .stage .wire, .stage .bulb { display: none; } }
+@media (max-width: 480px) { .chest { padding-right: 14px; } }
 
 /* 액자에 걸린 그림 카드 */
 .grid { min-width: 0; min-height: 0; display: grid; gap: clamp(10px, 1.8vw, 16px); align-content: center; justify-content: center; padding-bottom: 58px; max-width: 900px; margin: 0 auto; width: 100%; }
@@ -149,8 +146,7 @@ button, select { font: inherit; color: inherit; }
 </head>
 <body>
 <div class="stage" aria-hidden="true">
-  <div class="wire"></div>
-  <span class="bulb" style="left:12%"></span><span class="bulb" style="left:31%"></span><span class="bulb" style="left:52%"></span><span class="bulb" style="left:71%"></span><span class="bulb" style="left:89%"></span>
+  <div class="glow"></div>
   <div class="floor"></div>
 </div>
 <div class="app">
