@@ -13,6 +13,7 @@
 </head>
 <body>
 <div class="bar" id="bar"></div>
+<button type="button" id="pop" style="margin-bottom:6px;padding:6px 12px;font:inherit">휴대폰 창으로 열기</button>
 <iframe id="frame"></iframe>
 <script>
 (function () {
@@ -31,6 +32,9 @@
   document.getElementById('bar').innerHTML = '<b>' + src + '</b> · ' + w + '×' + h +
     ' · <a href="' + ROOT + 'qa/overlap.html">겹침 검사</a> · <a href="' + ROOT + 'qa/check.html">전체 검사</a>' +
     ' · <a href="' + f.src + '" target="_blank">새 창으로</a>';
+  document.getElementById('pop').addEventListener('click', function () {
+    window.open(f.src, 'kkphone', 'width=' + (w + 16) + ',height=' + (h + 120) + ',menubar=no,toolbar=no,location=no,status=no');
+  });
 })();
 </script>
 </body>
