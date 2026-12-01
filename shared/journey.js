@@ -144,6 +144,25 @@
     document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('#homeBtn'); if (!t) return; e.stopPropagation(); e.preventDefault(); show(); }, true);
     setTimeout(hookRound, 500);
   }
-  window.KkJourney = { show: function () { if (map) show(); }, stars: function (l) { return starOf(l); } };
+  // 손가락 시범: 처음 하는 아이에게 '여기를 이렇게' 손가락이 콕콕 (or drags from one thing to another)
+  var coachEl = null;
+  function coach(target, opt) {
+    opt = opt || {}; uncoach(); var t = typeof target === 'string' ? document.querySelector(target) : target; if (!t || !t.getBoundingClientRect) return;
+    if (!document.getElementById('kkjCoachCss')) { var st = document.createElement('style'); st.id = 'kkjCoachCss'; st.textContent = '.kkj-hand { position: fixed; z-index: 45; font-size: 54px; line-height: 1; pointer-events: none; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .25)); transition: left .9s ease-in-out, top .9s ease-in-out, opacity .3s; } .kkj-hand.tap { animation: kkjTap .8s ease-in-out infinite; } @keyframes kkjTap { 50% { transform: translate(-4px, -14px) scale(.92); } } .kkj-ring { position: fixed; z-index: 44; border-radius: 50%; border: 5px solid #FFB42B; pointer-events: none; animation: kkjRing 1.2s ease-out infinite; } @keyframes kkjRing { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }'; document.head.appendChild(st); }
+    var r = t.getBoundingClientRect(), hand = el('div', 'kkj-hand tap', '👆'), ring = el('div', 'kkj-ring'), sz = Math.max(40, Math.min(r.width, r.height) * .8);
+    ring.style.width = ring.style.height = sz + 'px'; ring.style.left = (r.left + r.width / 2 - sz / 2) + 'px'; ring.style.top = (r.top + r.height / 2 - sz / 2) + 'px';
+    hand.style.left = (r.left + r.width / 2 - 18) + 'px'; hand.style.top = (r.top + r.height / 2 + 4) + 'px';
+    document.body.appendChild(ring); document.body.appendChild(hand); coachEl = [hand, ring];
+    if (opt.to) { var to = typeof opt.to === 'string' ? document.querySelector(opt.to) : opt.to; if (to) { var r2 = to.getBoundingClientRect(), a = 0; hand.classList.remove('tap');
+      coachEl.timer = setInterval(function () { a = 1 - a; var rr = a ? r2 : t.getBoundingClientRect(); hand.style.left = (rr.left + rr.width / 2 - 18) + 'px'; hand.style.top = (rr.top + rr.height / 2 + 4) + 'px'; }, 1100); } }
+    var stop = function () { uncoach(); document.removeEventListener('pointerdown', stop, true); };
+    setTimeout(function () { document.addEventListener('pointerdown', stop, true); }, 50);
+    coachEl.kill = setTimeout(uncoach, opt.ms || 6000);
+  }
+  function uncoach() { if (!coachEl) return; clearInterval(coachEl.timer); clearTimeout(coachEl.kill); coachEl.forEach(function (e) { e.remove(); }); coachEl = null; }
+  // true until this game has a cleared level (any difficulty) — for first-time walkthroughs
+  function firstTime() { var sv = solvedMap(); return !Object.keys(sv).some(function (k) { return sv[k]; }); }
+  window.KkJourney = { show: function () { if (map) show(); }, stars: function (l) { return starOf(l); }, coach: coach, uncoach: uncoach, firstTime: firstTime,
+    isBoss: function (l) { return l % PER === PER - 1; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
