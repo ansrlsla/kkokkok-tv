@@ -140,10 +140,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkrobot.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkrobot.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -197,7 +199,8 @@ button, select { font: inherit; color: inherit; }
     }
     return M;
   }
-  var M = null, prog = [], running = false, lastAct = 0, cs = 60, badAt = -1;
+  var M = null, prog = [], running = false, lastAct = 0, cs = 60, badAt = -1, hintedThis = false;
+  function weakOf() { return { game: 'robot', key: 'n' + M.n, label: '로봇 길 ' + M.n + '×' + M.n, area: 'think' }; }
   function size() {
     var play = $('play').getBoundingClientRect(), portrait = window.matchMedia('(orientation: portrait)').matches;
     var availW = portrait ? play.width - 40 : play.width - 340, availH = portrait ? play.height - 330 : play.height - 30;
@@ -225,9 +228,10 @@ button, select { font: inherit; color: inherit; }
     $('runBtn').disabled = running || !prog.length || !!solved[pos]; $('undoBtn').disabled = running || !prog.length; $('clearBtn').disabled = running || !prog.length;
   }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); M = makeLevel(pos); M.hasKey = false; M.bot = M.start.slice(); prog = []; running = false; badAt = -1;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); M = makeLevel(pos); M.hasKey = false; M.bot = M.start.slice(); prog = []; running = false; badAt = -1; hintedThis = false;
     if (solved[pos]) { prog = M.best.slice(); M.bot = M.goal.slice(); M.hasKey = !!M.key; }
     $('winCover').hidden = true; renderField(); size(); renderProg(); renderBar(); lastAct = performance.now();
+    if (P()) P().reset();
     if (announce) speak([solved[pos] ? 'solved' : M.key ? 'key' : 'intro']);
   }
   function renderBar() {
@@ -256,9 +260,12 @@ button, select { font: inherit; color: inherit; }
       slots()[i].classList.add('now');
       var d = prog[i], x = M.bot[0] + DIRS[d][0], y = M.bot[1] + DIRS[d][1];
       if (x < 0 || y < 0 || x >= M.n || y >= M.n || M.rock[y * M.n + x]) {
-        badAt = i; var b = $('bot'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); tone(180, .25, .08); speak(['bump']); return stop();
+        badAt = i; var b = $('bot'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); tone(180, .25, .08); speak(['bump']);
+        if (P()) P().wrong(weakOf());
+        return stop();
       }
       M.bot = [x, y]; placeBot(x, y); tone(440 + i * 30, .08, .05);
+      if (P()) P().right({ game: 'robot', key: 'n' + M.n, label: '로봇 길 ' + M.n + '×' + M.n, area: 'think' });
       if (M.key && !M.hasKey && x === M.key[0] && y === M.key[1]) { M.hasKey = true; setTimeout(function () { renderField(); placeBot(M.bot[0], M.bot[1], true); }, 300); speak(['gotkey']); tone(1200, .15, .07); }
       i++;
       if (x === M.goal[0] && y === M.goal[1]) { if (!M.key || M.hasKey) { setTimeout(function () { finish(true); }, 400); return; } speak(['nokey']); }
@@ -268,11 +275,12 @@ button, select { font: inherit; color: inherit; }
   }
   function stop() { renderProg(); setTimeout(function () { running = false; M.bot = M.start.slice(); M.hasKey = false; renderField(); size(); renderProg(); lastAct = performance.now(); }, 1600); }
   function finish(ok) {
-    if (!ok) { speak(['short']); return stop(); }
+    if (!ok) { speak(['short']); if (P()) P().wrong(weakOf()); return stop(); }
     Array.prototype.forEach.call($('prog').children, function (s, k) { if (k < prog.length) s.classList.add('ok'); });
     running = false; solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); renderProg(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '화살표 ' + prog.length + '개로 도착 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1800);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = '화살표 ' + prog.length + '개로 도착 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'robot', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1800);
   }
   // hint: if the arrows so far go wrong, show where; otherwise flash the next good arrow
   function hint() {
@@ -285,6 +293,7 @@ button, select { font: inherit; color: inherit; }
       x = nx; y = ny; if (M.key && !key && x === M.key[0] && y === M.key[1]) key = true;
     }
     var tgt = M.key && !key ? M.key : M.goal, path = bfs(M, [x, y], tgt); if (!path || !path.length) return;
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
     var btn = document.querySelector('.ar[data-d="' + path[0] + '"]'); btn.classList.remove('glow'); void btn.offsetWidth; btn.classList.add('glow'); setTimeout(function () { btn.classList.remove('glow'); }, 2400); speak(['hint']);
   }
   setInterval(function () { if (!M || running || solved[pos] || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 25000) hint(); }, 1000);

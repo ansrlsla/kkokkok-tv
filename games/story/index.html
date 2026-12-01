@@ -123,10 +123,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkstory.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkstory.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -178,7 +180,8 @@ button, select { font: inherit; color: inherit; }
     }
     return { cfg: cfg, list: list };
   }
-  var L = null, qi = 0, S = null, at = 0, busy = false, mistakes = 0, lastAct = 0;
+  var L = null, qi = 0, S = null, at = 0, busy = false, mistakes = 0, lastAct = 0, hintedThis = false;
+  function weakOf() { return { game: 'story', key: S.name, label: S.name + ' 이야기', area: 'think' }; }
   function size() {
     var st = $('stage').getBoundingClientRect(), n = S.steps.length;
     var cw = Math.floor(Math.max(70, Math.min(150, (st.width - 40 - (n - 1) * 16) / n, (st.height - 170) / 2.3)));
@@ -193,11 +196,12 @@ button, select { font: inherit; color: inherit; }
     var p = $('progress'); p.replaceChildren(); for (var i = 0; i < L.list.length; i++) { var s = document.createElement('span'); if (i < qi) s.className = 'ok'; p.appendChild(s); }
     size();
   }
-  function startStory() { S = L.list[qi]; at = S.given; busy = false; render(); }
+  function startStory() { S = L.list[qi]; at = S.given; busy = false; hintedThis = false; render(); }
   function pick(e, b) {
     unlock(); if (busy || solved[pos]) return; lastAct = performance.now();
     if (e === S.steps[at]) {
       at++; tone(660 + at * 60, .1, .07); render();
+      if (P()) P().right(Object.assign({ el: b }, weakOf()));
       if (at >= S.steps.length) { qi++; busy = true;
         if (qi >= L.list.length) { win(); return; }
         speak(['done1']); setTimeout(function () { startStory(); speak(['first']); lastAct = performance.now(); }, 1800); return; }
@@ -205,23 +209,27 @@ button, select { font: inherit; color: inherit; }
       return;
     }
     mistakes++; b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); tone(200, .2, .06); speak(['wrong']);
+    if (P()) P().wrong(weakOf());
   }
   function hint() {
     if (!L || solved[pos] || busy) return; lastAct = performance.now();
     var b = $('cards').querySelector('.pc[data-v="' + S.steps[at] + '"]'); if (!b) return; b.classList.remove('glow'); void b.offsetWidth; b.classList.add('glow'); speak(['hint']);
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
   setInterval(function () { if (!L || solved[pos] || busy || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 22000) hint(); }, 1000);
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); qi = 0; mistakes = 0; startStory();
     if (solved[pos]) { at = S.steps.length; render(); }
     $('winCover').hidden = true; renderBar(); lastAct = performance.now();
+    if (P()) P().reset();
     if (announce === 'intro') speak(['intro']);
     else if (announce) speak(solved[pos] ? ['solved'] : (pos > 0 && setup(pos).k > setup(pos - 1).k ? ['more'] : (at === 0 ? ['first'] : ['next'])));
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = S.steps[S.steps.length - 1]; $('winText').textContent = L.list.map(function (x) { return x.name; }).join(', ') + ' · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = S.steps[S.steps.length - 1]; $('winText').textContent = L.list.map(function (x) { return x.name; }).join(', ') + ' · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'story', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;

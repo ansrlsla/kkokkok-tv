@@ -210,6 +210,90 @@
     sayTimer = setTimeout(function () { if (bubbleEl) bubbleEl.classList.remove('is-on'); }, ms || 1600);
   }
 
+  /* ---------------------------------------------------- staying out of the way */
+
+  // The companion sits in the bottom-right corner, but a grid or canvas game can put a card,
+  // a piece or a basket right there. So before it is shown, and whenever the board changes,
+  // we look for a corner where it covers nothing the child has to press.
+  var AVOID = 'button, a[href], input, select, textarea, [data-kkp-avoid]';
+  var mascotPos = null, placeT = 0;
+
+  function overlapArea(a, b) {
+    var w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    var h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return (w > 0 && h > 0) ? w * h : 0;
+  }
+
+  function coverOpen() {
+    var covers = document.querySelectorAll('.cover');
+    for (var i = 0; i < covers.length; i++) {
+      if (!covers[i].hidden) return true;
+    }
+    return false;
+  }
+
+  function costAt(left, top, size) {
+    var box = { left: left, top: top, right: left + size, bottom: top + size }, cost = 0;
+    var list = document.querySelectorAll(AVOID);
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (mascotEl.contains(el) || (el.closest && el.closest('[hidden]'))) continue;
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      cost += overlapArea(box, r);
+    }
+    return cost;
+  }
+
+  function anchorOverlays(size) {
+    if (!mascotPos) return;
+    var right = window.innerWidth - mascotPos[0] - size;
+    var bottom = window.innerHeight - mascotPos[1];
+    [[bubbleEl, 4], [$('kkpCombo'), 40]].forEach(function (pair) {
+      var el = pair[0];
+      if (!el) return;
+      el.style.right = right + 'px'; el.style.left = 'auto';
+      el.style.bottom = (bottom + pair[1]) + 'px'; el.style.top = 'auto';
+    });
+  }
+
+  function placeMascot(force) {
+    if (!mascotEl || !mascotEl.offsetWidth) return;
+    if (!force && coverOpen()) return;
+    var W = window.innerWidth, H = window.innerHeight, size = mascotEl.offsetWidth;
+    if (W < size * 2 || H < size * 2) return;                       // laid out at no sensible size yet
+    if (mascotPos && (mascotPos[0] + size > W + 1 || mascotPos[1] + size > H + 1 || mascotPos[0] < -1 || mascotPos[1] < -1)) force = true;
+    if (!force && mascotPos && costAt(mascotPos[0], mascotPos[1], size) === 0) return;
+    var g = 6, hi = H - g - size * 2 - 24;
+    var cands = [
+      [W - g - size, H - g - size],                 // bottom right (where it normally lives)
+      [g, H - g - size],                            // bottom left
+      [W - g - size, hi],                           // bottom right, a row higher
+      [g, hi]                                       // bottom left, a row higher
+    ].map(function (c) { return [Math.max(0, Math.min(W - size, c[0])), Math.max(0, Math.min(H - size, c[1]))]; });
+    var cur = mascotPos ? costAt(mascotPos[0], mascotPos[1], size) : Infinity;
+    var best = null, bestCost = Infinity;
+    for (var i = 0; i < cands.length; i++) {
+      var c = costAt(cands[i][0], cands[i][1], size);
+      if (c < bestCost - 0.5) { bestCost = c; best = cands[i]; }
+      if (bestCost === 0) break;
+    }
+    if (!best) return;
+    if (mascotPos && bestCost > 0 && cur <= bestCost) best = mascotPos;   // moving would not help: stay
+    if (mascotPos && best[0] === mascotPos[0] && best[1] === mascotPos[1]) return;
+    mascotPos = best;
+    mascotEl.style.left = best[0] + 'px';
+    mascotEl.style.top = best[1] + 'px';
+    mascotEl.style.right = 'auto';
+    mascotEl.style.bottom = 'auto';
+    anchorOverlays(size);
+  }
+
+  function replaceSoon() {
+    clearTimeout(placeT);
+    placeT = setTimeout(function () { placeMascot(false); }, 160);
+  }
+
   /* --------------------------------------------------------------- feedback */
 
   var combo = 0, best = 0, right = 0, wrong = 0, hinted = 0;
@@ -291,6 +375,7 @@
       if (combo >= 4 && combo % 3 === 0) sfx('sparkle');
     }
     if (o.label || o.key !== undefined) weakWrite(true, o);
+    replaceSoon();
     return combo;
   }
 
@@ -301,6 +386,7 @@
     mood('think', 1600);
     say('다시 해 볼까?', 1300);
     if (o.label || o.key !== undefined) weakWrite(false, o);
+    replaceSoon();
   }
 
   function onHint(o) {
@@ -310,6 +396,7 @@
     mood('think', 1800);
     say('같이 해 보자', 1500);
     if (o.label || o.key !== undefined) weakWrite(false, { game: o.game, key: o.key, label: o.label, area: o.area, weight: 0.5 });
+    replaceSoon();
   }
 
   function reset() {
@@ -330,6 +417,7 @@
   function round(o) {
     o = o || {};
     var cover = $('winCover');
+    replaceSoon();
     mood('cheer', 2600);
     sfx('sparkle');
     burst(o.el || null);
@@ -373,6 +461,10 @@
   function boot() {
     ensureCss();
     mount();
+    placeMascot(true);
+    window.addEventListener('resize', function () { mascotPos = null; placeMascot(true); });
+    // the board changes under it all the time (cards, pieces, baskets), so look again now and then
+    setInterval(function () { placeMascot(false); }, 1200);
   }
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);

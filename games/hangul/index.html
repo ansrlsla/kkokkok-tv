@@ -35,6 +35,14 @@ button, select { font: inherit; color: inherit; }
 .round.glow { animation: glow 1.2s ease-in-out infinite; }
 @keyframes glow { 50% { box-shadow: 0 0 0 8px rgb(47 181 124 / .35), 0 3px 0 rgb(74 63 107 / .25); } }
 @media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+/* 휴대폰 폭: 위 단추 줄이 화면 밖으로 넘치지 않게 판 이동 단추를 아래 줄로 내린다 */
+@media (max-width: 480px) {
+  .bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .nav { order: 3; flex-basis: 100%; justify-content: center; }
+  .round { width: 44px; height: 44px; }
+  .round svg { width: 24px; height: 24px; }
+  .left, .tools, .nav { gap: 4px; }
+}
 .board { position: relative; min-height: 0; display: grid; place-items: center; }
 canvas#cv { display: block; touch-action: none; }
 .pic { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font-size: clamp(2.4rem, 7vmin, 4rem); line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; pointer-events: none; }

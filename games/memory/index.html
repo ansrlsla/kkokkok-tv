@@ -74,6 +74,8 @@ button, select { font: inherit; color: inherit; }
 .mc.glow .b { box-shadow: 0 0 0 6px #FFC23C, 0 4px 0 rgba(74,63,107,.22); }
 .mc.pop .in { animation: pop .4s; }
 @keyframes pop { 50% { transform: rotateY(180deg) scale(1.12); } }
+/* 휴대폰 폭: 마스코트가 마지막 카드를 가리지 않게 아래에 자리를 비켜 둔다 */
+@media (max-width: 480px) { .boardwrap { padding-bottom: 46px; } }
 </style>
 </head>
 <body>
@@ -119,10 +121,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kkmemory.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kkmemory.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -152,7 +156,8 @@ button, select { font: inherit; color: inherit; }
     if (state.diff === 'hard') return { pairs: Math.min(12, 6 + Math.floor(level / 2)), peek: level < 3 ? 1.5 : 0 };
     return { pairs: Math.min(10, 4 + Math.floor(level / 2)), peek: Math.max(0, 2.5 - level * .25) };
   }
-  var L = null, open1 = null, busy = false, lastAct = 0, peekT = 0;
+  var L = null, open1 = null, busy = false, lastAct = 0, peekT = 0, hintedThis = false;
+  function weakOf() { return { game: 'memory', key: '쌍' + L.cfg.pairs, label: '카드 ' + L.cfg.pairs + '쌍', area: 'memory' }; }
   function makeLevel(level) {
     var R = rng(level * 4099 + 11), cfg = setup(level), pool = POOL.slice(), pics = [];
     for (var i = 0; i < cfg.pairs; i++) pics.push(pool.splice(Math.floor(R() * pool.length), 1)[0]);
@@ -160,7 +165,8 @@ button, select { font: inherit; color: inherit; }
     return { cfg: cfg, cards: cards, got: cards.map(function () { return false; }), seen: cards.map(function () { return false; }), tries: 0 };
   }
   function layout() {
-    var n = L.cards.length, r = $('board').getBoundingClientRect(), W = r.width - 16, H = r.height - 16, best = null;
+    var box = $('board'), r = box.getBoundingClientRect(), padB = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+    var n = L.cards.length, W = r.width - 16, H = r.height - 16 - padB, best = null;
     for (var cols = 2; cols <= n; cols++) { var rows = Math.ceil(n / cols); if (cols * rows - n >= cols) continue; var gap = 10, cs = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) / 1.15); var score = cs * (cols * rows === n ? 1 : .9); if (!best || score > best.score) best = { cols: cols, cs: cs, gap: gap, score: score }; }
     var g = $('grid'); g.style.gridTemplateColumns = 'repeat(' + best.cols + ', auto)'; g.style.setProperty('--cs', Math.floor(Math.min(best.cs, 170)) + 'px'); g.style.setProperty('--gap', best.gap + 'px');
   }
@@ -175,9 +181,10 @@ button, select { font: inherit; color: inherit; }
   }
   function cardEl(i) { return $('grid').children[i]; }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); open1 = null; busy = false; clearTimeout(peekT);
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); open1 = null; busy = false; clearTimeout(peekT); hintedThis = false;
     if (solved[pos]) L.got = L.got.map(function () { return true; });
     $('winCover').hidden = true; render(); renderBar(); lastAct = performance.now();
+    if (P()) P().reset();
     if (!solved[pos] && announce !== 'silent' && L.cfg.peek > 0) peek(announce);
     else if (announce === true) speak([solved[pos] ? 'solved' : (pos > 0 && setup(pos).pairs > setup(pos - 1).pairs ? 'more' : 'go')]);
   }
@@ -199,10 +206,12 @@ button, select { font: inherit; color: inherit; }
     if (L.cards[a] === L.cards[i]) {
       L.got[a] = L.got[i] = true; [a, i].forEach(function (k) { var c = cardEl(k); c.classList.add('got', 'pop'); });
       setTimeout(function () { tone(784, .12, .08); tone(1046, .2, .06); }, 150);
+      if (P()) P().right(Object.assign({ el: el }, weakOf()));
       if (L.got.every(Boolean)) { win(); return; }
       speak(['good' + (1 + Math.floor(Math.random() * 3))]);
     } else {
       busy = true; var mine = L;
+      if (P()) P().wrong(weakOf());
       if (L.tries % 3 === 1) speak(['miss']);
       setTimeout(function () { if (L !== mine) return; cardEl(a).classList.remove('up'); cardEl(i).classList.remove('up'); busy = false; }, 1100);
     }
@@ -210,7 +219,8 @@ button, select { font: inherit; color: inherit; }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.cards[0]; $('winText').textContent = L.cfg.pairs + '쌍을 ' + L.tries + '번 만에 찾았어 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1600);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.cards[0]; $('winText').textContent = L.cfg.pairs + '쌍을 ' + L.tries + '번 만에 찾았어 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'memory', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1600);
   }
   function hint() {
     if (!L || solved[pos] || busy) return; lastAct = performance.now();
@@ -219,6 +229,7 @@ button, select { font: inherit; color: inherit; }
     L.cards.forEach(function (c, k) { if (c === target && !L.got[k] && k !== open1) idx.push(k); });
     idx.forEach(function (k) { var el = cardEl(k); el.classList.add('glow'); setTimeout(function () { el.classList.remove('glow'); }, 3500); });
     speak(['hint']);
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
   setInterval(function () { if (!L || solved[pos] || busy || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 25000) hint(); }, 1000);
 

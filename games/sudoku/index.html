@@ -33,6 +33,17 @@ button, select { font: inherit; color: inherit; }
 .round:disabled { opacity: .35; }
 .round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+/* 휴대폰 폭: 위 단추 줄이 4px 넘치던 것을 막고 '판 1 ✓'가 한 줄에 앉게 한다 */
+@media (max-width: 480px) {
+  .bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .nav { order: 3; flex-basis: 100%; justify-content: center; }
+  .round { width: 44px; height: 44px; }
+  .round svg { width: 24px; height: 24px; }
+  .left, .tools, .nav { gap: 4px; }
+  .level { white-space: nowrap; }
+  .stars { font-size: 1.4rem; gap: 4px; }
+  .stars svg { width: 32px; height: 32px; }
+}
 .ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
 .listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
@@ -61,6 +72,7 @@ button, select { font: inherit; color: inherit; }
 .back-home svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .play { min-height: 0; display: grid; grid-template-columns: auto auto; gap: 24px; place-content: center; align-items: center; padding: 8px 14px 14px; }
+.app { grid-template-columns: minmax(0, 1fr); }
 @media (orientation: portrait) { .play { grid-template-columns: auto; } }
 .board { display: grid; background: #4A3F6B; gap: 2px; padding: 4px; border-radius: 18px; box-shadow: 0 5px 0 rgba(74,63,107,.25); }
 .cell { width: var(--cs); height: var(--cs); background: #fff; border: 0; padding: 0; display: grid; place-items: center; font-size: calc(var(--cs) * .64); line-height: 1; cursor: pointer; }
@@ -77,6 +89,8 @@ button, select { font: inherit; color: inherit; }
 @keyframes pop { 50% { transform: scale(1.15); } }
 @keyframes pulse { 50% { box-shadow: inset 0 0 0 9px #2FB57C; } }
 @keyframes shake { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+/* 휴대폰 폭: 그림 단추 줄을 마스코트 자리에서 조금 비켜 준다 */
+@media (max-width: 480px) { .play { padding-bottom: 18px; } .pal { padding-right: 34px; } }
 </style>
 </head>
 <body>
@@ -122,10 +136,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kksudoku.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kksudoku.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -185,7 +201,8 @@ button, select { font: inherit; color: inherit; }
     var set = SETS[Math.floor(R() * SETS.length)].slice(0, n);
     return { n: n, full: full, puzzle: puzzle, now: puzzle.slice(), set: set, blanks: blanks };
   }
-  var L = null, sel = -1, lastAct = 0, mistakes = 0;
+  var L = null, sel = -1, lastAct = 0, mistakes = 0, hintedThis = false;
+  function weakOf() { return { game: 'sudoku', key: 'n' + L.n, label: '스도쿠 ' + L.n + '×' + L.n, area: 'number' }; }
   function layout() {
     var play = $('play').getBoundingClientRect(), portrait = window.matchMedia('(orientation: portrait)').matches, n = L.n;
     var avail = portrait ? Math.min(play.width - 40, play.height - 260) : Math.min(play.height - 30, play.width - 260);
@@ -213,12 +230,14 @@ button, select { font: inherit; color: inherit; }
     var i = sel, n = L.n, r = Math.floor(i / n), c = i % n;
     if (v === L.full[i]) {
       L.now[i] = v; sel = -1; tone(784, .1, .08); render(); cellEl(i).classList.add('ok');
+      if (P()) P().right(Object.assign({ el: cellEl(i) }, weakOf()));
       if (L.now.indexOf(-1) < 0) { win(); return; }
       if (Math.random() < .4) speak(['good' + (1 + Math.floor(Math.random() * 2))]);
       var nx = L.now.indexOf(-1); if (nx >= 0) { sel = nx; render(); }
       return;
     }
     mistakes++; tone(200, .2, .06);
+    if (P()) P().wrong(weakOf());
     var why = fits(L.now, n, r, c, v), el = cellEl(i); el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
     if (why) { // show where the same picture already is
       var br = dims(n)[0], bc = dims(n)[1], clash = -1;
@@ -233,18 +252,21 @@ button, select { font: inherit; color: inherit; }
     for (var i = 0; i < n * n && best < 0; i++) { if (L.now[i] >= 0) continue; var ok = 0; for (var v = 0; v < n; v++) if (!fits(L.now, n, Math.floor(i / n), i % n, v)) ok++; if (ok === 1) best = i; }
     if (best < 0) best = L.now.indexOf(-1); if (best < 0) return;
     sel = best; render(); cellEl(best).classList.add('glow'); speak(['hint']);
+    if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); }
   }
   setInterval(function () { if (!L || solved[pos] || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 25000) hint(); }, 1000);
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); sel = -1; mistakes = 0;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); sel = -1; mistakes = 0; hintedThis = false;
     if (solved[pos]) L.now = L.full.slice(); else sel = L.now.indexOf(-1);
     $('winCover').hidden = true; render(); renderBar(); lastAct = performance.now();
+    if (P()) P().reset();
     if (announce) { var a = setup(pos), b = pos > 0 ? setup(pos - 1) : a; speak([solved[pos] ? 'solved' : a.n > b.n ? 'big' : a.blanks > b.blanks ? 'more' : 'hint']); }
   }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.set[0]; $('winText').textContent = L.n + '×' + L.n + ' 빈칸 ' + L.blanks + '개 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.set[0]; $('winText').textContent = L.n + '×' + L.n + ' 빈칸 ' + L.blanks + '개 ' + (mistakes ? '' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (P()) P().round({ game: 'sudoku', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;

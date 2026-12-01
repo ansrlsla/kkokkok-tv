@@ -116,10 +116,12 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var P = function () { return window.KkokkokPolish; };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kksimon.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem('kksimon.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } }
@@ -155,7 +157,8 @@ button, select { font: inherit; color: inherit; }
     for (var i = 0; i < cfg.len; i++) { var k; do { k = Math.floor(R() * cfg.pads); } while (i >= 2 && k === seq[i - 1] && k === seq[i - 2]); seq.push(k); }
     return { cfg: cfg, seq: seq };
   }
-  var L = null, phase = 'idle', at = 0, gen = 0, fails = 0;
+  var L = null, phase = 'idle', at = 0, gen = 0, fails = 0, hintedThis = false;
+  function weakOf() { return { game: 'simon', key: 'len' + L.seq.length, label: '순서 ' + L.seq.length + '개', area: 'memory' }; }
   function layoutPads() {
     var n = L.cfg.pads, box = $('pads').getBoundingClientRect(), cols = n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
     if (box.width / box.height > 1.6 && n <= 6) { cols = n === 4 ? 4 : n; rows = 1; if (n > 4) { cols = 3; rows = 2; } }
@@ -172,8 +175,9 @@ button, select { font: inherit; color: inherit; }
   function padEl(k) { return $('pads').children[k]; }
   function flash(k, ms) { var el = padEl(k); if (!el) return; el.classList.add('lit'); note(PADS[k][3], Math.min(.6, ms / 1000)); setTimeout(function () { el.classList.remove('lit'); }, ms * .75); }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); phase = 'idle'; at = 0; fails = 0; gen++;
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); phase = 'idle'; at = 0; fails = 0; gen++; hintedThis = false;
     $('winCover').hidden = true; render(); renderBar(); $('pads').classList.add('lock');
+    if (P()) P().reset();
     if (announce === false) return;
     if (solved[pos] && announce === true) { speak(['solved']); phase = 'free'; $('pads').classList.remove('lock'); return; }
     var first = announce === 'intro' ? ['intro'] : [];
@@ -193,8 +197,9 @@ button, select { font: inherit; color: inherit; }
     if (phase === 'free') { flash(k, 400); return; }
     if (phase !== 'input') return;
     flash(k, 350);
-    if (k === L.seq[at]) { at++; renderDots(); if (at >= L.seq.length) { phase = 'done'; setTimeout(win, 400); } return; }
+    if (k === L.seq[at]) { at++; if (P()) P().right(Object.assign({ el: padEl(k) }, weakOf())); renderDots(); if (at >= L.seq.length) { phase = 'done'; setTimeout(win, 400); } return; }
     fails++; phase = 'oops'; var el = padEl(k); el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong'); tone(180, .3, .08);
+    if (P()) P().wrong(weakOf());
     // after a slip, show the right one, then the whole order again
     var right = L.seq[at]; setTimeout(function () { flash(right, 600); }, 500);
     setTimeout(function () { show(['oops']); }, 1400);
@@ -202,7 +207,8 @@ button, select { font: inherit; color: inherit; }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = L.seq.length + '개 순서 기억 · ' + (fails ? fails + '번 다시 보고 ' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; phase = 'free'; $('pads').classList.remove('lock'); }, 1500);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winText').textContent = L.seq.length + '개 순서 기억 · ' + (fails ? fails + '번 다시 보고 ' : '한 번에 ') + '성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; phase = 'free'; $('pads').classList.remove('lock');
+      if (P()) P().round({ game: 'simon', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 }); }, 1500);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -212,7 +218,7 @@ button, select { font: inherit; color: inherit; }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
   $('fullBtn').addEventListener('click', function () { if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull(); });
-  $('hintBtn').addEventListener('click', function () { unlock(); if (L && phase === 'input') show(['again']); });
+  $('hintBtn').addEventListener('click', function () { unlock(); if (L && phase === 'input') { show(['again']); if (!hintedThis && P()) { hintedThis = true; P().hint(weakOf()); } } });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, 'intro'); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, 'play'); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, 'play'); });

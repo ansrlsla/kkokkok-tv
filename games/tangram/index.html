@@ -112,10 +112,12 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   </div>
 </section>
 
+<script src="../../shared/game-polish.js"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
+  var pol = function () { return window.KkokkokPolish; };
   var NS = 'http://www.w3.org/2000/svg';
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('kktangram.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -177,13 +179,16 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     return { cfg: cfg, fig: FIGS[pick.i], p: p, slots: slots, pieces: pieces };
   }
 
-  var L = null, G = null, sv = $('sv'), drag = null, lastAct = 0, hintT = 0;
+  var L = null, G = null, sv = $('sv'), drag = null, lastAct = 0, hintT = 0, hintedThis = false;
+  function weakOf() { return { game: 'tangram', key: 'n' + L.pieces.length, label: '칠교 ' + L.pieces.length + '조각', area: 'space' }; }
+  // 마스코트가 조각 트레이를 가리지 않게 오른쪽 아래를 비워 둔다
+  function mascotGap() { return (window.innerWidth <= 480 ? 46 : 84); }
   function geom() {
     var r = $('stage').getBoundingClientRect(), W = r.width, H = r.height, portrait = H > W;
     var boardW = portrait ? W : W * .56, boardH = portrait ? H * .55 : H;
     var u = Math.floor(Math.min(130, (boardW - 40) / (L.p.w + .4), (boardH - 40) / (L.p.h + .4)));
-    var bx = (boardW - u * L.p.w) / 2, by = (boardH - u * L.p.h) / 2;
-    G = { W: W, H: H, u: u, bx: bx, by: by, tray: portrait ? { x: 10, y: boardH, w: W - 20, h: H - boardH - 6 } : { x: boardW + 6, y: 10, w: W - boardW - 16, h: H - 20 } };
+    var bx = (boardW - u * L.p.w) / 2, by = (boardH - u * L.p.h) / 2, mg = mascotGap();
+    G = { W: W, H: H, u: u, bx: bx, by: by, tray: portrait ? { x: 10, y: boardH, w: W - 20 - mg, h: H - boardH - 6 - mg } : { x: boardW + 6, y: 10, w: W - boardW - 16 - mg, h: H - 20 - mg } };
     sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   }
   function trayLayout() {
@@ -228,10 +233,12 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     if (best < 0) L.slots.forEach(function (s, i) { if (best >= 0 || s.filled || !same(s, pc)) return; var sh = shape(s.type, s.rot), cx = gx + shape(pc.type, pc.rot).w / 2, cy = gy + shape(pc.type, pc.rot).h / 2; if (Math.abs(s.x + sh.w / 2 - cx) < .55 && Math.abs(s.y + sh.h / 2 - cy) < .55) best = i; });
     if (best >= 0) {
       var s = L.slots[best]; s.filled = true; pc.placed = true; pc.slot = best; pc.rot = s.rot; pc.x = G.bx + s.x * u; pc.y = G.by + s.y * u; tone(784, .1, .08); setTimeout(function () { tone(1046, .14, .06); }, 80); draw();
+      if (pol()) pol().right({ el: pc.el, game: 'tangram', key: 'n' + L.pieces.length, label: '칠교 ' + L.pieces.length + '조각', area: 'space' });
       if (L.pieces.every(function (q) { return q.placed; })) { win(); return; }
       if (Math.random() < .5) speak(['good' + (1 + Math.floor(Math.random() * 2))]); return;
     }
     tone(220, .15, .06); speak([near >= 0 ? 'turn' : 'nope']); pc.x = pc.home[0]; pc.y = pc.home[1]; draw();
+    if (pol()) pol().wrong(weakOf());
   }
   function clearGlow() { Array.prototype.forEach.call(sv.querySelectorAll('.glow'), function (el) { el.classList.remove('glow'); }); clearTimeout(hintT); }
   function hint() {
@@ -240,12 +247,14 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
     var si = -1; L.slots.forEach(function (s, i) { if (si < 0 && !s.filled && s.type === pc.type) si = i; });
     if (si >= 0 && !same(L.slots[si], pc)) { pc.rot = L.slots[si].rot; draw(); }
     var slotEl = sv.querySelector('.slot[data-i="' + si + '"]'); if (slotEl) slotEl.classList.add('glow'); pc.el.classList.add('glow'); speak(['hint']);
+    if (!hintedThis && pol()) { hintedThis = true; pol().hint(weakOf()); }
     hintT = setTimeout(clearGlow, 5000);
   }
   setInterval(function () { if (!L || solved[pos] || drag || !$('startCover').hidden || !$('winCover').hidden) return; if (performance.now() - lastAct > 22000) hint(); }, 1000);
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); drag = null; clearGlow();
+    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); L = makeLevel(pos); drag = null; clearGlow(); hintedThis = false;
     $('winCover').hidden = true; geom();
+    if (pol()) pol().reset();
     if (solved[pos]) { var free = L.slots.map(function (s, i) { return i; }); L.pieces.forEach(function (pc) { var i = free.filter(function (k) { return L.slots[k].type === pc.type; })[0]; free.splice(free.indexOf(i), 1); var s = L.slots[i]; s.filled = true; pc.placed = true; pc.slot = i; pc.rot = s.rot; pc.x = G.bx + s.x * G.u; pc.y = G.by + s.y * G.u; }); }
     draw(); renderBar(); lastAct = performance.now();
     if (announce) speak([solved[pos] ? 'solved' : (pos > 0 && setup(pos).n > setup(pos - 1).n ? 'more' : 'go')]);
@@ -253,7 +262,8 @@ svg#sv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: 
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.fig[1]; $('winText').textContent = L.fig[0] + ' 완성 · 조각 ' + L.pieces.length + '개 · 별 ' + state.stars + '개'; $('winCover').hidden = false; }, 1700);
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; $('winPic').textContent = L.fig[1]; $('winText').textContent = L.fig[0] + ' 완성 · 조각 ' + L.pieces.length + '개 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      if (pol()) pol().round({ game: 'tangram', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 1700);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
