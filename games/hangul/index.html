@@ -108,6 +108,37 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes twinkle { 50% { transform: scale(1.35) rotate(18deg); opacity: .75; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
+/* 한글 쓰기 여행: 글자 지도 + 한 글자 4단계(보기 → 따라 쓰기 → 혼자 쓰기 → 별) */
+.pic { display: grid; justify-items: center; gap: 2px; padding: 8px 14px 10px; border-radius: 20px; background: #FFFDF7; box-shadow: 0 4px 0 rgb(120 80 40 / .16); top: 4px; font-family: var(--font); }
+.pic:empty { display: none; }
+.pic .pe { font-size: clamp(2.4rem, 7vmin, 3.6rem); line-height: 1.05; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.pic .pw { font-size: clamp(1.1rem, 2.6vw, 1.5rem); color: #4A3F6B; letter-spacing: .04em; }
+.pic .pw b { font-weight: 400; color: #FF7A3D; }
+.steps { position: absolute; z-index: 2; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgb(255 253 247 / .92); box-shadow: 0 3px 0 rgb(120 80 40 / .14); }
+.steps span { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; font-size: clamp(.9rem, 2.2vw, 1.1rem); color: #A79BB8; white-space: nowrap; }
+.steps span.on { background: #FFB42B; color: #3A2400; animation: chipPop .4s; }
+.steps span.ok { color: #2FB57C; }
+@keyframes chipPop { 50% { transform: scale(1.12); } }
+@media (max-width: 620px) { .steps span { padding: 5px 8px; } .steps span i { display: none; } }
+.cover.map { place-items: start center; overflow-y: auto; }
+.mapwrap { width: min(100%, 60rem); display: grid; gap: 14px; justify-items: center; padding: 64px 0 24px; }
+.mapwrap h1 { margin: 0; font-weight: 400; font-size: clamp(2rem, 6vw, 3rem); }
+.chapters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chap { border: 0; border-radius: 18px; padding: 8px 14px; background: #FFFDF7; box-shadow: 0 4px 0 rgb(74 63 107 / .16); display: grid; justify-items: center; gap: 2px; cursor: pointer; min-width: 88px; }
+.chap b { font-size: 1.8rem; line-height: 1; font-weight: 400; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.chap span { font-size: 1rem; } .chap small { font-size: .85rem; color: var(--soft); }
+.chap.on { background: #FFB42B; box-shadow: 0 4px 0 #C98410; }
+.trail { width: 100%; border-radius: 30px; padding: 22px 16px; background: var(--chap, #FFE9C7); box-shadow: inset 0 0 0 4px #fff; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 18px 10px; position: relative; }
+.node { position: relative; border: 0; background: none; display: grid; justify-items: center; gap: 4px; cursor: pointer; padding: 0; font-family: var(--font); }
+.node .bub { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #4A3F6B; font-size: 2rem; box-shadow: 0 5px 0 rgb(74 63 107 / .2), inset 0 0 0 4px #E9E1EF; }
+.node.long .bub { font-size: 1.25rem; letter-spacing: -.02em; }
+.node.done .bub { background: #4A9BE0; color: #fff; box-shadow: 0 5px 0 #2F6FA8; }
+.node.next .bub { background: #FFD166; box-shadow: 0 5px 0 #C98410, 0 0 0 6px rgb(255 180 43 / .35); animation: nodePulse 1.3s ease-in-out infinite; }
+.node .st { font-size: .95rem; letter-spacing: 1px; color: #D8CFE3; min-height: 1em; } .node .st b { color: #FFB42B; font-weight: 400; }
+.node .em { position: absolute; top: -6px; right: 2px; font-size: 1.3rem; font-family: "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+@keyframes nodePulse { 50% { transform: translateY(-4px) scale(1.06); } }
+.winstars { font-size: clamp(2.4rem, 8vw, 3.4rem); letter-spacing: 6px; color: #E5DDEF; } .winstars b { color: #FFB42B; font-weight: 400; }
+.winrow { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
 </style>
 </head>
 <body>
@@ -150,6 +181,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
       <path d="M36 80l3 6 7 1-5 4" fill="none" stroke="#9CC7E6" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <div class="pic" id="pic" aria-hidden="true"></div>
+    <div class="steps" id="steps" aria-label="단계"><span data-s="watch">👀 <i>보기</i></span><span data-s="trace">✏️ <i>따라 쓰기</i></span><span data-s="free">⭐ <i>혼자 쓰기</i></span></div>
     <canvas id="cv" aria-label="글자 따라 쓰기. 초록 점에서 시작해서 선을 따라 그려요."></canvas>
     <div class="bubble" id="bubble" hidden></div>
   </main>
@@ -165,15 +197,15 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   </div>
 </div>
 
-<section class="cover" id="startCover">
+<section class="cover map" id="startCover">
   <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
-  <div class="card">
-    <div class="big" aria-hidden="true">✏️</div>
-    <h1>예준이 한글 쓰기</h1>
-    <p>초록 점에서 시작해서 선을 따라 써 봐요</p>
-    <button type="button" class="go" id="startBtn">시작!</button>
+  <div class="mapwrap">
+    <h1>✏️ 한글 쓰기 여행</h1>
+    <div class="chapters" id="chapters" role="tablist" aria-label="마을 고르기"></div>
+    <div class="trail" id="trail"></div>
+    <button type="button" class="go" id="startBtn">이어서 쓰기</button>
     <div class="parent">
-      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (자음·모음부터)</option><option value="normal">보통 (글자부터)</option><option value="hard">어려움 (받침 낱말부터)</option></select></label>
+      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (보기·따라 쓰기)</option><option value="normal">보통 (+ 흐린 글자 보고 혼자 쓰기)</option><option value="hard">어려움 (+ 아무것도 없이 혼자 쓰기)</option></select></label>
       <button type="button" class="link" id="resetBtn">처음부터 다시</button>
     </div>
   </div>
@@ -183,8 +215,9 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   <div class="card">
     <div class="big" id="winPic" aria-hidden="true">⭐</div>
     <h2 id="winTitle">잘했어!</h2>
+    <div class="winstars" id="winStars" aria-hidden="true"></div>
     <p id="winText"></p>
-    <button type="button" class="go" id="nextBtn">다음 글자</button>
+    <div class="winrow"><button type="button" class="go" id="nextBtn">다음 글자</button><button type="button" class="link" id="mapBtn">🗺️ 지도 보기</button></div>
   </div>
 </section>
 
@@ -192,7 +225,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 <script>
 (function () {
   'use strict';
-  var DATA = {"items": [{"t": "ㄱ", "e": "", "r": "기역", "k": "c"}, {"t": "ㄴ", "e": "", "r": "니은", "k": "c"}, {"t": "ㄷ", "e": "", "r": "디귿", "k": "c"}, {"t": "ㄹ", "e": "", "r": "리을", "k": "c"}, {"t": "ㅁ", "e": "", "r": "미음", "k": "c"}, {"t": "ㅂ", "e": "", "r": "비읍", "k": "c"}, {"t": "ㅅ", "e": "", "r": "시옷", "k": "c"}, {"t": "ㅇ", "e": "", "r": "이응", "k": "c"}, {"t": "ㅈ", "e": "", "r": "지읒", "k": "c"}, {"t": "ㅊ", "e": "", "r": "치읓", "k": "c"}, {"t": "ㅋ", "e": "", "r": "키읔", "k": "c"}, {"t": "ㅌ", "e": "", "r": "티읕", "k": "c"}, {"t": "ㅍ", "e": "", "r": "피읖", "k": "c"}, {"t": "ㅎ", "e": "", "r": "히읗", "k": "c"}, {"t": "ㅏ", "e": "", "r": "아", "k": "v"}, {"t": "ㅑ", "e": "", "r": "야", "k": "v"}, {"t": "ㅓ", "e": "", "r": "어", "k": "v"}, {"t": "ㅕ", "e": "", "r": "여", "k": "v"}, {"t": "ㅗ", "e": "", "r": "오", "k": "v"}, {"t": "ㅛ", "e": "", "r": "요", "k": "v"}, {"t": "ㅜ", "e": "", "r": "우", "k": "v"}, {"t": "ㅠ", "e": "", "r": "유", "k": "v"}, {"t": "ㅡ", "e": "", "r": "으", "k": "v"}, {"t": "ㅣ", "e": "", "r": "이", "k": "v"}, {"t": "가", "e": "", "r": "가", "k": "s"}, {"t": "나", "e": "", "r": "나", "k": "s"}, {"t": "다", "e": "", "r": "다", "k": "s"}, {"t": "라", "e": "", "r": "라", "k": "s"}, {"t": "마", "e": "", "r": "마", "k": "s"}, {"t": "바", "e": "", "r": "바", "k": "s"}, {"t": "사", "e": "", "r": "사", "k": "s"}, {"t": "아", "e": "", "r": "아", "k": "s"}, {"t": "자", "e": "", "r": "자", "k": "s"}, {"t": "차", "e": "", "r": "차", "k": "s"}, {"t": "카", "e": "", "r": "카", "k": "s"}, {"t": "타", "e": "", "r": "타", "k": "s"}, {"t": "파", "e": "", "r": "파", "k": "s"}, {"t": "하", "e": "", "r": "하", "k": "s"}, {"t": "고", "e": "", "r": "고", "k": "s"}, {"t": "노", "e": "", "r": "노", "k": "s"}, {"t": "도", "e": "", "r": "도", "k": "s"}, {"t": "로", "e": "", "r": "로", "k": "s"}, {"t": "모", "e": "", "r": "모", "k": "s"}, {"t": "보", "e": "", "r": "보", "k": "s"}, {"t": "소", "e": "", "r": "소", "k": "s"}, {"t": "오", "e": "", "r": "오", "k": "s"}, {"t": "조", "e": "", "r": "조", "k": "s"}, {"t": "호", "e": "", "r": "호", "k": "s"}, {"t": "구", "e": "", "r": "구", "k": "s"}, {"t": "누", "e": "", "r": "누", "k": "s"}, {"t": "두", "e": "", "r": "두", "k": "s"}, {"t": "루", "e": "", "r": "루", "k": "s"}, {"t": "무", "e": "", "r": "무", "k": "s"}, {"t": "부", "e": "", "r": "부", "k": "s"}, {"t": "수", "e": "", "r": "수", "k": "s"}, {"t": "우", "e": "", "r": "우", "k": "s"}, {"t": "주", "e": "", "r": "주", "k": "s"}, {"t": "후", "e": "", "r": "후", "k": "s"}, {"t": "기", "e": "", "r": "기", "k": "s"}, {"t": "니", "e": "", "r": "니", "k": "s"}, {"t": "디", "e": "", "r": "디", "k": "s"}, {"t": "리", "e": "", "r": "리", "k": "s"}, {"t": "미", "e": "", "r": "미", "k": "s"}, {"t": "비", "e": "", "r": "비", "k": "s"}, {"t": "시", "e": "", "r": "시", "k": "s"}, {"t": "이", "e": "", "r": "이", "k": "s"}, {"t": "지", "e": "", "r": "지", "k": "s"}, {"t": "히", "e": "", "r": "히", "k": "s"}, {"t": "거", "e": "", "r": "거", "k": "s"}, {"t": "너", "e": "", "r": "너", "k": "s"}, {"t": "머", "e": "", "r": "머", "k": "s"}, {"t": "서", "e": "", "r": "서", "k": "s"}, {"t": "어", "e": "", "r": "어", "k": "s"}, {"t": "저", "e": "", "r": "저", "k": "s"}, {"t": "나비", "e": "🦋", "r": "나비", "k": "w0"}, {"t": "오이", "e": "🥒", "r": "오이", "k": "w0"}, {"t": "우유", "e": "🥛", "r": "우유", "k": "w0"}, {"t": "포도", "e": "🍇", "r": "포도", "k": "w0"}, {"t": "바나나", "e": "🍌", "r": "바나나", "k": "w0"}, {"t": "나무", "e": "🌳", "r": "나무", "k": "w0"}, {"t": "하마", "e": "🦛", "r": "하마", "k": "w0"}, {"t": "기차", "e": "🚂", "r": "기차", "k": "w0"}, {"t": "모자", "e": "👒", "r": "모자", "k": "w0"}, {"t": "사자", "e": "🦁", "r": "사자", "k": "w0"}, {"t": "고기", "e": "🍖", "r": "고기", "k": "w0"}, {"t": "바다", "e": "🌊", "r": "바다", "k": "w0"}, {"t": "두부", "e": "", "r": "두부", "k": "w0"}, {"t": "소라", "e": "🐚", "r": "소라", "k": "w0"}, {"t": "치마", "e": "👗", "r": "치마", "k": "w0"}, {"t": "토마토", "e": "🍅", "r": "토마토", "k": "w0"}, {"t": "아기", "e": "👶", "r": "아기", "k": "w0"}, {"t": "거미", "e": "🕷️", "r": "거미", "k": "w0"}, {"t": "오리", "e": "🦆", "r": "오리", "k": "w0"}, {"t": "가지", "e": "🍆", "r": "가지", "k": "w0"}, {"t": "배", "e": "🍐", "r": "배", "k": "w0"}, {"t": "새", "e": "🐦", "r": "새", "k": "w0"}, {"t": "해", "e": "☀️", "r": "해", "k": "w0"}, {"t": "개", "e": "🐕", "r": "개", "k": "w0"}, {"t": "비", "e": "🌧️", "r": "비", "k": "w0"}, {"t": "코", "e": "👃", "r": "코", "k": "w0"}, {"t": "귀", "e": "👂", "r": "귀", "k": "w0"}, {"t": "자두", "e": "", "r": "자두", "k": "w0"}, {"t": "피자", "e": "🍕", "r": "피자", "k": "w0"}, {"t": "시계", "e": "⌚", "r": "시계", "k": "w0"}, {"t": "의자", "e": "🪑", "r": "의자", "k": "w0"}, {"t": "과자", "e": "🍪", "r": "과자", "k": "w0"}, {"t": "사과", "e": "🍎", "r": "사과", "k": "w0"}, {"t": "고래", "e": "🐳", "r": "고래", "k": "w0"}, {"t": "거북이", "e": "🐢", "r": "거북이", "k": "w0"}, {"t": "너구리", "e": "🦝", "r": "너구리", "k": "w0"}, {"t": "토끼", "e": "🐰", "r": "토끼", "k": "w0"}, {"t": "아이", "e": "🧒", "r": "아이", "k": "w0"}, {"t": "부채", "e": "", "r": "부채", "k": "w0"}, {"t": "머리", "e": "", "r": "머리", "k": "w0"}, {"t": "예준", "e": "😊", "r": "예준", "k": "w1"}, {"t": "엄마", "e": "👩", "r": "엄마", "k": "w1"}, {"t": "아빠", "e": "👨", "r": "아빠", "k": "w1"}, {"t": "곰", "e": "🐻", "r": "곰", "k": "w1"}, {"t": "별", "e": "⭐", "r": "별", "k": "w1"}, {"t": "달", "e": "🌙", "r": "달", "k": "w1"}, {"t": "꽃", "e": "🌸", "r": "꽃", "k": "w1"}, {"t": "공", "e": "⚽", "r": "공", "k": "w1"}, {"t": "강아지", "e": "🐶", "r": "강아지", "k": "w1"}, {"t": "고양이", "e": "🐱", "r": "고양이", "k": "w1"}, {"t": "수박", "e": "🍉", "r": "수박", "k": "w1"}, {"t": "딸기", "e": "🍓", "r": "딸기", "k": "w1"}, {"t": "사탕", "e": "🍬", "r": "사탕", "k": "w1"}, {"t": "양말", "e": "🧦", "r": "양말", "k": "w1"}, {"t": "우산", "e": "☂️", "r": "우산", "k": "w1"}, {"t": "자동차", "e": "🚗", "r": "자동차", "k": "w1"}, {"t": "비행기", "e": "✈️", "r": "비행기", "k": "w1"}, {"t": "기린", "e": "🦒", "r": "기린", "k": "w1"}, {"t": "사슴", "e": "🦌", "r": "사슴", "k": "w1"}, {"t": "호랑이", "e": "🐯", "r": "호랑이", "k": "w1"}, {"t": "오징어", "e": "🦑", "r": "오징어", "k": "w1"}, {"t": "문어", "e": "🐙", "r": "문어", "k": "w1"}, {"t": "병아리", "e": "🐥", "r": "병아리", "k": "w1"}, {"t": "눈사람", "e": "⛄", "r": "눈사람", "k": "w1"}, {"t": "장난감", "e": "🧸", "r": "장난감", "k": "w1"}, {"t": "책", "e": "📚", "r": "책", "k": "w1"}, {"t": "물", "e": "💧", "r": "물", "k": "w1"}, {"t": "빵", "e": "🍞", "r": "빵", "k": "w1"}, {"t": "밥", "e": "🍚", "r": "밥", "k": "w1"}, {"t": "김밥", "e": "🍙", "r": "김밥", "k": "w1"}, {"t": "연필", "e": "✏️", "r": "연필", "k": "w1"}, {"t": "가방", "e": "🎒", "r": "가방", "k": "w1"}, {"t": "신발", "e": "👟", "r": "신발", "k": "w1"}, {"t": "할머니", "e": "👵", "r": "할머니", "k": "w1"}, {"t": "친구", "e": "🧑‍🤝‍🧑", "r": "친구", "k": "w1"}, {"t": "사랑", "e": "❤️", "r": "사랑", "k": "w1"}, {"t": "무지개", "e": "🌈", "r": "무지개", "k": "w1"}, {"t": "공룡", "e": "🦖", "r": "공룡", "k": "w1"}, {"t": "컵", "e": "🥤", "r": "컵", "k": "w1"}, {"t": "다람쥐", "e": "🐿️", "r": "다람쥐", "k": "w1"}, {"t": "도토리", "e": "🌰", "r": "도토리", "k": "w1"}, {"t": "경찰차", "e": "🚓", "r": "경찰차", "k": "w1"}, {"t": "소방차", "e": "🚒", "r": "소방차", "k": "w1"}, {"t": "버스", "e": "🚌", "r": "버스", "k": "w1"}, {"t": "구름", "e": "☁️", "r": "구름", "k": "w1"}, {"t": "하늘", "e": "", "r": "하늘", "k": "w1"}, {"t": "바람", "e": "🌬️", "r": "바람", "k": "w1"}, {"t": "눈", "e": "❄️", "r": "눈", "k": "w1"}], "lines": {"intro": "예준아, 초록 점에서 시작해서 선을 따라 써 봐!", "next": "이번엔 이 글자를 써 볼까?", "start": "초록 점에서 시작해 봐!", "follow": "선을 따라가 봐!", "look": "잘 봐! 이렇게 쓰는 거야.", "good0": "잘했어!", "good1": "최고야!", "good2": "멋지게 썼네!", "solved": "벌써 쓴 글자야! 다음으로 가 볼까?", "yejun": "예준아,"}};
+  var DATA = {"items": [{"t": "ㄱ", "e": "", "r": "기역", "k": "c"}, {"t": "ㄴ", "e": "", "r": "니은", "k": "c"}, {"t": "ㄷ", "e": "", "r": "디귿", "k": "c"}, {"t": "ㄹ", "e": "", "r": "리을", "k": "c"}, {"t": "ㅁ", "e": "", "r": "미음", "k": "c"}, {"t": "ㅂ", "e": "", "r": "비읍", "k": "c"}, {"t": "ㅅ", "e": "", "r": "시옷", "k": "c"}, {"t": "ㅇ", "e": "", "r": "이응", "k": "c"}, {"t": "ㅈ", "e": "", "r": "지읒", "k": "c"}, {"t": "ㅊ", "e": "", "r": "치읓", "k": "c"}, {"t": "ㅋ", "e": "", "r": "키읔", "k": "c"}, {"t": "ㅌ", "e": "", "r": "티읕", "k": "c"}, {"t": "ㅍ", "e": "", "r": "피읖", "k": "c"}, {"t": "ㅎ", "e": "", "r": "히읗", "k": "c"}, {"t": "ㅏ", "e": "", "r": "아", "k": "v"}, {"t": "ㅑ", "e": "", "r": "야", "k": "v"}, {"t": "ㅓ", "e": "", "r": "어", "k": "v"}, {"t": "ㅕ", "e": "", "r": "여", "k": "v"}, {"t": "ㅗ", "e": "", "r": "오", "k": "v"}, {"t": "ㅛ", "e": "", "r": "요", "k": "v"}, {"t": "ㅜ", "e": "", "r": "우", "k": "v"}, {"t": "ㅠ", "e": "", "r": "유", "k": "v"}, {"t": "ㅡ", "e": "", "r": "으", "k": "v"}, {"t": "ㅣ", "e": "", "r": "이", "k": "v"}, {"t": "가", "e": "", "r": "가", "k": "s"}, {"t": "나", "e": "", "r": "나", "k": "s"}, {"t": "다", "e": "", "r": "다", "k": "s"}, {"t": "라", "e": "", "r": "라", "k": "s"}, {"t": "마", "e": "", "r": "마", "k": "s"}, {"t": "바", "e": "", "r": "바", "k": "s"}, {"t": "사", "e": "", "r": "사", "k": "s"}, {"t": "아", "e": "", "r": "아", "k": "s"}, {"t": "자", "e": "", "r": "자", "k": "s"}, {"t": "차", "e": "", "r": "차", "k": "s"}, {"t": "카", "e": "", "r": "카", "k": "s"}, {"t": "타", "e": "", "r": "타", "k": "s"}, {"t": "파", "e": "", "r": "파", "k": "s"}, {"t": "하", "e": "", "r": "하", "k": "s"}, {"t": "고", "e": "", "r": "고", "k": "s"}, {"t": "노", "e": "", "r": "노", "k": "s"}, {"t": "도", "e": "", "r": "도", "k": "s"}, {"t": "로", "e": "", "r": "로", "k": "s"}, {"t": "모", "e": "", "r": "모", "k": "s"}, {"t": "보", "e": "", "r": "보", "k": "s"}, {"t": "소", "e": "", "r": "소", "k": "s"}, {"t": "오", "e": "", "r": "오", "k": "s"}, {"t": "조", "e": "", "r": "조", "k": "s"}, {"t": "호", "e": "", "r": "호", "k": "s"}, {"t": "구", "e": "", "r": "구", "k": "s"}, {"t": "누", "e": "", "r": "누", "k": "s"}, {"t": "두", "e": "", "r": "두", "k": "s"}, {"t": "루", "e": "", "r": "루", "k": "s"}, {"t": "무", "e": "", "r": "무", "k": "s"}, {"t": "부", "e": "", "r": "부", "k": "s"}, {"t": "수", "e": "", "r": "수", "k": "s"}, {"t": "우", "e": "", "r": "우", "k": "s"}, {"t": "주", "e": "", "r": "주", "k": "s"}, {"t": "후", "e": "", "r": "후", "k": "s"}, {"t": "기", "e": "", "r": "기", "k": "s"}, {"t": "니", "e": "", "r": "니", "k": "s"}, {"t": "디", "e": "", "r": "디", "k": "s"}, {"t": "리", "e": "", "r": "리", "k": "s"}, {"t": "미", "e": "", "r": "미", "k": "s"}, {"t": "비", "e": "", "r": "비", "k": "s"}, {"t": "시", "e": "", "r": "시", "k": "s"}, {"t": "이", "e": "", "r": "이", "k": "s"}, {"t": "지", "e": "", "r": "지", "k": "s"}, {"t": "히", "e": "", "r": "히", "k": "s"}, {"t": "거", "e": "", "r": "거", "k": "s"}, {"t": "너", "e": "", "r": "너", "k": "s"}, {"t": "머", "e": "", "r": "머", "k": "s"}, {"t": "서", "e": "", "r": "서", "k": "s"}, {"t": "어", "e": "", "r": "어", "k": "s"}, {"t": "저", "e": "", "r": "저", "k": "s"}, {"t": "나비", "e": "🦋", "r": "나비", "k": "w0"}, {"t": "오이", "e": "🥒", "r": "오이", "k": "w0"}, {"t": "우유", "e": "🥛", "r": "우유", "k": "w0"}, {"t": "포도", "e": "🍇", "r": "포도", "k": "w0"}, {"t": "바나나", "e": "🍌", "r": "바나나", "k": "w0"}, {"t": "나무", "e": "🌳", "r": "나무", "k": "w0"}, {"t": "하마", "e": "🦛", "r": "하마", "k": "w0"}, {"t": "기차", "e": "🚂", "r": "기차", "k": "w0"}, {"t": "모자", "e": "👒", "r": "모자", "k": "w0"}, {"t": "사자", "e": "🦁", "r": "사자", "k": "w0"}, {"t": "고기", "e": "🍖", "r": "고기", "k": "w0"}, {"t": "바다", "e": "🌊", "r": "바다", "k": "w0"}, {"t": "두부", "e": "", "r": "두부", "k": "w0"}, {"t": "소라", "e": "🐚", "r": "소라", "k": "w0"}, {"t": "치마", "e": "👗", "r": "치마", "k": "w0"}, {"t": "토마토", "e": "🍅", "r": "토마토", "k": "w0"}, {"t": "아기", "e": "👶", "r": "아기", "k": "w0"}, {"t": "거미", "e": "🕷️", "r": "거미", "k": "w0"}, {"t": "오리", "e": "🦆", "r": "오리", "k": "w0"}, {"t": "가지", "e": "🍆", "r": "가지", "k": "w0"}, {"t": "배", "e": "🍐", "r": "배", "k": "w0"}, {"t": "새", "e": "🐦", "r": "새", "k": "w0"}, {"t": "해", "e": "☀️", "r": "해", "k": "w0"}, {"t": "개", "e": "🐕", "r": "개", "k": "w0"}, {"t": "비", "e": "🌧️", "r": "비", "k": "w0"}, {"t": "코", "e": "👃", "r": "코", "k": "w0"}, {"t": "귀", "e": "👂", "r": "귀", "k": "w0"}, {"t": "자두", "e": "", "r": "자두", "k": "w0"}, {"t": "피자", "e": "🍕", "r": "피자", "k": "w0"}, {"t": "시계", "e": "⌚", "r": "시계", "k": "w0"}, {"t": "의자", "e": "🪑", "r": "의자", "k": "w0"}, {"t": "과자", "e": "🍪", "r": "과자", "k": "w0"}, {"t": "사과", "e": "🍎", "r": "사과", "k": "w0"}, {"t": "고래", "e": "🐳", "r": "고래", "k": "w0"}, {"t": "거북이", "e": "🐢", "r": "거북이", "k": "w0"}, {"t": "너구리", "e": "🦝", "r": "너구리", "k": "w0"}, {"t": "토끼", "e": "🐰", "r": "토끼", "k": "w0"}, {"t": "아이", "e": "🧒", "r": "아이", "k": "w0"}, {"t": "부채", "e": "", "r": "부채", "k": "w0"}, {"t": "머리", "e": "", "r": "머리", "k": "w0"}, {"t": "예준", "e": "😊", "r": "예준", "k": "w1"}, {"t": "엄마", "e": "👩", "r": "엄마", "k": "w1"}, {"t": "아빠", "e": "👨", "r": "아빠", "k": "w1"}, {"t": "곰", "e": "🐻", "r": "곰", "k": "w1"}, {"t": "별", "e": "⭐", "r": "별", "k": "w1"}, {"t": "달", "e": "🌙", "r": "달", "k": "w1"}, {"t": "꽃", "e": "🌸", "r": "꽃", "k": "w1"}, {"t": "공", "e": "⚽", "r": "공", "k": "w1"}, {"t": "강아지", "e": "🐶", "r": "강아지", "k": "w1"}, {"t": "고양이", "e": "🐱", "r": "고양이", "k": "w1"}, {"t": "수박", "e": "🍉", "r": "수박", "k": "w1"}, {"t": "딸기", "e": "🍓", "r": "딸기", "k": "w1"}, {"t": "사탕", "e": "🍬", "r": "사탕", "k": "w1"}, {"t": "양말", "e": "🧦", "r": "양말", "k": "w1"}, {"t": "우산", "e": "☂️", "r": "우산", "k": "w1"}, {"t": "자동차", "e": "🚗", "r": "자동차", "k": "w1"}, {"t": "비행기", "e": "✈️", "r": "비행기", "k": "w1"}, {"t": "기린", "e": "🦒", "r": "기린", "k": "w1"}, {"t": "사슴", "e": "🦌", "r": "사슴", "k": "w1"}, {"t": "호랑이", "e": "🐯", "r": "호랑이", "k": "w1"}, {"t": "오징어", "e": "🦑", "r": "오징어", "k": "w1"}, {"t": "문어", "e": "🐙", "r": "문어", "k": "w1"}, {"t": "병아리", "e": "🐥", "r": "병아리", "k": "w1"}, {"t": "눈사람", "e": "⛄", "r": "눈사람", "k": "w1"}, {"t": "장난감", "e": "🧸", "r": "장난감", "k": "w1"}, {"t": "책", "e": "📚", "r": "책", "k": "w1"}, {"t": "물", "e": "💧", "r": "물", "k": "w1"}, {"t": "빵", "e": "🍞", "r": "빵", "k": "w1"}, {"t": "밥", "e": "🍚", "r": "밥", "k": "w1"}, {"t": "김밥", "e": "🍙", "r": "김밥", "k": "w1"}, {"t": "연필", "e": "✏️", "r": "연필", "k": "w1"}, {"t": "가방", "e": "🎒", "r": "가방", "k": "w1"}, {"t": "신발", "e": "👟", "r": "신발", "k": "w1"}, {"t": "할머니", "e": "👵", "r": "할머니", "k": "w1"}, {"t": "친구", "e": "🧑‍🤝‍🧑", "r": "친구", "k": "w1"}, {"t": "사랑", "e": "❤️", "r": "사랑", "k": "w1"}, {"t": "무지개", "e": "🌈", "r": "무지개", "k": "w1"}, {"t": "공룡", "e": "🦖", "r": "공룡", "k": "w1"}, {"t": "컵", "e": "🥤", "r": "컵", "k": "w1"}, {"t": "다람쥐", "e": "🐿️", "r": "다람쥐", "k": "w1"}, {"t": "도토리", "e": "🌰", "r": "도토리", "k": "w1"}, {"t": "경찰차", "e": "🚓", "r": "경찰차", "k": "w1"}, {"t": "소방차", "e": "🚒", "r": "소방차", "k": "w1"}, {"t": "버스", "e": "🚌", "r": "버스", "k": "w1"}, {"t": "구름", "e": "☁️", "r": "구름", "k": "w1"}, {"t": "하늘", "e": "", "r": "하늘", "k": "w1"}, {"t": "바람", "e": "🌬️", "r": "바람", "k": "w1"}, {"t": "눈", "e": "❄️", "r": "눈", "k": "w1"}], "lines": {"intro": "예준아, 초록 점에서 시작해서 선을 따라 써 봐!", "next": "이번엔 이 글자를 써 볼까?", "start": "초록 점에서 시작해 봐!", "follow": "선을 따라가 봐!", "look": "잘 봐! 이렇게 쓰는 거야.", "good0": "잘했어!", "good1": "최고야!", "good2": "멋지게 썼네!", "solved": "벌써 쓴 글자야! 다음으로 가 볼까?", "yejun": "예준아,", "trace": "이번엔 따라 써 봐!", "free": "이번엔 혼자 써 볼까? 할 수 있어!", "map": "어떤 글자를 써 볼까? 반짝이는 글자를 눌러 봐!", "star3": "별 세 개! 완벽해!", "star2": "별 두 개! 아주 잘했어!", "star1": "다 썼어! 다음엔 별을 더 모아 보자!", "town": "새 마을에 왔어! 같이 가 보자!", "demo": "잘 봐! 연필이 먼저 써 볼게."}};
   var ITEMS = DATA.items;
   var $ = function (id) { return document.getElementById(id); };
   var P = function () { return window.KkokkokPolish; };
@@ -309,14 +342,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     if (diff === 'hard') return by('w1').concat(by('w0'));
     return by('s').concat(by('w0'), by('w1'));
   }
-  function itemAt(pos) {   // endless: after the list, words come back in a shuffled-looking order
-    // 복습: 다섯 글자마다 지난번에 헷갈렸던 글자를 한 번 다시 쓴다
-    if (reviewIdx >= 0 && pos % 5 === 4) return reviewIdx;
-    var seq = seqFor(state.diff);
-    if (pos < seq.length) return seq[pos];
-    var words = ITEMS.map(function (it, i) { return it.k === 'w0' || it.k === 'w1' ? i : -1; }).filter(function (i) { return i >= 0; });
-    return words[(pos * 7 + 3) % words.length];
-  }
+  function itemAt(p) { return p; }   // pos is the item's own number now (picked on the map)
   var reviewIdx = -1;
   function weakPick() {
     var p = P();
@@ -327,7 +353,28 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     }
     return -1;
   }
-  var pos = store.get('pos.' + state.diff, 0), solved = store.get('solved', {});
+  var solved = store.get('solved', {}), lstars = store.get('lstars', {});
+  // 글자 지도: 다섯 마을, 마을마다 글자가 차례로 놓인 길
+  var CHAPTERS = [{ n: '자음 마을', i: '🏡', k: 'c', bg: '#FFE9C7' }, { n: '모음 숲', i: '🌳', k: 'v', bg: '#DDF3D9' }, { n: '글자 놀이터', i: '🎠', k: 's', bg: '#E3EEFF' },
+    { n: '낱말 바다', i: '🌊', k: 'w0', bg: '#D6F0F7' }, { n: '받침 성', i: '🏰', k: 'w1', bg: '#EEE3FF' }];
+  CHAPTERS.forEach(function (c) { c.list = ITEMS.map(function (it, i) { return it.k === c.k ? i : -1; }).filter(function (i) { return i >= 0; }); });
+  var ORDER = []; CHAPTERS.forEach(function (c) { ORDER = ORDER.concat(c.list); });
+  function chapOf(idx) { for (var c = 0; c < CHAPTERS.length; c++) if (CHAPTERS[c].list.indexOf(idx) >= 0) return c; return 0; }
+  function firstOpen(ci) { var l = CHAPTERS[ci].list; for (var i = 0; i < l.length; i++) if (!solved[ITEMS[l[i]].t]) return l[i]; return l[0]; }
+  function startChap() { return state.diff === 'easy' ? 0 : state.diff === 'hard' ? 4 : 2; }
+  var pos = store.get('cur', -1); if (!(pos >= 0 && pos < ITEMS.length)) pos = firstOpen(startChap());
+  function nextIdx(idx) { var i = ORDER.indexOf(idx); return ORDER[(i + 1) % ORDER.length]; }
+  function prevIdx(idx) { var i = ORDER.indexOf(idx); return ORDER[Math.max(0, i - 1)]; }
+  // 글자마다 그 글자로 시작하는 그림 낱말 하나 (가 → 가방, ㄱ → 기차, ㅏ → 바나나)
+  var LEADS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', VOWS = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  function parts(ch) { var c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return null; return { l: LEADS[Math.floor(c / 588)], v: VOWS[Math.floor((c % 588) / 28)] }; }
+  function exampleFor(it) {
+    if (it.k !== 'c' && it.k !== 'v' && it.k !== 's') return null;
+    var words = ITEMS.map(function (w, i) { return (w.k === 'w0' || w.k === 'w1') && w.e && w.t !== '예준' ? i : -1; }).filter(function (i) { return i >= 0; });
+    for (var k = 0; k < words.length; k++) { var w = ITEMS[words[k]], f = w.t.charAt(0), pp = parts(f); if (!pp) continue;
+      if ((it.k === 's' && f === it.t) || (it.k === 'c' && pp.l === it.t) || (it.k === 'v' && pp.v === it.t)) return words[k]; }
+    return null;
+  }
 
   // ================= tracing =================
   var cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null;
@@ -353,7 +400,11 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     var keepDone = cur && cur.idx === itemAt(pos) && cur.done;
     cur = { idx: itemAt(pos), strokes: strokes, s: 0, p: 0, done: false, it: it };
     if (solved[it.t] || keepDone) { cur.done = true; cur.s = strokes.length; }
-    $('pic').textContent = it.e || '';
+    cur.phase = cur.done ? 'done' : 'watch'; cur.demo = performance.now(); cur.strays = 0;
+    var pic = $('pic'); pic.replaceChildren(); var ex = exampleFor(it), w = ex !== null ? ITEMS[ex] : (it.e ? it : null); cur.ex = ex;
+    if (w) { var pe = document.createElement('div'); pe.className = 'pe'; pe.textContent = w.e; var pw = document.createElement('div'); pw.className = 'pw';
+      var hb = document.createElement('b'); hb.textContent = w.t.charAt(0); pw.appendChild(hb); pw.appendChild(document.createTextNode(w.t.slice(1))); pic.appendChild(pe); pic.appendChild(pw); }
+    renderSteps();
   }
   function pointAt(st, d) {
     for (var i = 1; i < st.pts.length; i++) if (st.cum[i] >= d) { var f = (d - st.cum[i - 1]) / Math.max(1e-6, st.cum[i] - st.cum[i - 1]); return [st.pts[i - 1][0] + (st.pts[i][0] - st.pts[i - 1][0]) * f, st.pts[i - 1][1] + (st.pts[i][1] - st.pts[i - 1][1]) * f]; }
@@ -371,9 +422,20 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     }
     return best;
   }
-  function tol() { return G.size * D().tol; }
+  function tol() { return G.size * D().tol * (cur && cur.phase === 'free' ? 1.3 : 1); }
+  function freeOn() { return state.diff !== 'easy'; }
+  function renderSteps() {
+    var order = ['watch', 'trace', 'free'], at = cur ? (cur.phase === 'done' ? 3 : order.indexOf(cur.phase)) : 0;
+    Array.prototype.forEach.call($('steps').children, function (el, i) { el.hidden = i === 2 && !freeOn(); el.classList.toggle('on', i === at); el.classList.toggle('ok', i < at); });
+  }
+  function startTrace() { if (!cur || cur.phase !== 'watch') return; cur.phase = 'trace'; cur.s = 0; cur.p = 0; lastAct = performance.now(); renderSteps(); speak(['trace']); }
+  function stepDone() {
+    if (cur.phase === 'trace' && freeOn()) { cur.phase = 'free'; cur.s = 0; cur.p = 0; tracing = false; lastAct = performance.now(); autoHints = 0; renderSteps(); chime(); speak(['free']); return; }
+    win();
+  }
   function down(e) {
     if (!cur || cur.done) return;
+    if (cur.phase === 'watch') { e.preventDefault(); startTrace(); return; }
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, st = cur.strokes[cur.s];
     var here = pointAt(st, cur.p);
@@ -386,13 +448,13 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     var pr = project(st, x, y, Math.max(0, cur.p - T), Math.min(st.len, cur.p + T * 2.5));
     if (pr.d <= T * 1.5) { if (pr.at > cur.p) { cur.p = pr.at; lastAct = performance.now(); autoHints = 0; } }
     else if (pr.d > T * 2.6) {
-      tracing = false;
+      tracing = false; if (cur.phase === 'free') cur.strays++;
       if (performance.now() - strayAt > 3500) { strayAt = performance.now(); speak(['follow']); }
       return;
     }
     if (cur.p >= st.len - T * .6) {
       cur.p = 0; cur.s++; tracing = false; tone(660 + cur.s * 40, .12, .07);
-      if (cur.s >= cur.strokes.length) win();
+      if (cur.s >= cur.strokes.length) stepDone();
     }
   }
   cv.addEventListener('pointerdown', down);
@@ -400,11 +462,13 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { tracing = false; }); });
 
   function win() {
-    cur.done = true; solved[cur.it.t] = 1; store.set('solved', solved);
-    state.stars++; store.set('stars', state.stars); renderBar();
+    cur.done = true; cur.phase = 'done'; renderSteps(); solved[cur.it.t] = 1; store.set('solved', solved);
+    var earned = 3 - (hintedLetter ? 1 : 0) - (cur.strays >= 3 ? 1 : 0); earned = Math.max(1, earned); cur.earned = earned;
+    lstars[cur.it.t] = Math.max(lstars[cur.it.t] || 0, earned); store.set('lstars', lstars);
+    state.stars += earned; store.set('stars', state.stars); renderBar();
     if (P()) P().right(hintedLetter ? { game: 'hangul' } : { game: 'hangul', key: cur.it.t, label: cur.it.t, area: 'hangul' });
     chime(); for (var i = 0; i < 80; i++) confetti.push({ x: G.w / 2, y: G.oy + G.size / 2, vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 6, c: pick(['#FFB42B', '#2FB57C', '#3D8FD6', '#FF6F91', '#8A6FE0']), life: 1 });
-    speak(['good' + Math.floor(Math.random() * 3), 'i' + cur.idx]);
+    speak(['star' + earned, 'i' + cur.idx]);
     var mine = pos, it = cur.it;
     sparkRain();
     setTimeout(function () { if (pos === mine) showSticker(it); }, 520);
@@ -412,7 +476,9 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
       if (pos !== mine) return;
       $('sticker').hidden = true;
       $('winPic').textContent = it.e || it.t; $('winTitle').textContent = pick(['잘했어!', '최고야!', '멋지게 썼네!']);
-      $('winText').textContent = '"' + it.t + '" 다 썼어요 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      var ws = $('winStars'); ws.replaceChildren(); for (var k = 0; k < 3; k++) { var sb = document.createElement(k < cur.earned ? 'b' : 'span'); sb.textContent = '★'; ws.appendChild(sb); }
+      var ci = chapOf(cur.idx), c = CHAPTERS[ci], got = c.list.filter(function (i) { return solved[ITEMS[i].t]; }).length;
+      $('winText').textContent = '"' + it.t + '" 다 썼어요 · ' + c.i + ' ' + c.n + ' ' + got + '/' + c.list.length; $('winCover').hidden = false;
       if (P()) P().round({ game: 'hangul', stars: state.stars });
     }, 2600);
   }
@@ -433,25 +499,47 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     }
   }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos);
-    reviewIdx = weakPick(); hintedLetter = false;
+    pos = Math.max(0, Math.min(ITEMS.length - 1, p)); store.set('cur', pos); hintedLetter = false;
     cur = null; build(); renderBar(); $('winCover').hidden = true; $('sticker').hidden = true; lastAct = performance.now(); autoHints = 0; hintAnim = null; progAt = -1;
     if (P()) P().reset();
     if (!announce) return;
-    if (cur.done) speak(['solved']); else speak(['next', 'i' + cur.idx]);
+    if (cur.done) { speak(['solved']); return; }
+    var say = ['demo', 'i' + cur.idx]; if (cur.ex !== null && cur.ex !== undefined) say.push('i' + cur.ex); speak(say);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
     var lt = $('levelText'); lt.replaceChildren();
-    var b = document.createElement('b'); b.textContent = '글자 ' + (pos + 1) + (cur && cur.done ? ' ✓' : ''); lt.appendChild(b);
-    if (cur) lt.appendChild(document.createTextNode(' · ' + cur.it.t));
-    $('prevBtn').disabled = pos <= 0;
+    var c = CHAPTERS[chapOf(pos)], b = document.createElement('b'); b.textContent = c.i + ' ' + (cur ? cur.it.t : '') + (cur && cur.done ? ' ✓' : ''); lt.appendChild(b);
+    $('prevBtn').disabled = ORDER.indexOf(pos) <= 0;
   }
   function showHow() {
     if (!cur || cur.done) return;
     hintAnim = { s: cur.s, t0: performance.now() }; lastAct = performance.now(); speak(['look']);
     if (!hintedLetter && P()) { hintedLetter = true; P().hint({ game: 'hangul', key: cur.it.t, label: cur.it.t, area: 'hangul' }); }
   }
+
+  // ================= 글자 지도 =================
+  var mapChap = -1;
+  function renderMap(ci) {
+    mapChap = ci; var tabs = $('chapters'); tabs.replaceChildren();
+    CHAPTERS.forEach(function (c, k) {
+      var got = c.list.filter(function (i) { return solved[ITEMS[i].t]; }).length, b = document.createElement('button'); b.type = 'button'; b.className = 'chap' + (k === ci ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === ci));
+      var e = document.createElement('b'); e.textContent = c.i; var n = document.createElement('span'); n.textContent = c.n; var sm = document.createElement('small'); sm.textContent = got + ' / ' + c.list.length;
+      b.appendChild(e); b.appendChild(n); b.appendChild(sm); b.addEventListener('click', function () { unlock(); renderMap(k); tone(520, .06, .05); }); tabs.appendChild(b);
+    });
+    var c = CHAPTERS[ci], tr = $('trail'), nextOne = firstOpen(ci); tr.style.setProperty('--chap', c.bg); tr.replaceChildren();
+    c.list.forEach(function (idx) {
+      var it = ITEMS[idx], st = lstars[it.t] || (solved[it.t] ? 1 : 0), b = document.createElement('button'); b.type = 'button';
+      b.className = 'node' + (solved[it.t] ? ' done' : '') + (idx === nextOne && !solved[it.t] ? ' next' : '') + (Array.from(it.t).length > 1 ? ' long' : ''); b.dataset.i = idx; b.setAttribute('aria-label', it.t + (st ? ' 별 ' + st + '개' : ''));
+      var bub = document.createElement('span'); bub.className = 'bub'; bub.textContent = it.t; b.appendChild(bub);
+      if (it.e) { var em = document.createElement('span'); em.className = 'em'; em.textContent = it.e; b.appendChild(em); }
+      var stars = document.createElement('span'); stars.className = 'st'; for (var k = 0; k < 3; k++) { var x = document.createElement(k < st ? 'b' : 'span'); x.textContent = '★'; stars.appendChild(x); } b.appendChild(stars);
+      b.addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(idx, true); });
+      tr.appendChild(b);
+    });
+    $('startBtn').textContent = c.list.every(function (i) { return solved[ITEMS[i].t]; }) ? '다시 쓰기' : '이어서 쓰기';
+  }
+  function showMap() { $('winCover').hidden = true; $('sticker').hidden = true; renderMap(chapOf(pos)); $('startCover').hidden = false; speak(['map']); }
 
   // ================= drawing =================
   function trace(st) {   // the whole polyline as one path (ctx.stroke() follows)
@@ -522,15 +610,29 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
       ctx.setLineDash([7, 9]); ctx.lineWidth = 1.4; ctx.strokeStyle = '#D9C9B0';
       ctx.beginPath(); ctx.moveTo(x0 + S / 2, G.oy + 8); ctx.lineTo(x0 + S / 2, G.oy + S - 6); ctx.moveTo(x0 + 10, G.oy + S / 2); ctx.lineTo(x0 + S - 8, G.oy + S / 2); ctx.stroke(); ctx.setLineDash([]);
     }
-    cur.strokes.forEach(function (st, i) {
-      if (i < cur.s || cur.done) ink(st, W);
-      else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
-    });
-    if (!cur.done) {
+    var ph = cur.phase;
+    if (ph === 'watch') {          // 연필이 먼저 한 획씩 써 보인다
+      var el = (performance.now() - cur.demo) / 1000 - .8, per = 1.1, di = Math.floor(el / per), f = Math.max(0, Math.min(1, (el - di * per) / .85));
+      cur.strokes.forEach(function (st, i) {
+        if (i < di) ink(st, W); else { guide(st, W); if (i === di) crayon(st, st.len * f, W, t, i * 50); }
+      });
+      if (di >= 0 && di < cur.strokes.length) { var tip = pointAt(cur.strokes[di], cur.strokes[di].len * f), fs = S * .16;
+        ctx.save(); ctx.font = Math.round(fs) + 'px "Noto Color Emoji", "Apple Color Emoji", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('✏️', tip[0] - fs * .12, tip[1] + fs * .14); ctx.restore();
+        var s0 = cur.strokes[di].pts[0]; ctx.fillStyle = '#FF7A3D'; ctx.beginPath(); ctx.arc(s0[0], s0[1], S * .04, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = Math.round(S * .05) + 'px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(di + 1), s0[0], s0[1] + 1); }
+      if (el > cur.strokes.length * per + .6) startTrace();
+    } else {
+      if (ph === 'free' && state.diff !== 'hard') cur.strokes.forEach(function (st) { ctx.save(); ctx.strokeStyle = 'rgb(160 140 120 / .16)'; ctx.lineWidth = W * 1.05; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; trace(st); ctx.stroke(); ctx.restore(); });
+      cur.strokes.forEach(function (st, i) {
+        if (i < cur.s || cur.done) ink(st, W);
+        else if (ph === 'free') { if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
+        else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
+      });
+    }
+    if (!cur.done && ph !== 'watch') {
       var st = cur.strokes[cur.s], here = pointAt(st, cur.p), ahead = pointAt(st, Math.min(st.len, cur.p + S * .18));
       // arrow showing which way to go
       var ang = Math.atan2(ahead[1] - here[1], ahead[0] - here[0]);
-      ctx.save(); ctx.translate(ahead[0], ahead[1]); ctx.rotate(ang); ctx.fillStyle = 'rgba(47,181,124,.65)';
+      ctx.save(); if (ph === 'free') ctx.globalAlpha = 0; ctx.translate(ahead[0], ahead[1]); ctx.rotate(ang); ctx.fillStyle = 'rgba(47,181,124,.65)';
       ctx.beginPath(); ctx.moveTo(S * .036, 0); ctx.lineTo(-S * .022, -S * .026); ctx.lineTo(-S * .022, S * .026); ctx.closePath(); ctx.fill(); ctx.restore();
       // 시작점: 숨 쉬는 초록 점 + 물결 고리
       var pulse = .5 + .5 * Math.sin(t / 260), ring = S * .055 + S * .045 * pulse;
@@ -589,21 +691,22 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   $('fullBtn').addEventListener('click', function () {
     if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } } else goFull();
   });
-  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, false); speak(['intro', 'next', 'i' + cur.idx]); });
-  $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
-  $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
-  $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
-  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; var ci = mapChap >= 0 ? mapChap : chapOf(pos); open(firstOpen(ci), true); });
+  $('nextBtn').addEventListener('click', function () { unlock(); var n = nextIdx(pos); if (chapOf(n) !== chapOf(pos)) { showMap(); renderMap(chapOf(n)); speak(['town']); return; } open(n, true); });
+  $('mapBtn').addEventListener('click', function () { unlock(); showMap(); });
+  $('fwdBtn').addEventListener('click', function () { unlock(); open(nextIdx(pos), true); });
+  $('prevBtn').addEventListener('click', function () { unlock(); if (ORDER.indexOf(pos) > 0) open(prevIdx(pos), true); });
+  $('homeBtn').addEventListener('click', function () { unlock(); showMap(); });
   $('hintBtn').addEventListener('click', function () { unlock(); showHow(); });
   $('sayBtn').addEventListener('click', function () { unlock(); if (lastIds) speak(lastIds); });
   $('diff').value = state.diff;
-  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); open(pos, false); });
-  $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved', solved); state.stars = 0; store.set('stars', 0); store.set('pos.' + state.diff, 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
+  $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); renderMap(startChap()); open(firstOpen(startChap()), false); });
+  $('resetBtn').addEventListener('click', function () { solved = {}; lstars = {}; store.set('solved', solved); store.set('lstars', lstars); state.stars = 0; store.set('stars', 0); open(firstOpen(startChap()), false); renderMap(startChap()); $('resetBtn').textContent = '처음부터 시작해요'; });
   if (/[?&]test\b/.test(location.search)) window.__kk = { get cur() { return cur; }, get pos() { return pos; }, charStrokes: charStrokes, items: ITEMS,
     // QA 전용: 손으로 다 따라 쓰지 않고도 다 쓴 화면·스티커 카드를 확인할 수 있게
-    finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } },
+    finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } }, skipDemo: function () { startTrace(); }, get phase() { return cur && cur.phase; },
     peek: function (k) { if (cur && !cur.done) { tracing = true; cur.p = cur.strokes[cur.s].len * (k || .55); } } };
-  open(pos, false);
+  open(pos, false); renderMap(chapOf(pos));
 })();
 </script>
 <script src="../../shared/app-shell.js" defer></script>
