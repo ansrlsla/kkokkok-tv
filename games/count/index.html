@@ -160,6 +160,15 @@ button, select { font: inherit; color: inherit; }
 /* 휴대폰 폭: 답 타일 아래에 마스코트 자리를 비워 둔다 */
 @media (max-width: 480px) { .answers { padding-bottom: 44px; padding-right: 12px; } .garden, .basket { border-radius: 20px; } .scene .sun { right: -18px; top: 2px; width: 82px; } .scene .cloud.c1 { top: 56px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.ten { position: relative; }
+.ten.bundle { box-shadow: 0 0 0 4px #FFB42B, 0 6px 16px rgb(255 180 43 / .45); animation: tenPop .5s cubic-bezier(.2,1.6,.4,1); }
+.ten.bundle::after { content: '10'; position: absolute; right: -12px; top: -14px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #FF7A3D; color: #fff; font-size: 1.1rem; box-shadow: 0 3px 0 #C8531F; }
+@keyframes tenPop { 50% { transform: scale(1.06); } }
+.sum { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 3; padding: 6px 18px; border-radius: 999px; background: #fff; color: #4A3F6B; font-size: clamp(1.3rem, 3.4vw, 1.8rem); box-shadow: 0 4px 0 rgb(74 63 107 / .18); white-space: nowrap; animation: tenPop .5s; }
+.sum b { color: #FF7A3D; font-weight: 400; }
+body.boss { background: radial-gradient(120% 90% at 50% 0%, #FFF4C7, #FFD98A); }
+body.boss #garden { box-shadow: inset 0 0 0 5px #FFC23C; }
+.bossbadge { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 4; padding: 4px 16px; border-radius: 999px; background: linear-gradient(#FFD166, #FFB42B); color: #3A2400; font-size: 1.1rem; box-shadow: 0 3px 0 #C98410; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -265,14 +274,17 @@ button, select { font: inherit; color: inherit; }
   var ONES = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'], TENS = ['', '열', '스물', '서른', '마흔'];
   function native(n) { return n === 20 ? '스물' : TENS[Math.floor(n / 10)] + ONES[n % 10]; }
   var LINES = { intro: '예준아, 과일을 하나씩 눌러 바구니에 담아 봐! 다 담으면 몇 개인지 골라!', q: '모두 몇 개일까?', wrong: '음, 다시 세어 볼까?',
-    good0: '딩동댕!', good1: '맞았어!', good2: '잘 셌네!', win: '세 문제를 다 맞혔어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', hint: '하나씩 눌러서 바구니에 담아 봐!' };
+    boss: '왕관 판이야! 이번엔 조금 더 많아. 힘내!', bosswin: '왕관 판을 깼어! 정말 대단해!', good0: '딩동댕!', good1: '맞았어!', good2: '잘 셌네!', win: '세 문제를 다 맞혔어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?', hint: '하나씩 눌러서 바구니에 담아 봐!' };
   var THINGS = ['🍎', '🍓', '🍌', '🍇', '🍐', '🍊', '🍋', '🍑', '🍒', '🍅', '🥕', '🌼', '🍄', '🐞', '🦋', '🐝', '🐥', '🐢', '🐰', '🍪', '🧁', '🎈', '⚽', '🚂'];
   var QUESTIONS = 3;
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
   function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
-  function textOf(id) { var m = /^n(\d+)$/.exec(id); return m ? native(+m[1]) + '!' : (LINES[id] || ''); }
+  function tensLine(n) { var t = Math.floor(n / 10), o = n % 10; if (!o) return t > 1 ? native(n) + '은 열 묶음이 ' + ONES[t] + '!' : '열은 열 묶음 하나!'; return t === 1 ? native(n) + '은 열 하고 ' + ONES[o] + '!' : native(n) + '은 열 묶음 ' + ONES[t] + ', 하고 ' + ONES[o] + '!'; }
+  function textOf(id) { var m = /^n(\d+)$/.exec(id); if (m) return native(+m[1]) + '!'; m = /^t(\d+)$/.exec(id); if (m) return tensLine(+m[1]); return LINES[id] || ''; }
+  function J() { return window.KkJourney; }
+  function boss() { return !!(J() && J().isBoss(pos)); }
   function speak(ids, quiet) {
     if (!quiet) { var text = ids.map(textOf).join(' '), b = $('bubble'); b.textContent = text; b.classList.add('is-on'); clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.classList.remove('is-on'); }, Math.max(2000, text.length * 150)); }
     if (!audio) return;
@@ -286,6 +298,9 @@ button, select { font: inherit; color: inherit; }
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function range(level) {
+    var r = baseRange(level); if (boss()) r = [Math.min(r[0] + 4, 36), Math.min(r[1] + 6, 40)]; return r;
+  }
+  function baseRange(level) {
     if (state.diff === 'easy') return [5, 10];
     if (state.diff === 'hard') return [20, 40];
     return [Math.min(10 + level, 22), Math.min(15 + level * 2, 30)];
@@ -337,8 +352,9 @@ button, select { font: inherit; color: inherit; }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); qs = makeLevel(pos); qi = 0; busy = false; hintedThis = false; $('winCover').hidden = true;
     if (P()) P().reset();
+    document.body.classList.toggle('boss', boss()); var bb = $('bossBadge'); if (!bb) { bb = document.createElement('div'); bb.className = 'bossbadge'; bb.id = 'bossBadge'; bb.textContent = '👑 왕관 판'; document.body.appendChild(bb); } bb.hidden = !boss();
     renderBar(); renderQ();
-    if (announce) speak([solved[pos] ? 'solved' : 'q']);
+    if (announce) speak([solved[pos] ? 'solved' : boss() ? 'boss' : 'q']);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
@@ -386,6 +402,8 @@ button, select { font: inherit; color: inherit; }
       b.addEventListener('click', function () { answer(b, n); }); return b;
     }));
     requestAnimationFrame(layout);
+    var old = $('sumTag'); if (old) old.remove();
+    if (qi === 0 && J() && J().firstTime()) setTimeout(function () { var o = $('garden').querySelector('.obj:not(.gone)'), sl = slots[0]; if (o && placed.length === 0) J().coach(o, { to: sl, ms: 6500 }); }, 900);
   }
   function layout() {
     var box = $('frames'), basket = $('basket').getBoundingClientRect();
@@ -436,7 +454,7 @@ button, select { font: inherit; color: inherit; }
       $('counter').textContent = placed.length + '개 담았어요';
       speak(['n' + num], true); tone(520 + num * 12, .06, .05);
       markNext();
-      if (placed.length === q.n) { setTimeout(function () { speak(['n' + q.n]); }, 500); }
+      if (placed.length === q.n) { setTimeout(function () { speak(['n' + q.n]); if (J() && J().firstTime() && qi === 0) J().coach($('answers').querySelector('.ans[data-n="' + q.n + '"]'), { ms: 5000 }); }, 500); }
     });
     void num;
   }
@@ -480,8 +498,10 @@ button, select { font: inherit; color: inherit; }
       fillRest(0, gen);
       if (P()) P().right({ game: 'count', key: bucketLabel(q.n), label: bucketLabel(q.n), area: 'number', el: btn });
       else tone(880, .15, .08);
+      var fillMs = Math.max(0, q.n - placed.length) * 170, tens = q.n >= 10;
       setTimeout(function () { speak(['good' + Math.floor(Math.random() * 3), 'n' + q.n]); }, 700);
-      var wait = 1500 + Math.max(0, q.n - placed.length) * 170;
+      if (tens) setTimeout(function () { showTens(q.n); }, 700 + fillMs + 900);
+      var wait = 1500 + fillMs + (tens ? 2600 : 0);
       setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; hintedThis = false; speak(['q']); }, wait);
     } else {
       btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
@@ -491,11 +511,20 @@ button, select { font: inherit; color: inherit; }
       if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'count', key: bucketLabel(q.n), label: bucketLabel(q.n), area: 'number' }); }
     }
   }
+  // 열 개씩 묶음: 꽉 찬 열 칸 상자마다 '10' 리본, 아래에 10 + 3 = 13
+  function showTens(n) {
+    var frames = $('frames').querySelectorAll('.ten'), t = Math.floor(n / 10), o = n % 10;
+    for (var i = 0; i < frames.length; i++) if (i < t) frames[i].classList.add('bundle');
+    var parts = []; for (i = 0; i < t; i++) parts.push('10'); if (o) parts.push(String(o));
+    var tag = document.createElement('div'); tag.className = 'sum'; tag.id = 'sumTag'; tag.append(parts.join(' + ') + ' = '); var b = document.createElement('b'); b.textContent = n; tag.appendChild(b);
+    var bk = $('basket'); if (bk) { bk.style.position = bk.style.position || 'relative'; bk.appendChild(tag); }
+    speak(['t' + n]); tone(988, .18, .07);
+  }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); qi = qs.length; renderBar(); speak(['win']); tone(1047, .4, .1);
     var mine = pos; setTimeout(function () {
       if (pos !== mine) return;
-      $('winText').textContent = (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+      $('winText').textContent = (boss() ? '👑 왕관 판 통과! · ' : '') + (pos + 1) + '판 성공 · 별 ' + state.stars + '개'; $('winCover').hidden = false; if (boss()) speak(['bosswin']);
       if (P()) P().round({ game: 'count', stars: state.stars, correct: P().rightCount, wrong: P().wrongCount, level: pos + 1 });
     }, 2000);
   }
