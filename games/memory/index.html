@@ -74,6 +74,8 @@ button, select { font: inherit; color: inherit; }
 .mc.glow .b { box-shadow: 0 0 0 6px #FFC23C, 0 4px 0 rgba(74,63,107,.22); }
 .mc.pop .in { animation: pop .4s; }
 @keyframes pop { 50% { transform: rotateY(180deg) scale(1.12); } }
+/* 휴대폰 폭: 마스코트가 마지막 카드를 가리지 않게 아래에 자리를 비켜 둔다 */
+@media (max-width: 480px) { .boardwrap { padding-bottom: 46px; } }
 </style>
 </head>
 <body>
@@ -163,7 +165,8 @@ button, select { font: inherit; color: inherit; }
     return { cfg: cfg, cards: cards, got: cards.map(function () { return false; }), seen: cards.map(function () { return false; }), tries: 0 };
   }
   function layout() {
-    var n = L.cards.length, r = $('board').getBoundingClientRect(), W = r.width - 16, H = r.height - 16, best = null;
+    var box = $('board'), r = box.getBoundingClientRect(), padB = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+    var n = L.cards.length, W = r.width - 16, H = r.height - 16 - padB, best = null;
     for (var cols = 2; cols <= n; cols++) { var rows = Math.ceil(n / cols); if (cols * rows - n >= cols) continue; var gap = 10, cs = Math.min((W - gap * (cols - 1)) / cols, ((H - gap * (rows - 1)) / rows) / 1.15); var score = cs * (cols * rows === n ? 1 : .9); if (!best || score > best.score) best = { cols: cols, cs: cs, gap: gap, score: score }; }
     var g = $('grid'); g.style.gridTemplateColumns = 'repeat(' + best.cols + ', auto)'; g.style.setProperty('--cs', Math.floor(Math.min(best.cs, 170)) + 'px'); g.style.setProperty('--gap', best.gap + 'px');
   }
