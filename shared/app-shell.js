@@ -648,7 +648,15 @@
 
   function mountGameChrome(game) {
     if (!game) return;
-    recordPlay(game);
+    // opening the page alone is not "playing": wait for the first real touch
+    var started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      recordPlay(game);
+    }
+    document.addEventListener('pointerdown', start, { once: true });
+    document.addEventListener('keydown', start, { once: true });
     if (st.totalStars > 0) {
       // a soft reminder only when there is something for him to collect
       later(function () { if (stickerCredits() > 0) toast('스티커를 열 수 있어요!', '첫 화면 스티커북에서'); }, 1400);
