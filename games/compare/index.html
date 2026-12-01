@@ -111,8 +111,8 @@ button, select { font: inherit; color: inherit; }
 .sign.on { animation: signDrop .55s cubic-bezier(.2, 1.5, .45, 1) forwards; }
 @keyframes signDrop { 60% { opacity: 1; transform: translateY(4px) scale(1.1) rotate(4deg); } 100% { opacity: 1; transform: none; } }
 /* 악어 */
-.croc { position: relative; display: grid; place-items: center; height: clamp(72px, 10.5vh, 112px); padding-bottom: 4px; margin-top: -4px; }
-.croc svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
+.croc { --ch: clamp(74px, 10.5vh, 116px); position: relative; display: grid; place-items: center; height: var(--ch); padding-bottom: 4px; margin-top: -4px; }
+.croc svg { display: block; height: var(--ch); width: auto; max-width: 100%; overflow: visible; filter: drop-shadow(0 6px 6px rgb(30 80 60 / .22)); }
 .croc .jaw-up, .croc .jaw-lo { transition: transform .5s cubic-bezier(.2, 1.4, .4, 1); transform-origin: 150px 74px; }
 .croc .jaw-up { transform: rotate(-4deg); }
 .croc .jaw-lo { transform: rotate(3deg); }
