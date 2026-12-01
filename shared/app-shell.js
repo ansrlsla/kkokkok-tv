@@ -1148,7 +1148,7 @@
     } else {
       var groups = {};
       weak.forEach(function (e) {
-        var a = e.area || 'et c';
+        var a = e.area || '_';
         (groups[a] = groups[a] || []).push(e);
       });
       var order = AREA_ORDER.filter(function (a) { return groups[a]; });
