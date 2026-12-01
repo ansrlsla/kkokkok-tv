@@ -182,6 +182,8 @@ button, select { font: inherit; color: inherit; }
   .say { min-height: 26px; margin-bottom: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; } }
+.slot[data-kind="b"].filled { color: #fff; background: linear-gradient(180deg, #8FE0A8, #2FB57C); box-shadow: 0 5px 0 #1E8A5C, inset 0 0 0 3px rgb(255 255 255 / .35); }
+.slot[data-kind="b"]::before { content: '받침'; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: .8rem; color: #2FB57C; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -235,6 +237,8 @@ button, select { font: inherit; color: inherit; }
         <button type="button" class="slot" id="slotC" data-kind="c" aria-label="첫소리 자리">?</button>
         <span class="op" aria-hidden="true">+</span>
         <button type="button" class="slot" id="slotV" data-kind="v" aria-label="모음 자리">?</button>
+        <span class="op" id="opB" aria-hidden="true" hidden>+</span>
+        <button type="button" class="slot" id="slotB" data-kind="b" aria-label="받침 자리" hidden>?</button>
         <span class="op" aria-hidden="true">=</span>
         <div class="result" id="result" aria-live="polite">?</div>
       </div>
@@ -294,7 +298,7 @@ button, select { font: inherit; color: inherit; }
   var VOWS_NAME = ['아', '어', '오', '우', '이'];
   var TARGETS = [];
   var LINES = {
-    q: '무슨 그림이게? 첫 글자를 만들어 봐!', again: '음, 다시 해 볼까?',
+    batchim: '이번엔 받침도 있어! 아래 받침 칸까지 채워 봐!', q: '무슨 그림이게? 첫 글자를 만들어 봐!', again: '음, 다시 해 볼까?',
     good0: '딩동댕!', good1: '맞았어!', good2: '잘 만들었네!',
     win: '글자를 다 만들었어! 최고야!', solved: '벌써 깬 판이야! 다음 판으로 가 볼까?',
     hint: '반짝이는 블록을 눌러 봐!', more: '좋아, 하나 더!'
@@ -334,9 +338,9 @@ button, select { font: inherit; color: inherit; }
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function rounds() { return state.diff === 'easy' ? 3 : state.diff === 'hard' ? 5 : 4; }
   function tierCap(level) {
-    if (state.diff === 'hard') return level < 1 ? 1 : 2;
+    if (state.diff === 'hard') return level < 1 ? 1 : level < 3 ? 2 : 3;
     if (state.diff === 'easy') return level < 2 ? 0 : 1;
-    return level < 2 ? 0 : level < 4 ? 1 : 2;
+    return level < 2 ? 0 : level < 4 ? 1 : level < 6 ? 2 : 3;
   }
   function poolFor(level) {
     var cap = tierCap(level), pool = TARGETS.filter(function (t) { return t.t <= cap; });
@@ -361,11 +365,14 @@ button, select { font: inherit; color: inherit; }
     for (var q = 0; q < n && q < pool.length; q++) out.push(pool[q]);
     var again = weakTarget();
     if (again && out.length && out.indexOf(again) < 0 && pos > 0) out[out.length - 1] = again;
+    // 받침 단계부터는 한 판에 받침 낱말을 두 개씩 꼭 넣는다
+    if (tierCap(level) >= 3) { var bs = pool.filter(function (t) { return t.b && out.indexOf(t) < 0; }), have = out.filter(function (t) { return t.b; }).length;
+      for (var z = 0; have < 2 && z < bs.length && out.length; z++) { out[out.length - 1 - have] = bs[z]; have++; } }
     return out;
   }
 
   /* ---------- 그리기 ---------- */
-  var qs = [], qi = 0, slotVal = { c: null, v: null }, busy = false, misses = 0, hintedThis = false, lastAct = 0, hintT = 0;
+  var qs = [], qi = 0, slotVal = { c: null, v: null, b: null }, busy = false, misses = 0, hintedThis = false, lastAct = 0, hintT = 0;
 
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos);
@@ -407,15 +414,16 @@ button, select { font: inherit; color: inherit; }
   }
   function renderRound() {
     var t = qs[qi];
-    slotVal = { c: null, v: null }; busy = false; misses = 0; hintedThis = false; lastAct = performance.now();
+    slotVal = { c: null, v: null, b: null }; busy = false; misses = 0; hintedThis = false; lastAct = performance.now();
     clearHints();
     $('wordCard').classList.remove('solved');
     $('wordEmoji').textContent = t.e;
     $('wordWord').textContent = '?';
     $('wordCard').setAttribute('aria-label', '그림 ' + t.w);
-    ['slotC', 'slotV'].forEach(function (id) {
+    ['slotC', 'slotV', 'slotB'].forEach(function (id) {
       var s = $(id); s.classList.remove('filled', 'over'); s.textContent = '?';
     });
+    $('slotB').hidden = !t.b; $('opB').hidden = !t.b;
     var r = $('result'); r.classList.remove('done'); r.textContent = '?';
     renderDocks();
     setProgress(qi);
@@ -431,7 +439,7 @@ button, select { font: inherit; color: inherit; }
 
   /* ---------- 블록 옮기기: 끌어다 놓거나 눌러서 ---------- */
   var dragMoved = false, dragEl = null, dragKind = null, dragFrom = null;
-  function slotFor(kind) { return kind === 'c' ? $('slotC') : $('slotV'); }
+  function slotFor(kind) { return kind === 'c' ? $('slotC') : kind === 'b' ? $('slotB') : $('slotV'); }
   function bindDrag(el, kind, value) {
     el.addEventListener('pointerdown', function (e) {
       if (busy || e.button > 0) return;
@@ -459,7 +467,9 @@ button, select { font: inherit; color: inherit; }
         if (dragEl) { dragEl.remove(); dragEl = null; }
         var r = slot && slot.getBoundingClientRect();
         var hit = r && ev.clientX > r.left - 10 && ev.clientX < r.right + 10 && ev.clientY > r.top - 10 && ev.clientY < r.bottom + 10;
-        if (hit) pick(kind, value, el);
+        var sb = $('slotB'), rb = kind === 'c' && !sb.hidden ? sb.getBoundingClientRect() : null;
+        if (rb && ev.clientX > rb.left - 10 && ev.clientX < rb.right + 10 && ev.clientY > rb.top - 10 && ev.clientY < rb.bottom + 10) pick('b', value, el);
+        else if (hit) pick(kind, value, el);
         setTimeout(function () { dragMoved = false; }, 0);
       }
       document.addEventListener('pointermove', move);
@@ -473,22 +483,27 @@ button, select { font: inherit; color: inherit; }
     if (busy) return;
     var t = qs[qi]; if (!t) return;
     lastAct = performance.now();
-    var want = kind === 'c' ? t.c : t.v;
+    // 자음을 눌렀는데 첫소리 칸이 이미 찼으면 받침 칸으로
+    if (kind === 'c' && t.b && slotVal.c !== null && slotVal.b === null) kind = 'b';
+    if (kind === 'b' && !t.b) kind = 'c';
+    var want = kind === 'c' ? t.c : kind === 'b' ? t.b : t.v;
     if (value !== want) return wrongPick(kind, value, el);
     var slot = slotFor(kind);
     slotVal[kind] = value; slot.textContent = value; slot.classList.add('filled');
     slot.setAttribute('aria-label', (kind === 'c' ? '첫소리 ' : '모음 ') + value);
     Array.prototype.forEach.call(document.querySelectorAll('.block[aria-pressed]'), function (b) { b.removeAttribute('aria-pressed'); });
-    var twin = document.querySelector((kind === 'c' ? '#dockC' : '#dockV') + ' [data-value="' + value + '"]');
+    var twin = document.querySelector((kind === 'v' ? '#dockV' : '#dockC') + ' [data-value="' + value + '"]');
     if (twin) twin.setAttribute('aria-pressed', 'true');
     void el;
-    var idx = kind === 'c' ? CONS.indexOf(value) : VOWS.indexOf(value);
+    var idx = kind === 'v' ? VOWS.indexOf(value) : CONS.indexOf(value);
     if (idx >= 0) tone(520 + idx * 40, .07, .05);
-    speak([kind + idx], true);
-    if (slotVal.c !== null && slotVal.v !== null) assemble();
+    speak([(kind === 'v' ? 'v' : 'c') + idx], true);
+    if (slotVal.c !== null && slotVal.v !== null && (!t.b || slotVal.b !== null)) assemble();
+    else if (t.b && slotVal.c !== null && slotVal.v !== null && !saidB) { saidB = true; setTimeout(function () { speak(['batchim'], true); }, 700); }
   }
 
   // 틀린 블록은 칸에 들어갔다가 고개를 젓고 나온다
+  var saidB = false;
   function wrongPick(kind, value, el) {
     var t = qs[qi]; if (!t) return;
     var slot = slotFor(kind);
@@ -502,7 +517,7 @@ button, select { font: inherit; color: inherit; }
     speak(['again'], true);
     setTimeout(function () {
       slot.classList.remove('wrong');
-      if (slotVal[kind] === null) { slot.textContent = '?'; slot.classList.remove('filled'); slot.setAttribute('aria-label', kind === 'c' ? '첫소리 자리' : '모음 자리'); }
+      if (slotVal[kind] === null) { slot.textContent = '?'; slot.classList.remove('filled'); slot.setAttribute('aria-label', kind === 'c' ? '첫소리 자리' : kind === 'b' ? '받침 자리' : '모음 자리'); }
       if (el) el.classList.remove('wrong');
     }, 520);
     if (misses >= 2) setTimeout(showHint, 560);
@@ -539,8 +554,8 @@ button, select { font: inherit; color: inherit; }
     if (!qs[qi] || busy) return;
     clearHints();
     var t = qs[qi];
-    var need = slotVal.c === null ? 'c' : 'v', val = need === 'c' ? t.c : t.v;
-    var box = need === 'c' ? $('dockC') : $('dockV');
+    var need = slotVal.c === null ? 'c' : slotVal.v === null ? 'v' : 'b', val = need === 'c' ? t.c : need === 'b' ? t.b : t.v;
+    var box = need === 'v' ? $('dockV') : $('dockC');
     var el = box.querySelector('[data-value="' + val + '"]');
     if (el) el.classList.add('hint');
     slotFor(need).classList.add('hint');
