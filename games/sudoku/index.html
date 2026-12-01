@@ -33,6 +33,15 @@ button, select { font: inherit; color: inherit; }
 .round:disabled { opacity: .35; }
 .round svg { width: 32px; height: 32px; fill: none; stroke: #4A3F6B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) { .round { width: 50px; height: 50px; } .round svg { width: 26px; height: 26px; } .bar, .left, .nav, .tools { gap: 6px; } }
+/* 휴대폰 폭: 위 단추 줄이 4px 넘치던 것을 막고 '판 1 ✓'가 한 줄에 앉게 한다 */
+@media (max-width: 480px) {
+  .bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+  .nav { order: 3; flex-basis: 100%; justify-content: center; }
+  .round { width: 44px; height: 44px; }
+  .round svg { width: 24px; height: 24px; }
+  .left, .tools, .nav { gap: 4px; }
+  .level { white-space: nowrap; }
+}
 .ask { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .listen { display: inline-flex; align-items: center; gap: 12px; border: 0; border-radius: 999px; background: var(--yolk); color: #3A2400; font-size: clamp(1.4rem, 3.6vw, 2rem); padding: 12px 28px; box-shadow: 0 5px 0 #C98410; cursor: pointer; }
 .listen:active { transform: translateY(3px); box-shadow: 0 2px 0 #C98410; }
