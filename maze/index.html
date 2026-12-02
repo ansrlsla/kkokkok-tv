@@ -323,7 +323,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     if (m) return THEMES[+m[2]][m[1]];
     return LINES[id] || '';
   }
-  var voiceMode = store.get('voiceMode2', 'clip');
+  var voiceMode = store.get('voiceMode3', 'clip');   // 예전 'device' 설정은 무시 (이 태블릿의 자체 음성은 이상한 소리를 냄)
   var lastIds = null, bubbleTimer = 0, audio = null, voiceGain = null, koVoice = null, clipCache = {}, playing = [], token = 0;
   function loadClip(id) {
     if (!clipCache[id]) {
@@ -337,10 +337,12 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     playing.forEach(function (src) { try { src.stop(); } catch (e) { /* already done */ } }); playing = [];
     try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
-  function playClips(ids, text) {
+  function playClips(ids, text, retry) {
     var my = ++token;
     stopVoice();
-    if (!audio) { sayDevice(text); return; }
+    if (!audio) unlockAudio();
+    if (!audio) return;
+    if (audio.state === 'suspended' && audio.resume) audio.resume();
     Promise.all(ids.map(loadClip)).then(function (bufs) {
       if (my !== token) return;
       var t = audio.currentTime + 0.05;
@@ -351,8 +353,8 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
       if (testing) { testing = false; showNote('꼭꼭이 목소리가 나오고 있어요. 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); }
     }, function () {
       if (my !== token) return;
-      if (testing) { testing = false; showNote('목소리 파일을 찾지 못했어요. GitHub에 voice 폴더가 올라가 있는지 확인해 주세요. 지금은 태블릿 목소리로 읽어요.'); }
-      sayDevice(text);
+      if (!retry) { setTimeout(function () { if (my === token) playClips(ids, text, true); }, 700); return; }
+      if (testing) { testing = false; showNote('목소리 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     });
   }
   function pickVoice() {
@@ -405,6 +407,9 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.35, 'triangle', 0.1); }, i * 120); }); }
   function sparkle() { [988, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.18, 'sine', 0.08); }, i * 70); }); }
   function bump() { tone(180, 0.12, 'triangle', 0.06); }
+  // 화면을 다시 켜거나 손을 대면 잠든 소리를 깨운다 (안드로이드는 전체 화면·화면 꺼짐 뒤에 소리가 멈춰 있을 때가 있다)
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && audio && audio.state !== 'running' && audio.resume) audio.resume(); });
+  document.addEventListener('pointerdown', function () { if (audio && audio.state !== 'running' && audio.resume) audio.resume(); }, true);
   function unlockAudio() {
     try {
       if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
@@ -963,7 +968,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); });
   $('voiceMode').value = voiceMode;
-  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode2', voiceMode); $('voiceNote').hidden = true; });
+  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode3', voiceMode); $('voiceNote').hidden = true; });
   $('resetBtn').addEventListener('click', function () {
     state.stars = 0; store.set('stars', 0); store.set('order', []); store.set('seq', 0); hist = []; cur = -1; saveHist(); newLevel();
     $('resetBtn').textContent = '처음 미로부터 시작해요';
