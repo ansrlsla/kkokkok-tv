@@ -501,11 +501,12 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     renderBar(); resize(); snapHero();
     if (pol()) pol().reset();
     if (!announce) return;
-    if (e.w) speak(['solved']);
-    else {
-      var prevE = hist[i - 1], bigger = prevE && e.r > prevE.r && i === hist.length - 1;
-      speak(['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']));
-    }
+    // 출발하자마자 전체 화면 전환·미로 그리기가 겹치면 태블릿이 바빠 첫 목소리가 '부르르' 깨진다 → 화면이 자리 잡은 뒤 말한다
+    var sayIds;
+    if (e.w) sayIds = ['solved'];
+    else { var prevE = hist[i - 1], bigger = prevE && e.r > prevE.r && i === hist.length - 1; sayIds = ['yejun', 'intro' + TH.i].concat(bigger ? ['bigger'] : []).concat(['stars']); }
+    sayIds.forEach(function (id) { loadClip(id).catch(function () {}); });
+    var myE = i; clearTimeout(introT); introT = setTimeout(function () { if (cur === myE) speak(sayIds); }, 1100);
     preload(['win' + TH.i, 'great0', 'great1', 'great2', 'dead0', 'dead1', 'dead2', 'hint0', 'hint1', 'hintA0', 'hintA1', 'star0', 'star1', 'starDead0', 'starDead1', 'half0', 'half1', 'found1', 'found2', 'found3', 'solved']);
   }
   function goNext() {
@@ -650,6 +651,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
       var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ }
     } else goFull();
   }
+  var introT = 0;
   function play() {      // start / resume from the start screen
     unlockAudio(); goFull();
     $('startCover').hidden = true; $('winCover').hidden = true;
@@ -799,8 +801,10 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     drawEmoji(TH.goal, cx, cy - s * .46, s * .62, Math.sin(t / 300) * .07 + (open ? 0 : (near ? .1 : 0)));
   }
 
+  var lastDraw = 0;
   function frame(t) {
     requestAnimationFrame(frame);
+    if (t - lastDraw < 30) return; lastDraw = t;
     if (!maze || !G) return;
     var dt = Math.min(64, t - (lastFrame || t)); lastFrame = t;
     ctx = bctx;
