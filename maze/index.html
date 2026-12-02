@@ -153,12 +153,9 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     <button type="button" class="go" id="startBtn">출발!</button>
     <div class="parent">
       <label for="diff">어려움 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
-      <label for="voiceMode">목소리 <select id="voiceMode"><option value="clip">꼭꼭이 목소리 (추천)</option><option value="device">태블릿 목소리</option></select></label>
-      <button type="button" class="link" id="voiceTest">목소리 시험</button>
       <button type="button" class="link" id="resetBtn">처음 미로부터</button>
       <a class="link" href="../">예준이 앱 처음으로</a>
     </div>
-    <p class="voice-note" id="voiceNote" hidden></p>
   </div>
 </section>
 
@@ -323,8 +320,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     if (m) return THEMES[+m[2]][m[1]];
     return LINES[id] || '';
   }
-  var voiceMode = store.get('voiceMode3', 'clip');   // 예전 'device' 설정은 무시 (이 태블릿의 자체 음성은 이상한 소리를 냄)
-  var lastIds = null, bubbleTimer = 0, audio = null, voiceGain = null, koVoice = null, clipCache = {}, playing = [], token = 0;
+  var lastIds = null, bubbleTimer = 0, audio = null, voiceGain = null, clipCache = {}, playing = [], token = 0;
   function loadClip(id) {
     if (!clipCache[id]) {
       clipCache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
@@ -335,7 +331,6 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   }
   function stopVoice() {
     playing.forEach(function (src) { try { src.stop(); } catch (e) { /* already done */ } }); playing = [];
-    try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
   function playClips(ids, text, retry) {
     var my = ++token;
@@ -350,28 +345,11 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
         var src = audio.createBufferSource(); src.buffer = b; src.connect(voiceGain); src.start(t);
         playing.push(src); t += b.duration + 0.12;
       });
-      if (testing) { testing = false; showNote('꼭꼭이 목소리가 나오고 있어요. 안 들리면 태블릿 미디어 볼륨을 올려 주세요.'); }
     }, function () {
       if (my !== token) return;
       if (!retry) { setTimeout(function () { if (my === token) playClips(ids, text, true); }, 700); return; }
-      if (testing) { testing = false; showNote('목소리 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); }
     });
   }
-  function pickVoice() {
-    if (!('speechSynthesis' in window)) return;
-    var ko = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
-    koVoice = ko.filter(function (v) { return v.localService; })[0] || ko[0] || null;
-  }
-  if ('speechSynthesis' in window) { pickVoice(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pickVoice); }
-  function sayDevice(text) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      if (!koVoice) pickVoice();
-      var u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = 1.1; u.pitch = 1.15;
-      speechSynthesis.speak(u);
-    } catch (e) { /* the bubble still shows the words */ }
-  }
-  var testing = false;
   // speak(['yejun', 'intro12', 'stars']): shows the words and plays the clips in order
   // 무대 위 말풍선은 두 줄만 보이게 짧게 적는다(소리는 전체 문장을 들려준다).
   function bubbleText(ids) {
@@ -388,10 +366,9 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     var text = bubbleText(ids);
     var b = $('bubble'); b.textContent = text; b.hidden = false;
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
-    if (voiceMode === 'device') { stopVoice(); sayDevice(ids.map(textOf).join(' ')); } else playClips(ids, ids.map(textOf).join(' '));
+    playClips(ids, ids.map(textOf).join(' '));   // 다른 게임처럼 녹음한 목소리만 쓴다
   }
   function preload(ids) { if (audio) ids.forEach(function (id) { loadClip(id).catch(function () {}); }); }
-  function showNote(text) { $('voiceNote').textContent = text; $('voiceNote').hidden = false; }
   function r(n) { return Math.floor(Math.random() * n); }
 
   // ================= sound effects =================
@@ -967,17 +944,9 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
 
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); });
-  $('voiceMode').value = voiceMode;
-  $('voiceMode').addEventListener('change', function (e) { voiceMode = e.target.value; store.set('voiceMode3', voiceMode); $('voiceNote').hidden = true; });
   $('resetBtn').addEventListener('click', function () {
     state.stars = 0; store.set('stars', 0); store.set('order', []); store.set('seq', 0); hist = []; cur = -1; saveHist(); newLevel();
     $('resetBtn').textContent = '처음 미로부터 시작해요';
-  });
-  $('voiceTest').addEventListener('click', function () {
-    unlockAudio(); $('voiceNote').hidden = true;
-    testing = voiceMode !== 'device';
-    speak(['test']);
-    if (!testing) showNote('태블릿 목소리로 읽었어요. 안 들리면 위에서 "꼭꼭이 목소리"를 골라 주세요.');
   });
   $('startBtn').addEventListener('click', play);
   $('nextBtn').addEventListener('click', function () { unlockAudio(); goFull(); goNext(); });
