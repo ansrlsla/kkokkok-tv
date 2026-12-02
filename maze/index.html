@@ -268,7 +268,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke(); }
   }
-  function sparkle(x, y, r, fill, a) {
+  function drawSparkle(x, y, r, fill, a) {
     ctx.save(); ctx.globalAlpha = a === undefined ? 1 : a; ctx.fillStyle = fill;
     ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x + r * .18, y - r * .18, x + r, y);
     ctx.quadraticCurveTo(x + r * .18, y + r * .18, x, y + r); ctx.quadraticCurveTo(x - r * .18, y + r * .18, x - r, y);
@@ -794,7 +794,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     if (open) {
       for (var i = 0; i < 7; i++) {
         var a = -Math.PI / 2 + (i - 3) * .26;
-        sparkle(cx + Math.cos(a) * s * .5, cy + Math.sin(a) * s * .5, s * (.06 + .03 * Math.sin(t / 200 + i)), '#FFE9A6', .75);
+        drawSparkle(cx + Math.cos(a) * s * .5, cy + Math.sin(a) * s * .5, s * (.06 + .03 * Math.sin(t / 200 + i)), '#FFE9A6', .75);
       }
     }
     // 도착 그림(친구가 찾던 것)
@@ -840,14 +840,14 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
         var rr2 = cs * (.085 + .05 * f) * (1 + .09 * Math.sin(now / 240 + i));
         E(p[0], p[1], rr2, rr2, 0, 'rgba(255,172,40,' + a + ')');
         E(p[0], p[1], rr2 * .42, rr2 * .42, 0, 'rgba(255,255,255,.9)');
-        if (f > .4) sparkle(p[0], p[1], rr2 * 2.3, '#FFF6CE', .65 * f * (.6 + .4 * Math.sin(now / 200 + i)));
+        if (f > .4) drawSparkle(p[0], p[1], rr2 * 2.3, '#FFF6CE', .65 * f * (.6 + .4 * Math.sin(now / 200 + i)));
       }
     }
     // 방금 뿌린 반짝이
     for (var k = crumbs.length - 1; k >= 0; k--) {
       var cr = crumbs[k]; cr.life -= dt / 900;
       if (cr.life <= 0) { crumbs.splice(k, 1); continue; }
-      sparkle(cr.x, cr.y - (1 - cr.life) * cs * .5, cr.r * (1.4 - cr.life * .4), '#FFE08A', Math.max(0, cr.life * .9));
+      drawSparkle(cr.x, cr.y - (1 - cr.life) * cs * .5, cr.r * (1.4 - cr.life * .4), '#FFE08A', Math.max(0, cr.life * .9));
     }
 
     // 숨은 별·열매
@@ -860,7 +860,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
         E(p[0], p[1], rr3, rr3, 0, 'rgba(255,255,255,.92)', 'rgba(230,200,140,.9)', 2);
         drawEmoji(TH.goal, p[0], p[1] + 1, G.cs * .66 * k2, 0);
       } else star5(p[0], p[1], rr3, '#FFD23C', '#E0A21F');
-      sparkle(p[0] + rr3 * .8, p[1] - rr3 * .8, G.cs * .06 * (.6 + .4 * Math.sin(t / 200 + idx)), '#FFFFFF', .9);
+      drawSparkle(p[0] + rr3 * .8, p[1] - rr3 * .8, G.cs * .06 * (.6 + .4 * Math.sin(t / 200 + idx)), '#FFFFFF', .9);
     });
 
     // 보물 상자 (도착)
