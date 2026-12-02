@@ -280,7 +280,7 @@ body.boss #garden { box-shadow: inset 0 0 0 5px #FFC23C; }
   var QUESTIONS = 3;
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
-  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
   function tensLine(n) { var t = Math.floor(n / 10), o = n % 10; if (!o) return t > 1 ? native(n) + '은 열 묶음이 ' + ONES[t] + '!' : '열은 열 묶음 하나!'; return t === 1 ? native(n) + '은 열 하고 ' + ONES[o] + '!' : native(n) + '은 열 묶음 ' + ONES[t] + ', 하고 ' + ONES[o] + '!'; }
   function textOf(id) { var m = /^n(\d+)$/.exec(id); if (m) return native(+m[1]) + '!'; m = /^t(\d+)$/.exec(id); if (m) return tensLine(+m[1]); return LINES[id] || ''; }

@@ -369,7 +369,11 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { b.hidden = true; }, Math.max(3500, text.length * 170));
     playClips(ids, ids.map(textOf).join(' '));   // 다른 게임처럼 녹음한 목소리만 쓴다
   }
-  function preload(ids) { if (audio) ids.forEach(function (id) { loadClip(id).catch(function () {}); }); }
+  var preQ = [], preT = 0;
+  function preload(ids) {   // 한꺼번에 풀면 태블릿에서 소리가 깨져서, 3초 뒤부터 하나씩 천천히
+    if (!audio) return; preQ = ids.slice(); clearTimeout(preT);
+    preT = setTimeout(function step() { if (!preQ.length) return; var id = preQ.shift(); loadClip(id).catch(function () {}).then(function () { preT = setTimeout(step, 350); }); }, 3000);
+  }
   function r(n) { return Math.floor(Math.random() * n); }
 
   // ================= sound effects =================
@@ -378,7 +382,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     try {
       var t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
       o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) { /* ignore */ }
   }
@@ -390,7 +394,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   document.addEventListener('pointerdown', function () { if (audio && audio.state !== 'running' && audio.resume) audio.resume(); }, true);
   function unlockAudio() {
     try {
-      if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
+      if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); voiceGain = audio.createGain(); voiceGain.gain.value = 1; voiceGain.connect(audio.destination); }
       if (audio.resume) audio.resume();
     } catch (e) { audio = null; }
   }
@@ -657,7 +661,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   function resize() {
     if (!maze) return;
     var r = $('stage').getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    dpr = Math.min(1.5, window.devicePixelRatio || 1);   // 2배로 그리면 태블릿이 바빠져 소리가 끊김
     var pad = 12;
     var cs = Math.floor(Math.min((r.width - pad * 2) / maze.cols, (r.height - pad * 2 - TOP) / maze.rows));
     cs = Math.max(cs, 22);

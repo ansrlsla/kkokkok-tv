@@ -223,7 +223,7 @@ button, select { font: inherit; color: inherit; }
     '🚗 🚕 🚌 🚓 🚑 🚒 🚜 🚲 🛵 🚂 ✈️ 🚁 🚀 ⛵ 🚤 🛸 🏠 ⛺ 🎈 🎁 ⚽ 🏀 🎨 🧸 🪁 🎺 🥁 🎸 ☂️ 👑 ⭐ 🌙 ☀️ 🌈 ❄️ 🌻 🌷 🌵 🌳 🍀 🔔 ⏰ 🧦 👟 🎩 🕶️').split(' ');
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
-  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
   function speak(ids) {
     var text = ids.map(function (i) { return LINES[i] || ''; }).join(' '), b = $('bubble'); b.textContent = text; b.hidden = false; clearTimeout(bubbleT); bubbleT = setTimeout(function () { b.hidden = true; }, 2600);

@@ -306,7 +306,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   // ================= voice (recorded clips through Web Audio) =================
   var audio = null, gain = null, cache = {}, playing = [], token = 0, lastIds = null, bubbleT = 0;
   function unlock() {
-    try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; }
+    try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; }
   }
   function load(id) {
     if (!cache[id]) {

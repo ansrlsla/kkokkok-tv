@@ -228,7 +228,7 @@ button, select { font: inherit; color: inherit; }
   THEMES.forEach(function (t, i) { LINES['t' + i] = t.say + '만 잡아! 다른 건 참아!'; LINES['n' + i] = t.say + '는 참고, 나머지를 다 잡아!'; });
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0, speakAt = 0;
-  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
   function speak(ids) {
     speakAt = performance.now();

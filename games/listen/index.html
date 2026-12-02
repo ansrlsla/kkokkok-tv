@@ -264,7 +264,7 @@ button, select { font: inherit; color: inherit; }
 
   /* ---------- 목소리: 이 게임의 클립 + 한글 쓰기에서 녹음한 글자 클립 ---------- */
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
-  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function url(id) { return /^i\d+$/.test(id) ? '../hangul/voice/' + id + '.mp3' : 'voice/' + id + '.mp3'; }
   function load(id) {
     if (!cache[id]) { cache[id] = fetch(url(id)).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); }

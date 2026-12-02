@@ -180,7 +180,7 @@ button, select { font: inherit; color: inherit; }
   var COLS = ['#3D8FD6', '#FF6F91', '#FFB42B', '#2FB57C', '#8A6FE0'];
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0, speakAt = 0;
-  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
+  function unlock() { try { if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); gain = audio.createGain(); gain.connect(audio.destination); } if (audio.resume) audio.resume(); } catch (e) { audio = null; } }
   function load(id) { if (!cache[id]) { cache[id] = fetch('voice/' + id + '.mp3').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return new Promise(function (res, rej) { audio.decodeAudioData(b, res, rej); }); }); cache[id].catch(function () { delete cache[id]; }); } return cache[id]; }
   function speak(ids) {
     speakAt = performance.now();
