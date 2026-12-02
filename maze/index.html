@@ -153,7 +153,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
     <p>숲속 길을 따라 보물 상자까지!<br>아래 화살표를 눌러도 걷고, 길을 쓱 밀어도 걸어요.</p>
     <button type="button" class="go" id="startBtn">출발!</button>
     <div class="parent">
-      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
+      <label for="diff">난이도 <select id="diff"><option value="easy">쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
       <button type="button" class="link" id="resetBtn">처음 미로부터</button>
       <a class="link" href="../">예준이 앱 처음으로</a>
     </div>
@@ -184,7 +184,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
   var NAME = '예준아';
-  var state = { level: store.get('level', 1), stars: store.get('stars', 0), diff: store.get('diff', 'normal') };
+  var state = { level: store.get('level', 1), stars: store.get('stars', 0), diff: store.get('diff', 'easy') };
 
   // ================= 100 themes: hero | hero name | goal | goal name | sound word =================
   var THEME_LIST = [

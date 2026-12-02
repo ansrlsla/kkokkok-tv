@@ -268,7 +268,7 @@ button, select { font: inherit; color: inherit; }
     <p>그림을 보고, 첫 글자를 블록으로 맞춰요</p>
     <button type="button" class="go" id="startBtn">시작!</button>
     <div class="parent">
-      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (한 판 3글자)</option><option value="normal">보통 (한 판 4글자)</option><option value="hard">어려움 (한 판 5글자)</option></select></label>
+      <label for="diff">난이도 <select id="diff"><option value="easy">쉬움 (한 판 3글자)</option><option value="normal">보통 (한 판 4글자)</option><option value="hard">어려움 (한 판 5글자)</option></select></label>
       <button type="button" class="link" id="resetBtn">처음부터 다시</button>
     </div>
   </div>
@@ -334,7 +334,7 @@ button, select { font: inherit; color: inherit; }
 
   /* ---------- 판 만들기 ---------- */
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var state = { diff: store.get('diff', 'easy'), stars: store.get('stars', 0) };
   var pos = Math.max(0, store.get('pos.' + state.diff, 0)), solved = store.get('solved.' + state.diff, {});
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function rounds() { return state.diff === 'easy' ? 3 : state.diff === 'hard' ? 5 : 4; }

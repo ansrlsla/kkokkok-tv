@@ -206,7 +206,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     <div class="trail" id="trail"></div>
     <button type="button" class="go" id="startBtn">이어서 쓰기</button>
     <div class="parent">
-      <label for="diff">어려움 <select id="diff"><option value="easy">쉬움 (보기·따라 쓰기)</option><option value="normal">보통 (+ 흐린 글자 보고 혼자 쓰기)</option><option value="hard">어려움 (+ 아무것도 없이 혼자 쓰기)</option></select></label>
+      <label for="diff">난이도 <select id="diff"><option value="easy">쉬움 (보기·따라 쓰기)</option><option value="normal">보통 (+ 흐린 글자 보고 혼자 쓰기)</option><option value="hard">어려움 (+ 아무것도 없이 혼자 쓰기)</option></select></label>
       <button type="button" class="link" id="resetBtn">처음부터 다시</button>
     </div>
   </div>
@@ -335,7 +335,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 
   // ================= levels =================
   var DIFF = { easy: { tol: .13, hintAfter: 9000 }, normal: { tol: .105, hintAfter: 12000 }, hard: { tol: .085, hintAfter: 16000 } };
-  var state = { diff: store.get('diff', 'normal'), stars: store.get('stars', 0) };
+  var state = { diff: store.get('diff', 'easy'), stars: store.get('stars', 0) };
   function D() { return DIFF[state.diff] || DIFF.normal; }
   function seqFor(diff) {
     var by = function (k) { return ITEMS.map(function (it, i) { return it.k === k ? i : -1; }).filter(function (i) { return i >= 0; }); };
