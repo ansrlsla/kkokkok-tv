@@ -110,6 +110,7 @@ canvas#cv { display: block; touch-action: none; border-radius: 20px; }
 @keyframes chew { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .m-jaw, .round.glow { animation: none; } }
 </style>
+<style id="noSubs">/* 목소리만: 말한 내용을 글자로 띄우는 말풍선은 숨긴다 */ #bubble, #ask.ask__bubble { display: none !important; }</style>
 </head>
 <body>
 <div class="app">
