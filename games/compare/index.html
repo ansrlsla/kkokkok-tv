@@ -156,6 +156,14 @@ button, select { font: inherit; color: inherit; }
 .bit.paired::after { content: attr(data-pn); position: absolute; right: -4px; top: -6px; min-width: 18px; height: 18px; border-radius: 9px; background: #3D8FD6; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
 .bit.extra { animation: extraWig .5s ease-in-out 3; background: rgb(255 122 61 / .35); border-radius: 10px; }
 @keyframes extraWig { 25% { transform: rotate(-12deg) scale(1.15); } 75% { transform: rotate(12deg) scale(1.15); } }
+.gator.askSame .jaw { display: none; }
+.yesno { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.yn { border: 0; border-radius: 18px; padding: 10px 14px; font: inherit; font-size: clamp(1.1rem, 2.6vw, 1.45rem); white-space: nowrap; cursor: pointer; color: #fff; }
+.yn.yes { background: linear-gradient(180deg, #8FE0A8, #2FB57C); box-shadow: 0 5px 0 #1E9463; }
+.yn.no { background: linear-gradient(180deg, #FFA182, #F2704B); box-shadow: 0 5px 0 #C8531F; }
+.yn:active { transform: translateY(3px); box-shadow: none; }
+.yn.wrong { animation: ynShake .4s; }
+@keyframes ynShake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 </style>
 </head>
 <body>
@@ -289,9 +297,9 @@ button, select { font: inherit; color: inherit; }
       if (kind === 'same' && S.n > 2) kind = 'more';
       var groupMax = Math.min(S.max, isCount ? 20 : S.max), vals = [];
       if (kind === 'same') {
-        var v = 2 + Math.floor(R() * (Math.min(S.max, 20) - 2));
-        vals = [v, v];
-        qs.push({ kind: kind, vals: vals, answer: -1, thing: THINGS[Math.floor(R() * THINGS.length)] });
+        var v = 2 + Math.floor(R() * (Math.min(S.max, 20) - 2)), eq = R() < .5, d = 1 + Math.floor(R() * 2);
+        vals = eq ? [v, v] : (R() < .5 ? [v, v + d] : [v + d, v]);
+        qs.push({ kind: kind, vals: vals, answer: eq ? -1 : -2, thing: THINGS[Math.floor(R() * THINGS.length)] });
         continue;
       }
       if (kind === 'big' || kind === 'small') { var sizes = [.45, .7, 1]; vals = sizes.slice(0, S.n); }
@@ -374,15 +382,15 @@ button, select { font: inherit; color: inherit; }
       var crown = document.createElement('span'); crown.className = 'crown'; crown.textContent = '⭐';
       b.appendChild(plate); b.appendChild(crown);
       if (q.kind === 'more' || q.kind === 'fewer') { var tally = document.createElement('span'); tally.className = 'tally'; tally.textContent = v; tally.setAttribute('aria-hidden', 'true'); b.appendChild(tally); }
-      b.addEventListener('click', function () { choose(b, i); });
+      b.addEventListener('click', function () { if (q.kind !== 'same') choose(b, i); });
       box.appendChild(b); panels.push(b);
       if (i === 0 && n === 2) {
         var g = document.createElement('div'); g.className = 'gator'; g.id = 'gator';
         g.innerHTML = '<div class="gator__head">' + GATOR_SVG +
           '<button type="button" class="jaw l" data-side="0" aria-label="악어가 왼쪽 그릇을 먹어요"><span>냠</span></button>' +
           '<button type="button" class="jaw r" data-side="1" aria-label="악어가 오른쪽 그릇을 먹어요"><span>냠</span></button></div>' +
-          '<button type="button" class="nose" data-side="-1" aria-label="두 그릇이 똑같아요">= 똑같아</button>';
-        box.appendChild(g);
+          (q.kind === 'same' ? '<div class="yesno"><button type="button" class="yn yes" data-side="-1" aria-label="똑같아요">⭕ 똑같아</button><button type="button" class="yn no" data-side="-2" aria-label="달라요">❌ 달라</button></div>' : '');
+        box.appendChild(g); if (q.kind === 'same') g.classList.add('askSame');
         g.querySelectorAll('[data-side]').forEach(function (el) {
           el.addEventListener('click', function () { choose(el, +el.dataset.side); });
         });
@@ -438,7 +446,7 @@ button, select { font: inherit; color: inherit; }
   }
   function choose(btn, i) {
     if (busy) return; unlock();
-    var q = qs[qi], kind = q.kind, right = (q.answer === -1) ? (i === -1) : (i === q.answer && i >= 0);
+    var q = qs[qi], kind = q.kind, right = q.answer < 0 ? i === q.answer : (i === q.answer && i >= 0);
     if (right) {
       busy = true;
       if (q.answer === -1) {
@@ -450,10 +458,10 @@ button, select { font: inherit; color: inherit; }
         var others = document.querySelectorAll('.panel');
         for (var k = 0; k < others.length; k++) if (others[k] !== btn) others[k].classList.add('hush');
       }
-      tilt(i);
+      tilt(i < 0 ? -1 : i);
       var sign = $('sign');
       if (sign && q.vals.length === 2) {
-        sign.textContent = q.answer === -1 ? '=' : (q.vals[0] > q.vals[1] ? '>' : '<');
+        sign.textContent = q.vals[0] === q.vals[1] ? '=' : (q.vals[0] > q.vals[1] ? '>' : '<');
         sign.style.background = q.answer === -1 ? 'linear-gradient(180deg, #8FE0A8, #2FB57C)' : 'linear-gradient(180deg, #6FD3F0, #2C9EC4)';
         sign.style.color = '#fff';
         sign.style.boxShadow = '0 6px 0 ' + (q.answer === -1 ? '#1E9463' : '#1C7C9C') + ', 0 0 0 4px #fff, 0 10px 16px rgb(20 90 120 / .25)';
@@ -466,13 +474,13 @@ button, select { font: inherit; color: inherit; }
       var pairMs = pairUp(q);
       setTimeout(function () { qi++; if (qi >= qs.length) return win(); renderBar(); renderQ(); busy = false; speak([qs[qi].kind]); }, 1800 + pairMs);
     } else {
-      if (btn && btn.classList.contains('panel')) { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
+      if (btn && (btn.classList.contains('panel') || btn.classList.contains('yn'))) { btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
       var g = gatorEl();
       if (g) { g.classList.remove('tilt-l', 'tilt-r', 'level'); void g.offsetWidth; }
       revealTallies();
       if (P()) P().wrong({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number' });
       else tone(220, .2, .06);
-      speak(['wrong', kind === 'same' ? 'more' : kind]);
+      speak(['wrong', kind]);
       if (!hintedThis && P()) { hintedThis = true; P().hint({ game: 'compare', key: kind, label: KIND_NAMES[kind], area: 'number' }); }
     }
   }
