@@ -76,19 +76,6 @@
 .kk-pill--stars .kk-pill__star { font-size: 1.25em; line-height: 1; }
 .kk-pill--action:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(74, 63, 107, .14); }
 .kk-pill__label { color: var(--kk-soft); font-size: .9em; }
-.kk-pill__badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: var(--kk-bad);
-  color: #fff;
-  font-size: .78rem;
-  line-height: 1;
-  animation: kk-badge-pulse 1.8s ease-in-out infinite;
-}
 @keyframes kk-badge-pulse { 50% { transform: scale(1.16); } }
 
 .kk-wrap { width: min(100%, 1120px); margin: 0 auto; padding: clamp(14px, 2.6vw, 28px) clamp(12px, 2.4vw, 26px) clamp(40px, 8vh, 80px); display: grid; gap: clamp(16px, 2.6vw, 26px); }
@@ -296,34 +283,9 @@
   box-shadow: 0 2px 0 rgba(74, 63, 107, .12);
 }
 
-/* sticker book */
-.kk-credits { display: grid; gap: 8px; padding: 12px 14px; border-radius: 18px; background: #FFF1CC; margin-bottom: 14px; }
-.kk-credits__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: clamp(.88rem, 1.6vw, .98rem); }
-.kk-credits__row b { color: #B4741B; }
+/* progress bars (parent dashboard) + the one call-to-action button */
 .kk-track { height: 10px; border-radius: 5px; background: rgba(201, 132, 16, .22); overflow: hidden; }
 .kk-track i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #FFC54D, #FF9F1C); transition: width .35s ease; }
-.kk-stk-cat { margin: 16px 0 8px; font-size: clamp(1rem, 2vw, 1.12rem); color: var(--kk-soft); display: flex; align-items: center; gap: 8px; }
-.kk-stk-cat::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--kk-line); }
-.kk-stk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
-.kk-stk {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  aspect-ratio: 1;
-  padding: 6px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 3px 0 rgba(74, 63, 107, .12);
-  text-align: center;
-}
-.kk-stk__emoji { font-size: clamp(1.9rem, 4.6vw, 2.4rem); line-height: 1; }
-.kk-stk__name { font-size: clamp(.66rem, 1.2vw, .74rem); color: var(--kk-soft); line-height: 1.15; word-break: keep-all; }
-.kk-stk--locked { background: #F4EDE0; box-shadow: none; border: 2px dashed #DFD3BE; }
-.kk-stk--locked .kk-stk__emoji { filter: grayscale(1); opacity: .28; }
-.kk-stk--new { animation: kk-new 1.4s ease-in-out 2; }
-@keyframes kk-new { 50% { box-shadow: 0 0 0 4px #FFD873, 0 3px 0 rgba(74, 63, 107, .12); } }
 .kk-cta {
   width: 100%;
   margin-top: 18px;
@@ -339,40 +301,6 @@
 .kk-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--kk-yolk-deep); }
 .kk-cta:disabled { background: #EFE5D2; color: #A79C8A; box-shadow: 0 5px 0 #DFD3BE; cursor: default; transform: none; }
 .kk-cta--ghost { background: #fff; color: var(--kk-soft); box-shadow: 0 4px 0 rgba(74, 63, 107, .14); }
-
-/* reveal animation when a sticker is unlocked: a full-screen celebration */
-.kk-reveal {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: none;
-  place-items: center;
-  align-content: center;
-  gap: 10px;
-  padding: 24px;
-  background: radial-gradient(circle at 50% 40%, #FFF6D6 0%, #FFE9A8 45%, #FFD873 100%);
-  color: var(--kk-ink);
-  font-family: var(--kk-font);
-  text-align: center;
-}
-.kk-reveal[hidden] { display: none !important; }
-.kk-reveal.is-on { display: grid; animation: kk-fade .2s ease-out; }
-.kk-reveal__kicker { margin: 6px 0 0; font-size: clamp(.82rem, 1.8vw, .98rem); letter-spacing: .18em; color: #A8761A; }
-.kk-reveal__ring { position: relative; display: grid; place-items: center; width: clamp(168px, 34vmin, 250px); height: clamp(168px, 34vmin, 250px); }
-.kk-reveal__ring::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .1), rgba(255, 255, 255, .9));
-  animation: kk-spin 3.6s linear infinite;
-}
-@keyframes kk-spin { to { transform: rotate(360deg); } }
-.kk-reveal__emoji { position: relative; display: grid; place-items: center; width: 76%; height: 76%; border-radius: 50%; background: #fff; font-size: clamp(3rem, 11vmin, 5.4rem); animation: kk-pop .55s cubic-bezier(.2, 1.5, .4, 1); }
-@keyframes kk-pop { from { transform: scale(.3) rotate(-18deg); opacity: 0; } }
-.kk-reveal__name { margin: 2px 0 0; font-size: clamp(1.7rem, 4.6vw, 2.5rem); }
-.kk-reveal__line { margin: 0; color: #7A5220; font-size: clamp(.9rem, 1.8vw, 1rem); }
-.kk-reveal .kk-cta { width: auto; min-width: 200px; margin-top: 8px; }
 
 /* ------------------------------------------------------------ parent mode */
 
@@ -540,7 +468,7 @@
   .kk-game__name { font-size: .88rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kk-home *, .kk-sheet *, .kk-toast, .kk-reveal * { animation: none !important; transition: none !important; }
+  .kk-home *, .kk-sheet *, .kk-toast { animation: none !important; transition: none !important; }
 }
 
 /* ------------------------------------------- weak items (parent dashboard) */

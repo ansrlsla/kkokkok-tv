@@ -1,7 +1,7 @@
 /* 꼭꼭 놀이터 — shared app shell.
  *
  * One engine for the whole app:
- *   - the home screen (index.html) renders the sticker book, the pastel game shelf (every
+ *   - the home screen (index.html) renders the pastel game shelf (every
  *     area open at once) and the parent dashboard from here;
  *   - every game page (games/<id>/index.html, maze/index.html) loads this file with
  *     <script src="../../shared/app-shell.js" defer>, and it silently watches the game's
@@ -16,7 +16,6 @@
   if (window.KkokkokShell) return;
 
   var KEY = 'kkokkok_app_v1';
-  var STICKER_EVERY = 3;            // one sticker for every 3 stars collected
   var scriptEl = document.currentScript;
   var SCRIPT_BASE = scriptEl && scriptEl.src ? scriptEl.src.replace(/[^/]*$/, '') : 'shared/';
 
@@ -96,44 +95,6 @@
   }
   function gameRank(g) { return RANK[g.id] || 99; }
 
-  var CATS = [
-    { id: 'dino',  name: '공룡',      emoji: '🦖' },
-    { id: 'car',   name: '탈것',      emoji: '🚗' },
-    { id: 'sea',   name: '바다친구',  emoji: '🐳' },
-    { id: 'space', name: '우주',      emoji: '🚀' },
-    { id: 'food',  name: '음식',      emoji: '🍓' }
-  ];
-  // one column per category, drawn in turns so the album fills evenly
-  var STICKERS = [
-    { id: 'dino-t',   cat: 'dino',  name: '티라노',     emoji: '🦖', line: '크앙! 용감한 공룡이야' },
-    { id: 'car-car',  cat: 'car',   name: '자동차',     emoji: '🚗', line: '부릉부릉 달려요' },
-    { id: 'sea-whale',cat: 'sea',   name: '고래',       emoji: '🐳', line: '바다에서 제일 커요' },
-    { id: 'space-rocket', cat: 'space', name: '로켓',   emoji: '🚀', line: '우주로 쏘아 올려요' },
-    { id: 'food-straw', cat: 'food', name: '딸기',      emoji: '🍓', line: '빨갛고 달콤해요' },
-    { id: 'dino-long', cat: 'dino', name: '브라키오',   emoji: '🦕', line: '목이 아주 길어요' },
-    { id: 'car-train',cat: 'car',   name: '기차',       emoji: '🚂', line: '칙칙폭폭 출발!' },
-    { id: 'sea-octo', cat: 'sea',   name: '문어',       emoji: '🐙', line: '다리가 여덟 개예요' },
-    { id: 'space-moon',cat: 'space', name: '달',        emoji: '🌙', line: '밤에 반짝반짝' },
-    { id: 'food-ice', cat: 'food',  name: '아이스크림', emoji: '🍦', line: '차갑고 달아요' },
-    { id: 'dino-egg', cat: 'dino',  name: '공룡 알',    emoji: '🥚', line: '곧 아기가 나올까?' },
-    { id: 'car-plane',cat: 'car',   name: '비행기',     emoji: '✈️', line: '하늘을 날아요' },
-    { id: 'sea-turtle',cat: 'sea',  name: '거북이',     emoji: '🐢', line: '아주 오래 살아요' },
-    { id: 'space-sat',cat: 'space', name: '토성',       emoji: '🪐', line: '고리가 둥글게 있어요' },
-    { id: 'food-cake',cat: 'food',  name: '케이크',     emoji: '🍰', line: '생일날 먹어요' },
-    { id: 'dino-croc',cat: 'dino',  name: '악어',       emoji: '🐊', line: '물속에 사는 공룡 친구' },
-    { id: 'car-fire', cat: 'car',   name: '소방차',     emoji: '🚒', line: '불을 끄러 가요' },
-    { id: 'sea-crab', cat: 'sea',   name: '꽃게',       emoji: '🦀', line: '집게발이 딱!' },
-    { id: 'space-ufo',cat: 'space', name: '외계인',     emoji: '👽', line: '우주에서 온 친구' },
-    { id: 'food-kim', cat: 'food',  name: '김밥',       emoji: '🍙', line: '한입에 냠냠' },
-    { id: 'dino-bone',cat: 'dino',  name: '공룡 뼈',    emoji: '🦴', line: '옛날옛날에 살았어요' },
-    { id: 'car-bus',  cat: 'car',   name: '버스',       emoji: '🚌', line: '친구들을 태워요' },
-    { id: 'sea-fish', cat: 'sea',   name: '열대어',     emoji: '🐠', line: '알록달록 예뻐요' },
-    { id: 'space-com',cat: 'space', name: '혜성',       emoji: '☄️', line: '긴 꼬리를 끌어요' },
-    { id: 'food-melon',cat: 'food', name: '수박',       emoji: '🍉', line: '여름에 먹는 시원한 과일' }
-  ];
-  var STICKER_BY_ID = {};
-  STICKERS.forEach(function (s) { STICKER_BY_ID[s.id] = s; });
-
   var MASCOT = '<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
     '<ellipse cx="32" cy="58.5" rx="17" ry="3.6" fill="#4A3F6B" opacity=".12"/>' +
     '<path d="M32 6.6l2.4 5.1 5.6.8-4.1 4 .9 5.6L32 19.5l-4.8 2.6.9-5.6-4.1-4 5.6-.8z" fill="#FFD24A" stroke="#C98410" stroke-width="1.2" stroke-linejoin="round"/>' +
@@ -205,7 +166,6 @@
       v: 1, created: Date.now(), updated: Date.now(),
       totalStars: 0, mirror: {}, stats: {}, days: {},
       weakItems: {},
-      stickers: {}, lastUnlocked: null,
       settings: { sound: true }
     };
   }
@@ -220,7 +180,6 @@
       if (!s.mirror || typeof s.mirror !== 'object') s.mirror = {};
       if (!s.stats || typeof s.stats !== 'object') s.stats = {};
       if (!s.days || typeof s.days !== 'object') s.days = {};
-      if (!s.stickers || typeof s.stickers !== 'object') s.stickers = {};
       if (!s.weakItems || typeof s.weakItems !== 'object' || Array.isArray(s.weakItems)) s.weakItems = {};
       if (typeof s.totalStars !== 'number' || !isFinite(s.totalStars)) s.totalStars = 0;
     }
@@ -330,13 +289,9 @@
 
   function addStars(n, gameId) {
     if (!n) return;
-    var hadCredit = stickerCredits();
     st.totalStars = Math.max(0, st.totalStars + n);
     if (gameId) dayBucket(gameId).stars += n;
     saveState();
-    if (n > 0 && hadCredit === 0 && stickerCredits() > 0) {
-      later(function () { toast('새 스티커를 열 수 있어요!', '첫 화면 스티커북에서 열어 봐'); sfx('sticker'); }, 900);
-    }
   }
 
   function recordPlay(game) {
@@ -362,25 +317,6 @@
       });
     }
     return total;
-  }
-
-  /* -------------------------------------------------------------- stickers */
-
-  function ownedCount() { return Object.keys(st.stickers).length; }
-  function creditsRaw() { return Math.floor(st.totalStars / STICKER_EVERY) - ownedCount(); }
-  function stickerCredits() { return Math.max(0, Math.min(creditsRaw(), STICKERS.length - ownedCount())); }
-  function nextSticker() {
-    for (var i = 0; i < STICKERS.length; i++) if (!st.stickers[STICKERS[i].id]) return STICKERS[i];
-    return null;
-  }
-  function unlockSticker() {
-    if (stickerCredits() < 1) return null;
-    var s = nextSticker();
-    if (!s) return null;
-    st.stickers[s.id] = todayKey();
-    st.lastUnlocked = s.id;
-    saveState();
-    return s;
   }
 
   function resetAll() {
@@ -514,10 +450,6 @@
       [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
         tone(ctx, f, t + i * 0.1, 0.2, 'triangle', 0.06);
         tone(ctx, f / 2, t + i * 0.1, 0.2, 'sine', 0.03);
-      });
-    } else if (name === 'sticker') {
-      [1046.5, 1318.5, 1567.98, 2093].forEach(function (f, i) {
-        tone(ctx, f, t + i * 0.07, 0.26, 'sine', 0.055);
       });
     } else if (name === 'wrong') {
       tone(ctx, 320, t, 0.16, 'sine', 0.05);
@@ -825,7 +757,7 @@
     think: { glyphs: ['💡', '⚡', '✨', '👑', '🌟'], colors: ['#FF9A3C', '#FFC23C', '#FFE066', '#FFF3B0', '#FFB000'], ring: '#FF9A3C', flash: 'gold', word: false },
     // 그리기·생활: 물감 방울 스플래시 + 하트·별 폭죽
     art: { glyphs: ['💧', '🎨', '❤️', '⭐', '🌸', '💛'], colors: ['#E0497A', '#FF4F80', '#FF9A1F', '#3FBF50', '#1F8FE0', '#8A56E0'], ring: '#E0497A', flash: 'rainbow', word: false },
-    // 첫 화면(스티커·별 축하): 놀이터 전체의 무지개
+    // 첫 화면(별 축하): 놀이터 전체의 무지개
     home: { glyphs: ['🌈', '⭐', '🎈', '✨', '🌟', '🎉'], colors: ['#FFC23C', '#FF8A3D', '#4A9BE0', '#2FB57C', '#E0497A', '#8A6FE0'], ring: '#FF8A3D', flash: 'rainbow', word: true }
   };
   var FX_MAX = 150;                 // 한 번에 화면에 띄우는 파티클 상한
@@ -1091,10 +1023,6 @@
     }
     document.addEventListener('pointerdown', start, { once: true });
     document.addEventListener('keydown', start, { once: true });
-    if (st.totalStars > 0) {
-      // a soft reminder only when there is something for him to collect
-      later(function () { if (stickerCredits() > 0) toast('스티커를 열 수 있어요!', '첫 화면 스티커북에서'); }, 1400);
-    }
     var inGame = h('button', {
       type: 'button', class: 'kk-sound',
       'aria-label': '효과음 켜기/끄기',
@@ -1138,14 +1066,7 @@
   function starsLabel(n) { return '⭐ ' + n; }
 
   function renderHome() {
-    var credits = stickerCredits();
-
     $('kkStars').textContent = st.totalStars;
-    var badge = $('kkStickerBadge');
-    if (badge) {
-      badge.hidden = credits < 1;
-      badge.textContent = credits > 0 ? String(credits) : '';
-    }
     var greeting = $('kkGreeting');
     if (greeting) {
       greeting.textContent = st.totalStars >= 10 ? '예준아, 오늘도 놀자!' : '예준아, 뭐 하고 놀까?';
@@ -1303,94 +1224,6 @@
     gateEntry.value = '';
     try { gateEntry.focus(); } catch (e) { /* ignore */ }
     if (gateTries >= 3) { gateTries = 0; newLockQuestion(); if (err) err.textContent = '새 문제로 다시 풀어 봐요.'; }
-  }
-
-  /* ------------------------------------------------------------- sticker UI */
-
-  function renderStickers() {
-    var owned = ownedCount(), credits = stickerCredits();
-    $('kkStickerSub').textContent = owned + ' / ' + STICKERS.length + ' 장 · 별 3개마다 한 장';
-    $('kkStickerStars').textContent = st.totalStars;
-    var nextEl = $('kkStickerNext'), fill = $('kkStickerFill');
-    if (credits > 0) {
-      nextEl.textContent = credits + '장 열 수 있어요!';
-      if (fill) fill.style.width = '100%';
-    } else if (owned >= STICKERS.length) {
-      nextEl.textContent = '모두 모았어요!';
-      if (fill) fill.style.width = '100%';
-    } else {
-      var into = st.totalStars % STICKER_EVERY;
-      nextEl.textContent = '다음 스티커까지 ' + (STICKER_EVERY - into) + '개 별';
-      if (fill) fill.style.width = Math.round(into / STICKER_EVERY * 100) + '%';
-    }
-    var btn = $('kkUnlockBtn');
-    if (btn) {
-      btn.disabled = credits < 1;
-      btn.textContent = owned >= STICKERS.length ? '스티커를 다 모았어요 🏆' : (credits > 0 ? '새 스티커 열기 🎁' : '별을 모으면 열 수 있어요');
-    }
-
-    var host = $('kkStickerCats');
-    if (!host) return;
-    host.replaceChildren();
-    CATS.forEach(function (cat) {
-      var items = STICKERS.filter(function (s) { return s.cat === cat.id; });
-      var got = items.filter(function (s) { return st.stickers[s.id]; }).length;
-      host.appendChild(h('p', { class: 'kk-stk-cat' }, [
-        document.createTextNode(cat.emoji + ' ' + cat.name + ' '),
-        h('span', { text: got + '/' + items.length, style: { color: '#B9AE9B', 'font-size': '.85em' } })
-      ]));
-      var grid = h('div', { class: 'kk-stk-grid' });
-      items.forEach(function (s) {
-        var unlocked = !!st.stickers[s.id];
-        var cell = h('div', {
-          class: 'kk-stk' + (unlocked ? '' : ' kk-stk--locked') + (st.lastUnlocked === s.id ? ' kk-stk--new' : ''),
-          'aria-label': unlocked ? s.name : '아직 못 연 스티커'
-        }, [
-          h('span', { class: 'kk-stk__emoji', text: unlocked ? s.emoji : '❔' }),
-          h('span', { class: 'kk-stk__name', text: unlocked ? s.name : '???' })
-        ]);
-        grid.appendChild(cell);
-      });
-      host.appendChild(grid);
-    });
-  }
-
-  function showReveal(sticker) {
-    var box = $('kkReveal');
-    if (!box) return;
-    $('kkRevealEmoji').textContent = sticker.emoji;
-    $('kkRevealName').textContent = sticker.name;
-    $('kkRevealLine').textContent = sticker.line;
-    box.hidden = false;
-    box.classList.add('is-on');
-    confetti(30);
-    fxBurst('home', { count: 22, ring: true, emblem: sticker.emoji });
-    sfx('sticker');
-    later(function () { try { $('kkRevealDone').focus(); } catch (e) {} }, 60);
-  }
-  function hideReveal() {
-    var box = $('kkReveal');
-    if (!box) return;
-    box.classList.remove('is-on');
-    box.hidden = true;
-  }
-
-  function doUnlock() {
-    var s = unlockSticker();
-    if (!s) { sfx('wrong'); return; }
-    st.lastUnlocked = s.id;
-    saveState();
-    showReveal(s);
-    renderStickers();
-    renderHomeTop();
-  }
-
-  function renderHomeTop() {
-    var credits = stickerCredits();
-    var starsEl = $('kkStars');
-    if (starsEl) starsEl.textContent = st.totalStars;
-    var badge = $('kkStickerBadge');
-    if (badge) { badge.hidden = credits < 1; badge.textContent = credits > 0 ? String(credits) : ''; }
   }
 
   /* ----------------------------------------------------------- parent mode */
@@ -1600,7 +1433,7 @@
       soundBtn
     ]));
     var danger = h('button', {
-      type: 'button', class: 'kk-pd__danger', text: '전체 기록 지우기 (별·스티커·모든 게임 기록)',
+      type: 'button', class: 'kk-pd__danger', text: '전체 기록 지우기 (별·모든 게임 기록)',
       onclick: function () {
         if (!danger.classList.contains('is-armed')) {
           danger.classList.add('is-armed');
@@ -1646,13 +1479,6 @@
               '. 놀이에서 다시 만나게 해 주면 천천히 굳어요.'
       });
     }
-    var credits = stickerCredits();
-    out.push({
-      icon: '📖',
-      text: credits > 0
-        ? '열 수 있는 스티커가 ' + credits + '장 있어요. 아이가 직접 열도록 옆에서 기다려 주세요.'
-        : '스티커 ' + ownedCount() + '/' + STICKERS.length + '장. 별 ' + (STICKER_EVERY - (st.totalStars % STICKER_EVERY)) + '개를 더 모으면 한 장이 열려요.'
-    });
     if (playsToday === 0 && weekTotal > 0) out.push({ icon: '🌤️', text: '오늘은 아직 놀이 기록이 없어요. 하루 10~15분이면 충분해요.' });
     return out.slice(0, 6);
   }
@@ -1669,20 +1495,11 @@
     var brandMascot = $('kkBrandMascot');
     if (brandMascot) brandMascot.innerHTML = MASCOT;
 
-    $('kkStickerBtn').addEventListener('click', function () { sfx('tap'); renderStickers(); openSheet($('kkStickerSheet')); });
     $('kkParentBtn').addEventListener('click', function () {
       sfx('tap');
       if (Date.now() - gate.unlockedAt < 5 * 60 * 1000) openParent();
       else openGate();
     });
-    $('kkUnlockBtn').addEventListener('click', doUnlock);
-    $('kkRevealDone').addEventListener('click', function () {
-      hideReveal();
-      renderStickers();
-      renderHome();
-      toast('스티커를 붙였어요!', ownedCount() + ' / ' + STICKERS.length + '장');
-    });
-
     $('kkGateSubmit').addEventListener('click', submitGate);
     $('kkGateInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitGate(); });
 
@@ -1701,7 +1518,6 @@
       st = loadState();
       syncGames();
       renderHome();
-      if (!$('kkStickerSheet').hidden) renderStickers();
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
@@ -1722,7 +1538,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=17';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=18';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1746,9 +1562,7 @@
         document.addEventListener('pointerdown', function () { audio(); }, { once: true });
         document.addEventListener('visibilitychange', function () {
           if (document.visibilityState !== 'visible') return;
-          var before = st.totalStars;
           syncGames();
-          if (st.totalStars !== before) renderHomeTop();
         });
       }
     }
@@ -1763,7 +1577,6 @@
     version: 1,
     GAMES: GAMES,
     AREAS: AREAS,
-    STICKERS: STICKERS,
     get state() { return st; },
     load: function () { st = loadState(); return st; },
     sync: syncGames,
@@ -1781,8 +1594,6 @@
       playing: function () { return M.running; },
       state: function () { return { on: M.on, running: M.running, track: M.track, ctx: M.ctx ? M.ctx.state : '' }; }
     },
-    stickerCredits: stickerCredits,
-    unlockSticker: function () { return unlockSticker(); },
     weak: {
       record: weakRecord,
       resolve: weakResolve,

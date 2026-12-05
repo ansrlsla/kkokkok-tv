@@ -11,11 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<!-- The whole screen — sticker book, game shelf, parent dashboard — is rendered by the shared
-     shell, so the home screen and the games share one progress store. Every game is laid out
+<!-- The whole screen — game shelf, parent dashboard — is rendered by the shared shell, so the
+     home screen and the games share one progress store. Every game is laid out
      at once in its own pastel bubble; there is nothing to switch or pick before playing. -->
-<link rel="stylesheet" href="shared/app-shell.css?v=17">
-<script src="shared/app-shell.js?v=17" defer></script>
+<link rel="stylesheet" href="shared/app-shell.css?v=18">
+<script src="shared/app-shell.js?v=18" defer></script>
 <style>
 /* Base page only. Everything inside the app comes from shared/app-shell.css. */
 :root { color-scheme: light; }
@@ -85,7 +85,6 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
   </a>
   <div class="kk-stats">
     <div class="kk-pill kk-pill--stars" title="모은 별"><span class="kk-pill__star" aria-hidden="true">⭐</span><b id="kkStars">0</b><span class="kk-sr">개 모은 별</span></div>
-    <button type="button" class="kk-pill kk-pill--action" id="kkStickerBtn" aria-haspopup="dialog">📖 스티커북 <span class="kk-pill__badge" id="kkStickerBadge" hidden>0</span></button>
     <button type="button" class="kk-pill kk-pill--action" id="kkParentBtn" aria-haspopup="dialog">👨‍👩‍👦 부모님</button>
   </div>
 </header>
@@ -114,36 +113,7 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
     <div class="kk-groups" id="kkGroups"></div>
   </section>
 
-  <p class="kk-foot">별 3개마다 스티커 한 장 · 부모님은 위쪽 <b>부모님</b> 버튼</p>
-</div>
-
-<!-- sticker book -->
-<div class="kk-sheet" id="kkStickerSheet" hidden>
-  <div class="kk-sheet__backdrop" data-kk-close></div>
-  <div class="kk-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="kkStickerTitle">
-    <div class="kk-sheet__head">
-      <div>
-        <h2 id="kkStickerTitle">스티커 도감</h2>
-        <p id="kkStickerSub">0 / 25 장</p>
-      </div>
-      <button type="button" class="kk-close" data-kk-close aria-label="닫기">✕</button>
-    </div>
-    <div class="kk-credits">
-      <div class="kk-credits__row"><span>별 <b id="kkStickerStars">0</b>개 모았어요</span><span id="kkStickerNext">다음 스티커까지 3개</span></div>
-      <div class="kk-track"><i id="kkStickerFill" style="width:0%"></i></div>
-    </div>
-    <div id="kkStickerCats"></div>
-    <button type="button" class="kk-cta" id="kkUnlockBtn">새 스티커 열기 🎁</button>
-  </div>
-</div>
-
-<!-- sticker reveal (full screen) -->
-<div class="kk-reveal" id="kkReveal" role="dialog" aria-modal="true" aria-labelledby="kkRevealName" hidden>
-  <p class="kk-reveal__kicker">새 스티커!</p>
-  <div class="kk-reveal__ring"><div class="kk-reveal__emoji" id="kkRevealEmoji">🦖</div></div>
-  <p class="kk-reveal__name" id="kkRevealName">티라노</p>
-  <p class="kk-reveal__line" id="kkRevealLine">크앙! 용감한 공룡이야</p>
-  <button type="button" class="kk-cta" id="kkRevealDone">스티커북에 붙이기</button>
+  <p class="kk-foot">부모님은 위쪽 <b>부모님</b> 버튼</p>
 </div>
 
 <!-- parent gate -->
