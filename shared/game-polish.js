@@ -525,7 +525,7 @@
     if (document.querySelector('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'app-shell.css?v=15';
+    l.href = BASE + 'app-shell.css?v=16';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }

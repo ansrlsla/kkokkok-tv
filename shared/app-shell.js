@@ -814,17 +814,17 @@
 
   var FX = {
     // 한글: 무지개 꽃잎·별가루 + 글자 팝 글로우
-    hangul: { glyphs: ['🌸', '🌺', '💮', '✿', '★', '✨', '🌈'], colors: ['#FF8FB8', '#FFB3C8', '#FFD166', '#8FD3FF', '#9B6FE0', '#6CCB5F'], ring: '#FF8FB8', flash: 'rainbow', word: true },
+    hangul: { glyphs: ['🌸', '🌺', '💮', '✿', '★', '✨', '🌈'], colors: ['#FF4F97', '#FF7AB0', '#FF9F1C', '#1F8FE0', '#7B5CE0', '#2FA95F'], ring: '#FF4F97', flash: 'rainbow', word: true },
     // 숫자·셈: 황금 별·동전 분수 + 로켓 스파크
-    number: { glyphs: ['⭐', '🌟', '🪙', '✨', '💫', '🚀'], colors: ['#FFC23C', '#FFB000', '#FFD873', '#FF9A3C', '#FFF3B0', '#E5533D'], ring: '#FFC23C', flash: 'gold', word: true },
+    number: { glyphs: ['⭐', '🌟', '🪙', '✨', '💫', '🚀'], colors: ['#FFB000', '#F59300', '#FF8A1F', '#FFD23C', '#E5533D', '#C98600'], ring: '#FFB000', flash: 'gold', word: true },
     // 기억·집중: 네온 마법 링 + 다이아몬드 파티클
-    memory: { glyphs: ['💎', '✦', '✧', '◈', '🔮'], colors: ['#B08CFF', '#7B5CE0', '#4ADEDE', '#8FD3FF', '#E0B3FF'], ring: '#9B6FE0', flash: 'neon', word: false },
+    memory: { glyphs: ['💎', '✦', '✧', '◈', '🔮'], colors: ['#9B6FE0', '#6F45D6', '#1FC9C9', '#5FA8FF', '#C77BFF'], ring: '#8A56E0', flash: 'neon', word: false },
     // 모양·공간: 다채로운 도형 컨페티 + 무지개 테두리
     space: { glyphs: ['▲', '●', '■', '★', '◆', '🔺', '🔷', '🟡'], colors: ['#E5533D', '#2FB57C', '#3D8FD6', '#FFB42B', '#8A6FE0', '#FF6F91'], ring: '#3D8FD6', flash: 'rainbow', word: false },
     // 생각하기: 전구·번개 스파크 + 황금 왕관 빛
     think: { glyphs: ['💡', '⚡', '✨', '👑', '🌟'], colors: ['#FF9A3C', '#FFC23C', '#FFE066', '#FFF3B0', '#FFB000'], ring: '#FF9A3C', flash: 'gold', word: false },
     // 그리기·생활: 물감 방울 스플래시 + 하트·별 폭죽
-    art: { glyphs: ['💧', '🎨', '❤️', '⭐', '🌸', '💛'], colors: ['#E0497A', '#FF6F91', '#FFB42B', '#6CCB5F', '#8FD3FF', '#9B6FE0'], ring: '#E0497A', flash: 'rainbow', word: false },
+    art: { glyphs: ['💧', '🎨', '❤️', '⭐', '🌸', '💛'], colors: ['#E0497A', '#FF4F80', '#FF9A1F', '#3FBF50', '#1F8FE0', '#8A56E0'], ring: '#E0497A', flash: 'rainbow', word: false },
     // 첫 화면(스티커·별 축하): 놀이터 전체의 무지개
     home: { glyphs: ['🌈', '⭐', '🎈', '✨', '🌟', '🎉'], colors: ['#FFC23C', '#FF8A3D', '#4A9BE0', '#2FB57C', '#E0497A', '#8A6FE0'], ring: '#FF8A3D', flash: 'rainbow', word: true }
   };
@@ -913,20 +913,20 @@
   function fxBurst(area, o) {
     o = o || {};
     if (!fxMotion() || !document.body) return;
-    var t = fxTheme(area), pt = fxAnchor(o), n = Math.max(6, Math.min(40, o.count || 11));
+    var t = fxTheme(area), pt = fxAnchor(o), n = Math.max(6, Math.min(40, o.count || 12));
     var extra = o.extra || [];
     var box = fxRoot();
     for (var i = 0; i < n; i++) {
       var ang = (i / n) * Math.PI * 2 + Math.random() * 0.55;
-      var rad = 28 + Math.random() * 40;
+      var rad = 44 + Math.random() * 58;
       fxSpawn(box, {
         x: pt.x, y: pt.y,
         glyph: (extra.length && i % 3 === 0) ? extra[i % extra.length] : t.glyphs[i % t.glyphs.length],
         color: t.colors[i % t.colors.length],
-        size: 13 + Math.random() * 11,
-        dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad - 12,
-        rot: Math.random() * 280 - 140, sc: 0.7 + Math.random() * 0.7,
-        delay: Math.round(Math.random() * 70), dur: 700
+        size: 17 + Math.random() * 14,
+        dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad - 16,
+        rot: Math.random() * 300 - 150, sc: 0.85 + Math.random() * 0.8,
+        delay: Math.round(Math.random() * 70), dur: 820
       });
     }
     if (o.emblem) {
@@ -1722,7 +1722,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=15';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=16';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1803,7 +1803,7 @@
       try {
         if (!document.querySelector('script[data-kk-voice]')) {
           var s = document.createElement('script');
-          s.src = SCRIPT_BASE + 'voice.js?v=15';
+          s.src = SCRIPT_BASE + 'voice.js?v=16';
           s.setAttribute('data-kk-voice', '');
           s.onload = function () { if (window.KkokkokVoice) window.KkokkokVoice.speak(text, opt); };
           document.head.appendChild(s);
