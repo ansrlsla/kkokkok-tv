@@ -116,12 +116,16 @@ button, select { font: inherit; color: inherit; }
 @keyframes ring { from { transform: scale(.4); opacity: .95; } to { transform: scale(1.5); opacity: 0; } }
 .progress { font-size: clamp(1.1rem, 2.6vw, 1.4rem); color: var(--soft); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .progress { display: none; } }
-.alive { position: absolute; inset: 0; z-index: 5; background-size: cover; border-radius: inherit; overflow: hidden; animation: breathe 1.8s ease-in-out 2; pointer-events: none; }
-@keyframes breathe { 50% { transform: scale(1.05); filter: saturate(1.25) brightness(1.06); } }
-.alive .hopper { position: absolute; left: -15%; font-size: clamp(2.2rem, 7vmin, 4rem); animation: hop 3s linear both; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
-@keyframes hop { 0% { left: -15%; transform: translateY(0); } 10%, 30%, 50%, 70%, 90% { transform: translateY(-28px); } 20%, 40%, 60%, 80% { transform: translateY(0); } 100% { left: 108%; transform: translateY(0); } }
-.alive .floaty { position: absolute; top: 12%; font-size: clamp(1.6rem, 5vmin, 2.6rem); animation: floaty 1.6s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
-@keyframes floaty { 50% { transform: translateY(-14px) rotate(8deg); } }
+.alive { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+/* 다 맞추면 그 캐릭터가 큰 카드가 되어 하늘로 둥실둥실 떠오른다 */
+.alive .hero { width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
+  box-shadow: 0 0 0 6px #fff, 0 0 0 11px rgba(255,213,110,.9), 0 20px 34px rgba(60,35,10,.4);
+  animation: heroPop .8s cubic-bezier(.2,1.65,.4,1) both, heroFly 4.6s 1s ease-in-out infinite; }
+.alive .hero-shadow { position: absolute; left: 50%; bottom: 7%; width: 44%; height: 6%; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(60,35,10,.45), rgba(60,35,10,0) 78%); animation: heroShadow 4.6s 1s ease-in-out infinite; }
+@keyframes heroPop { 0% { transform: scale(.18) rotate(-20deg); opacity: 0; } 62% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(-3deg); opacity: 1; } }
+@keyframes heroFly { 0%, 100% { transform: translate(0, 0) rotate(-3deg); } 25% { transform: translate(-5%, -9%) rotate(3deg); } 50% { transform: translate(1%, -15%) rotate(-2deg); } 75% { transform: translate(6%, -6%) rotate(4deg); } }
+@keyframes heroShadow { 0%, 100% { transform: translateX(-50%) scale(1); opacity: .8; } 50% { transform: translateX(-50%) scale(.72); opacity: .45; } }
 /* 다 맞추면 조각 선이 사라지고 완성된 그림 한 장이 된다 */
 .solved-pic { position: absolute; inset: 0; border-radius: 14px; background-size: cover; background-position: center; opacity: 0; transition: opacity .7s ease; pointer-events: none; z-index: 1; }
 .mat.seamless .solved-pic { opacity: 1; }
@@ -378,12 +382,11 @@ button, select { font: inherit; color: inherit; }
     var seam = document.createElement('div'); seam.className = 'solved-pic'; seam.style.backgroundImage = 'url(' + P.img + ')';
     $('mat').insertBefore(seam, $('mat').firstChild);
     setTimeout(function () { $('mat').classList.add('seamless'); }, 650);
-    // 그림이 숨 쉬듯 커졌다 작아지고, 그림 속 친구들이 통통 뛰어 지나간다
-    var g = (P.t && GROUPS[P.t.group]) || { live: ['✨', '⭐'] }, live = document.createElement('div'); live.className = 'alive';
-    live.style.backgroundImage = 'url(' + P.img + ')';
-    g.live.slice(0, 2).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'hopper'; f.textContent = e; f.style.animationDelay = (k * .45) + 's'; f.style.bottom = (8 + k * 9) + '%'; live.appendChild(f); });
-    g.live.slice(0, 3).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'floaty'; f.textContent = e; f.style.left = (12 + k * 26) + '%'; f.style.animationDelay = (k * .3) + 's'; live.appendChild(f); });
-    for (var s2 = 0; s2 < 7; s2++) { var sp = document.createElement('span'); sp.className = 'spark'; sp.textContent = ['✨', '⭐', '✦', '🌟'][s2 % 4]; sp.style.left = (8 + Math.random() * 84) + '%'; sp.style.top = (10 + Math.random() * 76) + '%'; sp.style.animationDelay = (Math.random() * 1.1).toFixed(2) + 's'; live.appendChild(sp); }
+    // 다 맞춘 그 그림이 커다란 카드가 되어 떠오르며 통통 뛴다 (작은 이모지 없이)
+    var live = document.createElement('div'); live.className = 'alive';
+    var sh = document.createElement('span'); sh.className = 'hero-shadow'; live.appendChild(sh);
+    var hero = document.createElement('img'); hero.className = 'hero'; hero.src = P.img; hero.alt = P.t ? P.t.name : '완성한 그림';
+    live.appendChild(hero);
     $('mat').appendChild(live);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
     var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = (P.t ? P.t.name : '퍼즐') + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;

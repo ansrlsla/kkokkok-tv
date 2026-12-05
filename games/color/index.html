@@ -65,12 +65,15 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   box-shadow: 0 3px 0 #B78320, inset 0 0 0 2px #fff; color: #6A4708; font-size: clamp(.88rem, 2.3vw, 1.1rem); transition: opacity .4s .3s, transform .5s cubic-bezier(.2,1.5,.4,1) .3s; }
 .paperwrap.gallery .plaque { opacity: 1; transform: translateX(-50%) scale(1); }
 
-/* 다 칠한 그림이 종이에서 튀어나와 무대를 통통 뛰어 다닌다 */
+/* 다 칠한 그림이 종이에서 튀어나와 무대를 통통 뛰어 다닌다: 흰 네모 없이 캐릭터 실루엣만 */
 .live-art { position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%);
   animation: livePop .7s cubic-bezier(.18,1.7,.4,1) both, liveWalk 6s .85s ease-in-out both; }
-.live-art img { width: 100%; display: block; border-radius: 16px; background: #fff;
-  box-shadow: 0 14px 24px rgba(80,50,20,.38), 0 0 0 5px #FFFDF7, 0 0 0 9px rgba(255,213,110,.75);
-  animation: liveBob 1.05s ease-in-out infinite; }
+.live-art img { width: 100%; display: block;
+  filter: drop-shadow(0 12px 10px rgba(70,40,10,.42)) drop-shadow(0 2px 2px rgba(70,40,10,.28));
+  animation: liveHop 1.15s ease-in-out infinite; }
+.live-art::after { content: ''; position: absolute; left: 50%; bottom: -5%; width: 58%; height: 7%; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(closest-side, rgba(60,35,10,.38), rgba(60,35,10,0) 78%);
+  animation: liveShadow 1.15s ease-in-out infinite; }
 @keyframes livePop { 0% { transform: translate(-50%, -50%) scale(.15) rotate(-16deg); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); opacity: 1; } }
 @keyframes liveWalk {
   0% { transform: translate(-50%, -50%) rotate(-2deg); }
@@ -79,12 +82,27 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   66% { transform: translate(16%, -50%) rotate(6deg); }
   100% { transform: translate(-50%, -50%) rotate(-2deg); }
 }
+@keyframes liveHop { 0%, 100% { transform: translateY(0) scale(1); } 18% { transform: translateY(-2px) scale(1.045, .96); } 45% { transform: translateY(-22px) scale(.98, 1.03); } 72% { transform: translateY(-2px) scale(1.04, .97); } }
+@keyframes liveShadow { 0%, 100% { opacity: .85; transform: translateX(-50%) scale(1); } 45% { opacity: .45; transform: translateX(-50%) scale(.72); } }
 @keyframes liveBob { 50% { transform: translateY(-9px) scale(1.03); } }
 .live-spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.9rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @keyframes liveSpark { 50% { transform: scale(1.4) rotate(20deg); opacity: .75; } }
 
 /* 손가락이 지나간 자리에 톡톡 튀는 부스러기 */
 .spark { position: absolute; pointer-events: none; z-index: 3; border-radius: 50%; transition: transform .5s ease-out, opacity .5s ease-out; }
+
+/* 구석의 작은 완성 사진 — 누르면 크게 */
+.refcard { position: absolute; z-index: 4; display: grid; gap: 1px; justify-items: center; padding: 4px 4px 3px; border: 0; border-radius: 14px;
+  background: rgba(255,253,247,.95); box-shadow: 0 4px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; cursor: pointer; transition: opacity .25s; }
+.refcard img { width: 100%; display: block; border-radius: 10px; background: #fff; }
+.refcard__cap { font-size: clamp(.58rem, 1.5vw, .76rem); line-height: 1.1; color: #8A5C24; white-space: nowrap; }
+.refcard:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; }
+.paperwrap.gallery .refcard { opacity: .35; }
+.refbig { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; align-content: center; gap: 12px; padding: 20px;
+  background: rgba(46,42,58,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.refbig img { width: min(76vmin, 560px); max-height: 74vh; object-fit: contain; border-radius: 20px; background: #fff;
+  box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 0 0 8px #fff; }
+.refbig p { margin: 0; color: #fff; font-size: clamp(1rem, 2.8vw, 1.4rem); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
 
 /* 크레파스 통과 도구 */
 .tray { display: grid; gap: 5px; justify-items: center; }
@@ -164,6 +182,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       <span class="tape tl"></span><span class="tape tr"></span>
       <div class="scenetag" id="scenetag">🎨</div>
       <div class="gold" id="gold"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="plaque" id="plaque">🖼️ <b id="plaqueText">완성!</b></div></div>
+      <button type="button" class="refcard" id="refCard" hidden aria-label="완성한 모습 크게 보기">
+        <img id="refImg" alt=""><span class="refcard__cap">이렇게 칠해요</span>
+      </button>
     </div>
   </main>
   <div class="tray">
@@ -182,6 +203,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     <nav class="pal" id="pal" aria-label="색 고르기"></nav>
   </div>
 </div>
+<div class="refbig" id="refBig" hidden><img id="refBigImg" alt=""><p id="refBigName"></p></div>
 <div class="bubble" id="bubble" hidden></div>
 
 <section class="cover" id="startCover">
@@ -239,7 +261,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=1';
+      sc.src = 'templates/list.js?v=2';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
@@ -429,6 +451,14 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     if (tl) { tl.style.left = (x + 8) + 'px'; tl.style.top = (y + 2) + 'px'; }
     if (tr) { tr.style.right = 'auto'; tr.style.left = (x + cw - 70) + 'px'; tr.style.top = (y + 2) + 'px'; }
     if (tag) tag.style.top = (y + ch + 12) + 'px';
+    var rc = $('refCard');
+    if (rc) {
+      var rw = Math.round(Math.max(56, Math.min(cw * 0.17, 118)));
+      rc.style.width = rw + 'px';
+      var room = w - (x + cw);
+      if (room > rw + 16) { rc.style.left = (x + cw + 10) + 'px'; rc.style.top = (y + 4) + 'px'; }
+      else { rc.style.left = (x + cw - rw - 8) + 'px'; rc.style.top = (y + 8) + 'px'; }
+    }
     G = { w: cw, h: ch, s: cw / W, x: 0, y: 0 };
     dirty = true;
   }
@@ -560,7 +590,8 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     speak(['win']);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .32, .09); }, k * 120); });
     var url = composeImage();
-    setTimeout(function () { liveArt(url, t.name); }, 260);
+    var cut = composeCutout();
+    setTimeout(function () { liveArt(cut || url, t.name); }, 260);
     var mine = cur;
     setTimeout(function () {
       if (cur !== mine) return;
@@ -577,6 +608,63 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     o.drawImage(paint, 0, 0);
     o.drawImage(ink, 0, 0);
     try { return out.toDataURL('image/png'); } catch (e) { return ''; }
+  }
+
+  /* 완성한 그림에서 종이 바탕(외곽선 밖)만 투명하게 오려낸다.
+     모서리에서 flood-fill 한 ‘바깥 칸’(선 지도 label)을 지우고, 검은 외곽선과 그 안쪽은 그대로 둔다. */
+  function outsideLabel() {
+    if (!label) return -1;
+    var corners = [0, W - 1, (H - 1) * W, H * W - 1];
+    var votes = {};
+    corners.forEach(function (k) { var v = label[k]; if (v >= 0) votes[v] = (votes[v] || 0) + 1; });
+    var best = -1, n = 0;
+    for (var v in votes) if (votes[v] > n) { n = votes[v]; best = +v; }
+    return best;
+  }
+  function composeCutout() {
+    try {
+      var out = document.createElement('canvas'); out.width = W; out.height = H;
+      var o = out.getContext('2d');
+      o.fillStyle = '#fff'; o.fillRect(0, 0, W, H);
+      o.drawImage(paint, 0, 0);
+      o.drawImage(ink, 0, 0);
+      var outside = outsideLabel();
+      if (!label || outside < 0) return composeImage();
+      var keep = 0, N = W * H;
+      var mask = document.createElement('canvas'); mask.width = W; mask.height = H;
+      var mc = mask.getContext('2d');
+      var md = mc.createImageData(W, H), md8 = md.data;
+      for (var i = 0; i < N; i++) {
+        var on = label[i] !== outside;
+        if (on) keep++;
+        md8[i * 4] = 255; md8[i * 4 + 1] = 255; md8[i * 4 + 2] = 255;
+        md8[i * 4 + 3] = on ? 255 : 0;
+      }
+      if (keep / N < 0.06) return composeImage();      // 외곽선이 다 열려 있으면 그냥 사각형으로
+      mc.putImageData(md, 0, 0);
+      var soft = document.createElement('canvas'); soft.width = W; soft.height = H;
+      var sc = soft.getContext('2d');
+      sc.filter = 'blur(1.6px)';
+      sc.drawImage(mask, 0, 0);
+      o.globalCompositeOperation = 'destination-in';
+      o.drawImage(soft, 0, 0);
+      o.globalCompositeOperation = 'source-over';
+      return out.toDataURL('image/png');
+    } catch (e) { return composeImage(); }
+  }
+
+  /* 그림 고르기 카드 옆의 ‘이렇게 칠해요’ 참고 사진 */
+  function setRef(t) {
+    var card = $('refCard'), img = $('refImg'), big = $('refBig');
+    big.hidden = true;
+    if (!t || !t.ref) { card.hidden = true; return; }
+    img.alt = t.name + ' 완성 모습';
+    img.onload = function () { card.hidden = false; layout(); };
+    img.onerror = function () { card.hidden = true; };
+    img.src = t.ref;
+    $('refBigImg').src = t.ref;
+    $('refBigImg').alt = t.name + ' 완성 모습';
+    $('refBigName').textContent = t.name + '는 이렇게 칠해요';
   }
   function liveArt(url, name) {
     var wrap = $('paperwrap'), cvEl = $('cv');
@@ -611,6 +699,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var old = $('paperwrap').querySelector('.live-art'); if (old) old.remove();
     saidHalf = false; lastCover = 0;
     $('scenetag').textContent = GROUPS[t.group].icon + ' ' + t.name;
+    setRef(t);
     $('levelText').replaceChildren(); var b = document.createElement('b'); b.textContent = t.name; $('levelText').appendChild(b);
     $('prevBtn').disabled = i <= 0; $('fwdBtn').disabled = i >= TPLS.length - 1;
     $('doneBtn').classList.remove('pulse');
@@ -639,6 +728,8 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     });
   });
   $('undoBtn').addEventListener('click', function () { unlock(); undo(); });
+  $('refCard').addEventListener('click', function () { var b = $('refBig'); if (b.hidden) { unlock(); b.hidden = false; } });
+  $('refBig').addEventListener('click', function () { $('refBig').hidden = true; });
   $('doneBtn').addEventListener('click', function () { unlock(); win(); });
   $('homeBtn').addEventListener('click', function () { saveNow(); $('winCover').hidden = true; $('paperwrap').classList.remove('gallery'); buildPick(); layout(); $('startCover').hidden = false; });
   $('prevBtn').addEventListener('click', function () { unlock(); if (cur > 0) open(cur - 1, true); });
@@ -662,6 +753,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     $('levelText').replaceChildren(); var b = document.createElement('b'); b.textContent = TPLS[idx].name; $('levelText').appendChild(b);
     $('starCount').textContent = state.stars;
     $('scenetag').textContent = GROUPS[TPLS[idx].group].icon + ' ' + TPLS[idx].name;
+    setRef(TPLS[idx]);
     loadTemplate(TPLS[idx]).then(function () { layout(); });
   }).catch(function () {
     $('startCover').querySelector('.card p').textContent = '그림을 불러오지 못했어요. 새로 고쳐 볼까요?';
