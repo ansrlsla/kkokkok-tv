@@ -578,6 +578,32 @@
     100% { transform: scale(1); }
   }
   .pk-card.tapped { animation: tapPop 0.34s ease-out; }
+  /* 카드를 누를 때마다 울음소리 → 이름 말하기가 번갈아 나와요. 이름이 나올 때는 카드 위에 말풍선으로도 보여 줘요. */
+  .pk-say {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 3px;
+    z-index: 2;
+    padding: 3px 4px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1.5px solid var(--gold, #FFB703);
+    color: #2B2318;
+    font-size: 0.78rem;
+    line-height: 1.15;
+    word-break: keep-all;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+    pointer-events: none;
+    animation: sayPop 1.5s ease-out forwards;
+  }
+  @keyframes sayPop {
+    0% { transform: scale(0.6) translateY(6px); opacity: 0; }
+    18% { transform: scale(1.06) translateY(0); opacity: 1; }
+    30% { transform: scale(1); }
+    80% { opacity: 1; }
+    100% { transform: translateY(-6px); opacity: 0; }
+  }
 
   .confetti-layer {
     position: fixed;
@@ -816,6 +842,20 @@
   cryAudio.preload = 'none';
   cryAudio.addEventListener('error', function () {});
 
+  /* 배경음악을 잠깐 낮추었다가 되돌려요 (울음소리·이름 말하기가 잘 들리도록) */
+  const BGM_VOLUME = 0.45;
+  let duckTimer = 0;
+  function duckBgm(ms) {
+    if (!bgmAudio || bgmAudio.paused) return;
+    bgmAudio.volume = 0.15;
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(restoreBgm, ms || 1500);
+  }
+  function restoreBgm() {
+    clearTimeout(duckTimer);
+    if (bgmAudio && !bgmAudio.paused) bgmAudio.volume = BGM_VOLUME;
+  }
+
   function playCry(it) {
     const id = pokeId(it);
     if (!id) return;
@@ -823,13 +863,70 @@
       cryAudio.pause();
       cryAudio.volume = 0.9;
       cryAudio.src = CRIES + id + '.ogg';
+      cryAudio.onended = restoreBgm;
+      duckBgm(1500);
       const p = cryAudio.play();
       if (p && typeof p.catch === 'function') p.catch(function () {});
-      if (bgmAudio && !bgmAudio.paused) {
-        bgmAudio.volume = 0.2;
-        setTimeout(function () { if (bgmAudio && !bgmAudio.paused) bgmAudio.volume = 0.45; }, 1300);
-      }
     } catch (_) { /* sound is a bonus: never break the book */ }
+  }
+
+  /* ---- 이름 말하기: 게임 안내 목소리처럼 밝고 또렷한 한국어 톤 ---- */
+  const ttsReady = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+  let koreanVoice = null;
+  function findKoreanVoice() {
+    if (!ttsReady) return null;
+    let list = [];
+    try { list = window.speechSynthesis.getVoices() || []; } catch (_) { return null; }
+    const ko = list.filter(function (v) { return /^ko([-_]|$)/i.test(v.lang || ''); });
+    if (!ko.length) return null;
+    // 아이에게 읽어 주는 느낌이 나도록 여성/아동 계열 목소리를 먼저 고른다
+    return ko.find(function (v) { return /female|woman|child|kid|yuna|sora|heami|sunhi|jimin/i.test(v.name || ''); }) || ko[0];
+  }
+  if (ttsReady) {
+    koreanVoice = findKoreanVoice();
+    try {
+      window.speechSynthesis.addEventListener('voiceschanged', function () {
+        if (!koreanVoice) koreanVoice = findKoreanVoice();
+      });
+    } catch (_) {
+      window.speechSynthesis.onvoiceschanged = function () {
+        if (!koreanVoice) koreanVoice = findKoreanVoice();
+      };
+    }
+  }
+
+  // 이름에 붙은 별표(*, **)와 군더더기 공백을 빼고 순수 이름만: "* 꼬렛" -> "꼬렛"
+  function pokeName(it) {
+    return String((it && it.k) || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  }
+
+  function speakName(it) {
+    const name = pokeName(it);
+    if (!name || !ttsReady) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(name + '!');
+      u.lang = 'ko-KR';
+      u.rate = 0.95;
+      u.pitch = 1.15;
+      u.volume = 1;
+      const v = koreanVoice || findKoreanVoice();
+      if (v) { u.voice = v; koreanVoice = v; }
+      let finished = false;
+      let guard = 0;
+      function done() {
+        if (finished) return;
+        finished = true;
+        clearTimeout(guard);
+        restoreBgm();
+      }
+      u.onend = done;
+      u.onerror = done;
+      guard = setTimeout(done, 4000);   // 끝났다는 신호가 안 오는 브라우저 대비
+      duckBgm(4000);
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (_) { restoreBgm(); return false; }
   }
 
   function playWinSound() {
@@ -1085,16 +1182,47 @@
 
   document.getElementById('doneBtn').addEventListener('click', () => openGate('draw'));
 
-  // tapping a collected Pokémon says its name in its own voice
-  document.getElementById('dexBody').addEventListener('click', (e) => {
-    const card = e.target && e.target.closest ? e.target.closest('.pk-card.unlocked') : null;
-    if (!card) return;
-    const it = DEX[parseInt(card.dataset.idx, 10)];
-    if (!it) return;
-    playCry(it);
+  // 모은 포켓몬 카드를 누르면 1번은 울음소리, 2번은 이름 말하기 — 누를 때마다 번갈아 나와요.
+  const tapNext = new Map();   // idx -> 다음에 낼 소리 ('cry' 또는 'name')
+
+  function showSay(card, text) {
+    const old = card.querySelector('.pk-say');
+    if (old) old.remove();
+    const el = document.createElement('div');
+    el.className = 'pk-say';
+    el.textContent = text;
+    card.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 1600);
+  }
+
+  function tapPokemon(card, it, idx) {
+    const next = tapNext.get(idx) === 'cry' ? 'name' : 'cry';
+    if (next === 'name') {
+      if (speakName(it)) {
+        tapNext.set(idx, 'name');
+        showSay(card, pokeName(it) + '!');
+      } else {
+        // 목소리를 쓸 수 없는 브라우저에서는 이름 대신 울음소리로
+        tapNext.set(idx, 'cry');
+        playCry(it);
+      }
+    } else {
+      tapNext.set(idx, 'cry');
+      playCry(it);
+    }
     card.classList.remove('tapped');
     void card.offsetWidth;
     card.classList.add('tapped');
+  }
+
+  // tapping a collected Pokémon: cry first, name next, then alternating
+  document.getElementById('dexBody').addEventListener('click', (e) => {
+    const card = e.target && e.target.closest ? e.target.closest('.pk-card.unlocked') : null;
+    if (!card) return;
+    const idx = parseInt(card.dataset.idx, 10);
+    const it = DEX[idx];
+    if (!it) return;
+    tapPokemon(card, it, idx);
   });
   document.getElementById('resetBtn').addEventListener('click', () => openGate('reset'));
   document.getElementById('gateCancel').addEventListener('click', closeGate);
