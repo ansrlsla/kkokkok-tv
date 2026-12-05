@@ -382,7 +382,12 @@ button, select { font: inherit; color: inherit; }
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (P) layout(); });
-  fetch('templates/manifest.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (m) {
+  (window.KK_PUZZLE ? Promise.resolve(window.KK_PUZZLE) : new Promise(function (res, rej) {
+    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=1';
+    sc.onload = function () { window.KK_PUZZLE ? res(window.KK_PUZZLE) : rej(new Error('list')); };
+    sc.onerror = function () { rej(new Error('list')); };
+    document.head.appendChild(sc);
+  })).then(function (m) {
     GROUPS = m.groups; TPLS = m.templates;
     var u = (location.search.match(/[?&]t=([^&]+)/) || [])[1];
     if (u) { var want = decodeURIComponent(u); TPLS.forEach(function (t, i) { if (t.id === want) pos = i; }); }
