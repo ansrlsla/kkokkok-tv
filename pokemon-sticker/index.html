@@ -595,7 +595,7 @@
     word-break: keep-all;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
     pointer-events: none;
-    animation: sayPop 1.5s ease-out forwards;
+    animation: sayPop 2.1s ease-out forwards;
   }
   @keyframes sayPop {
     0% { transform: scale(0.6) translateY(6px); opacity: 0; }
@@ -1192,7 +1192,7 @@
     el.className = 'pk-say';
     el.textContent = text;
     card.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.remove(); }, 1600);
+    setTimeout(function () { if (el.parentNode) el.remove(); }, 2200);
   }
 
   function tapPokemon(card, it, idx) {
