@@ -106,6 +106,18 @@ window.KK_COLOR = {
    "ref": "../puzzle/templates/sw-jett.png"
   },
   {
+   "id": "sw-paul",
+   "group": "sw",
+   "name": "봉반장",
+   "file": "sw-paul.png"
+  },
+  {
+   "id": "sw-grandalbert",
+   "group": "sw",
+   "name": "그랜드앨버트",
+   "file": "sw-grandalbert.png"
+  },
+  {
    "id": "sw-dizzy",
    "group": "sw",
    "name": "아리",

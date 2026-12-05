@@ -121,6 +121,7 @@ button, select { font: inherit; color: inherit; }
 .alive .hero { width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
   box-shadow: 0 0 0 6px #fff, 0 0 0 11px rgba(255,213,110,.9), 0 20px 34px rgba(60,35,10,.4);
   animation: heroPop .8s cubic-bezier(.2,1.65,.4,1) both, heroFly 4.6s 1s ease-in-out infinite; }
+.mat.flying .solved-pic { opacity: .28; transition: opacity .5s; }
 .alive .hero-shadow { position: absolute; left: 50%; bottom: 7%; width: 44%; height: 6%; transform: translateX(-50%); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(60,35,10,.45), rgba(60,35,10,0) 78%); animation: heroShadow 4.6s 1s ease-in-out infinite; }
 @keyframes heroPop { 0% { transform: scale(.18) rotate(-20deg); opacity: 0; } 62% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(-3deg); opacity: 1; } }
@@ -388,8 +389,9 @@ button, select { font: inherit; color: inherit; }
     var hero = document.createElement('img'); hero.className = 'hero'; hero.src = P.img; hero.alt = P.t ? P.t.name : '완성한 그림';
     live.appendChild(hero);
     $('mat').appendChild(live);
+    $('mat').classList.add('flying');
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = (P.t ? P.t.name : '퍼즐') + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('mat').classList.remove('flying'); $('winPic').src = P.img; $('winText').textContent = (P.t ? P.t.name : '퍼즐') + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
       if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 4000);
   }
 
