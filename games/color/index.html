@@ -261,7 +261,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=2';
+      sc.src = 'templates/list.js?v=3';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
