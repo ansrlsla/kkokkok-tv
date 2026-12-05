@@ -66,9 +66,10 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 .paperwrap.gallery .plaque { opacity: 1; transform: translateX(-50%) scale(1); }
 
 /* 다 칠한 그림이 종이에서 튀어나와 무대를 통통 뛰어 다닌다: 흰 네모 없이 캐릭터 실루엣만 */
-.live-art { position: absolute; z-index: 6; pointer-events: auto; cursor: pointer; touch-action: manipulation; transform: translate(-50%, -50%);
+.live-art { position: absolute; z-index: 6; pointer-events: auto; cursor: pointer; touch-action: none; transform: translate(-50%, -50%);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   animation: livePop .7s cubic-bezier(.18,1.7,.4,1) both, liveWalk 6s .85s ease-in-out both; }
-.live-art img { width: 100%; display: block;
+.live-art img { width: 100%; display: block; -webkit-user-drag: none; user-select: none;
   filter: drop-shadow(0 12px 10px rgba(70,40,10,.42)) drop-shadow(0 2px 2px rgba(70,40,10,.28));
   animation: liveHop 1.15s ease-in-out infinite; }
 .live-art::after { content: ''; position: absolute; left: 50%; bottom: -5%; width: 58%; height: 7%; transform: translateX(-50%);
@@ -99,6 +100,18 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 @keyframes liveBob { 50% { transform: translateY(-9px) scale(1.03); } }
 .live-spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.9rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @keyframes liveSpark { 50% { transform: scale(1.4) rotate(20deg); opacity: .75; } }
+/* 손가락으로 끌어 옮기는 동안: 걷기 멈추고 손끝을 따라오며 반짝이가 흩날린다 */
+.live-art.dragging { animation: none !important; cursor: grabbing; z-index: 8; }
+.live-art.dragging img { animation: none; }
+.live-art.dragging::after { opacity: .35; }
+.live-art.placed { animation: liveSettle 2.8s ease-in-out infinite; }
+@keyframes liveSettle {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-2deg); }
+  50% { transform: translate(-50%, -50%) translateY(-11px) rotate(2deg); }
+}
+.drag-spark { position: absolute; z-index: 7; pointer-events: none; font-size: clamp(.9rem, 2.6vmin, 1.5rem);
+  animation: dragSpark .72s ease-out forwards; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes dragSpark { 0% { transform: scale(.35) translateY(4px); opacity: 1; } 100% { transform: scale(1.25) translateY(-18px); opacity: 0; } }
 
 /* 손가락이 지나간 자리에 톡톡 튀는 부스러기 */
 .spark { position: absolute; pointer-events: none; z-index: 3; border-radius: 50%; transition: transform .5s ease-out, opacity .5s ease-out; }
@@ -258,8 +271,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   </div>
 </section>
 
-<script src="../../shared/voice.js?v=19"></script>
-<script src="../../shared/game-polish.js?v=19"></script>
+<script src="../../shared/voice.js?v=20"></script>
+<script src="../../shared/game-polish.js?v=20"></script>
+<script src="../../shared/character-sfx.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -293,7 +307,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=19';
+      sc.src = 'templates/list.js?v=20';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
@@ -698,12 +712,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .03);
     } catch (e) { /* 소리 못 내도 놀이는 계속 */ }
   }
-  function cheerSound(kind) {
-    if (kind === 'gogo') { fxTone('sawtooth', 230, 88, .45, .08); fxTone('square', 132, 72, .5, .05, .06); }
-    else if (kind === 'metal') { [660, 990, 1320].forEach(function (f, k) { fxTone('square', f, f * .98, .12, .05, k * .1); }); }
-    else { fxTone('sine', 700, 1600, .35, .06); fxTone('sine', 1200, 2200, .3, .05, .08); }
-    [1046, 1318].forEach(function (f, k) { setTimeout(function () { tone(f, .16, .05); }, 250 + k * 110); });
-  }
   function cheer(el, name, t) {
     unlock();
     el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer');
@@ -715,8 +723,69 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       el.appendChild(s);
       setTimeout(function (x) { return function () { x.remove(); }; }(s), 1400);
     }
-    cheerSound(t ? t.group : 'sw');
-    if (window.KkokkokVoice) { try { window.KkokkokVoice.speak('안녕! 나는 ' + name + '야!'); } catch (e) { /* 무시 */ } }
+    // 그 캐릭터가 만화에서 내는 진짜 소리 (클립이 없으면 그 자리에서 만든 소리)
+    if (window.KkokkokSFX) { try { KkokkokSFX.play(t ? t.id : '', audio); } catch (e) { /* 무시 */ } }
+  }
+  /* 완성 캐릭터를 손가락으로 꾹 끌면 손끝을 따라 옮겨 다니고,
+     짧게 콕 누르면 그 자리에서 점프하며 그 캐릭터 소리가 난다. */
+  function makeDraggable(el, wrap, onTap) {
+    var pid = null, sx = 0, sy = 0, ox = 0, oy = 0, ex = 0, ey = 0, engaged = false, sparkT = 0;
+    function centerIn() {
+      var r = el.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+      return { x: r.left + r.width / 2 - w.left, y: r.top + r.height / 2 - w.top, w: w };
+    }
+    function spark(x, y) {
+      var s = document.createElement('span'); s.className = 'drag-spark';
+      s.textContent = ['✨', '⭐', '💫'][Math.floor(Math.random() * 3)];
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      wrap.appendChild(s);
+      setTimeout(function () { s.remove(); }, 760);
+    }
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.isPrimary === false) return;
+      if (ev.button !== undefined && ev.button > 0) return;
+      pid = ev.pointerId; engaged = false;
+      sx = ev.clientX; sy = ev.clientY;
+      try { el.setPointerCapture(pid); } catch (e) { /* 무시 */ }
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (pid === null || ev.pointerId !== pid) return;
+      if (!engaged) {
+        if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 12) return;   // 아직은 콕 누른 것
+        engaged = true; ex = ev.clientX; ey = ev.clientY;
+        var c = centerIn(); ox = c.x; oy = c.y;
+        el.style.left = ox + 'px'; el.style.top = oy + 'px';
+        el.classList.add('dragging', 'placed');
+      }
+      el.style.left = (ox + ev.clientX - ex) + 'px';
+      el.style.top = (oy + ev.clientY - ey) + 'px';
+      var now = performance.now();
+      if (now - sparkT > 85) {
+        sparkT = now;
+        var w = wrap.getBoundingClientRect();
+        spark(ev.clientX - w.left, ev.clientY - w.top);
+      }
+      ev.preventDefault();
+    });
+    function end(ev) {
+      if (pid === null) return;
+      try { el.releasePointerCapture(pid); } catch (e) { /* 무시 */ }
+      pid = null;
+      if (!engaged) { onTap(); return; }
+      engaged = false;
+      // 도화지 밖으로 너무 멀리 나가지 않게 살짝 붙잡아 준다
+      var w = wrap.getBoundingClientRect(), r = el.getBoundingClientRect();
+      var cx = w.left + ox + (ev.clientX - ex), cy = w.top + oy + (ev.clientY - ey);
+      var hw = r.width / 2, hh = r.height / 2;
+      cx = Math.max(w.left + hw * .35, Math.min(w.right - r.width + hw * 1.65, cx));
+      cy = Math.max(w.top + hh * .35, Math.min(w.bottom - r.height + hh * 1.65, cy));
+      el.style.left = (cx - w.left) + 'px';
+      el.style.top = (cy - w.top) + 'px';
+      el.classList.remove('dragging');
+      el.classList.add('placed');
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
   }
   function liveArt(url, name, t) {
     var wrap = $('paperwrap'), cvEl = $('cv');
@@ -724,7 +793,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var old = wrap.querySelector('.live-art'); if (old) old.remove();
     var wr = wrap.getBoundingClientRect(), cr = cvEl.getBoundingClientRect();
     var live = document.createElement('div'); live.className = 'live-art';
-    var pic = document.createElement('img'); pic.src = url; pic.alt = name; live.appendChild(pic);
+    var pic = document.createElement('img'); pic.src = url; pic.alt = name; pic.draggable = false; live.appendChild(pic);
     var w = Math.max(140, Math.min(cr.width * .58, 460));
     live.style.width = w + 'px';
     live.style.left = ((cr.left - wr.left) + cr.width / 2) + 'px';
@@ -738,9 +807,11 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       live.appendChild(sp);
     }
     live.setAttribute('role', 'button');
-    live.setAttribute('aria-label', name + ' 눌러 보기');
-    live.addEventListener('click', function (ev) { ev.stopPropagation(); cheer(live, name, t); });
+    live.setAttribute('aria-label', name + ' 눌러 보기 · 끌어서 옮길 수 있어요');
+    live.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); cheer(live, name, t); } });
+    makeDraggable(live, wrap, function () { cheer(live, name, t); });
     wrap.appendChild(live);
+    if (window.KkokkokSFX) { try { KkokkokSFX.setBase('sfx/'); KkokkokSFX.preload(t ? t.id : '', audio); } catch (e) { /* 무시 */ } }
   }
   function weakOf() { var t = TPLS[cur]; return { game: 'color', key: t ? t.id : 'map', label: '색칠: ' + (t ? t.name : ''), area: 'art' }; }
 
@@ -829,6 +900,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   }
 })();
 </script>
-<script src="../../shared/app-shell.js?v=19" defer></script>
+<script src="../../shared/app-shell.js?v=20" defer></script>
 </body>
 </html>
