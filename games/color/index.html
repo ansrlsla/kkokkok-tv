@@ -385,6 +385,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   function loadTemplate(t) {
     return new Promise(function (res, rej) {
       var img = new Image();
+      img.crossOrigin = 'anonymous';
       img.onload = function () {
         try {
         W = img.naturalWidth; H = img.naturalHeight;
