@@ -69,6 +69,18 @@
     paint();
   });
   setTimeout(paint, 300); setTimeout(paint, 1500); setTimeout(paint, 3000);
+
+  // 스크린샷·녹화용: ?loop=hangul / ?loop=hangul&big=1 이면 그 이펙트를 계속 터뜨린다
+  var lp = /[?&]loop=([a-z]+)/.exec(location.search);
+  if (lp && S && S.fx) {
+    var id = lp[1], big = /[?&]big=1/.test(location.search);
+    var tick = function () {
+      if (big) S.fx.finale(id, { emblem: (AREAS.filter(function (a) { return a.id === id; })[0] || {}).g });
+      else S.fx.burst(id, { label: id === 'hangul' ? '가' : (id === 'number' ? '7' : ''), emblem: (AREAS.filter(function (a) { return a.id === id; })[0] || {}).g, count: 14 });
+    };
+    tick();
+    setInterval(tick, big ? 1500 : 800);
+  }
 })();
 </script>
 </body>
