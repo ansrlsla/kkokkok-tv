@@ -63,6 +63,39 @@
   var GAME_BY_ID = {}, GAME_BY_PREFIX = {};
   GAMES.forEach(function (g) { GAME_BY_ID[g.id] = g; GAME_BY_PREFIX[g.prefix] = g; });
 
+  /* 만 4세(2022년 3월생)에게는 아직 이른 놀이: 홈에서 잠그고, 부모님이 곱하기를 풀면 열린다.
+     곱하기 문제는 포켓몬 스티커북의 부모님 잠금과 같은 방식(3~9단). */
+  var LOCKED_GAMES = { jamo: 1, add10: 1, sudoku: 1, seesaw: 1, tangram: 1, story: 1, robot: 1 };
+  var LOCK_ORDER = ['jamo', 'add10', 'sudoku', 'seesaw', 'tangram', 'story', 'robot'];
+  var LOCK_WHY = {
+    jamo: '자음·모음 규칙이 필요해요', add10: '더하기·빼기가 들어 있어요', sudoku: '논리 규칙을 따져야 해요',
+    seesaw: '무게를 비슷하게 맞추는 생각이 필요해요', tangram: '공간을 돌려 맞추기가 어려워요',
+    story: '이야기 순서를 스스로 정해야 해요', robot: '차례대로 명령을 짜는 놀이예요'
+  };
+  // 같은 영역 안에서 쉬운 놀이부터 차례로 보여 주기 위한 순서
+  var RANK = {
+    match: 1, listen: 2, firstsound: 3, hangul: 4, jamo: 5,
+    count: 1, compare: 2, pattern: 3, seesaw: 4, add10: 5, sudoku: 6,
+    memory: 1, simon: 2, missing: 3, gonogo: 4, spot: 5,
+    maze: 1, puzzle: 2, mirror: 3, tangram: 4,
+    sort: 1, story: 2, robot: 3,
+    color: 1
+  };
+  var UNLOCK_KEY = 'kkokkok.unlocked';
+  function unlockedIds() {
+    try { var v = JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function saveUnlocked(ids) { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(ids)); } catch (e) { /* ignore */ } }
+  function isLocked(g) { return !!(g && LOCKED_GAMES[g.id]) && unlockedIds().indexOf(g.id) < 0; }
+  function unlockGame(id) {
+    var ids = unlockedIds();
+    if (ids.indexOf(id) < 0) { ids.push(id); saveUnlocked(ids); }
+  }
+  function relockGame(id) {
+    saveUnlocked(unlockedIds().filter(function (x) { return x !== id; }));
+  }
+  function gameRank(g) { return RANK[g.id] || 99; }
+
   var CATS = [
     { id: 'dino',  name: '공룡',      emoji: '🦖' },
     { id: 'car',   name: '탈것',      emoji: '🚗' },
@@ -470,6 +503,7 @@
     var ctx = audio();
     if (!ctx) return;
     if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () {});
+    duck(700);                       // 효과음 위에서는 배경음악을 살짝 낮춘다
     var t = ctx.currentTime + 0.02;
     if (name === 'tap') {
       tone(ctx, 660, t, 0.07, 'sine', 0.05);
@@ -502,6 +536,202 @@
     st.settings.sound = !!on;
     saveState();
     if (on) sfx('chime');
+  }
+
+  /* ------------------------------------------------------------------ music */
+  /* 배경음악: 파일도 네트워크도 없이 WebAudio로 바로 만드는 짧은 멜로디 루프.
+     놀이 영역마다 멜로디·악기·빠르기가 다르고, 음성이나 효과음이 나면 잠깐 작아진다. */
+
+  var MUSIC_KEY = 'kkokkok.music';
+  var M = { on: true, ctx: null, master: null, timer: 0, track: '', step: 0, next: 0,
+            running: false, duckUntil: 0, ducked: false, btn: null };
+
+  // 16보짜리 짧은 멜로디들 (0 = 쉼표, 숫자는 MIDI 음)
+  var TR = {
+    // 첫 화면: 밝고 신나는 놀이터 마림바
+    home:   { bpm: 128, wave: 'triangle', vol: .052, shine: .018, hat: true,
+              lead: [72, 76, 79, 76, 81, 79, 76, 74, 72, 76, 79, 81, 79, 76, 74, 72],
+              bass: [48, 0, 0, 0, 55, 0, 0, 0, 53, 0, 0, 0, 55, 0, 0, 0] },
+    // 한글: 맑고 통통 튀는 실로폰/피아노
+    hangul: { bpm: 120, wave: 'triangle', vol: .05, shine: .02, hat: false,
+              lead: [81, 84, 81, 77, 79, 81, 84, 81, 77, 79, 81, 79, 77, 0, 84, 0],
+              bass: [53, 0, 0, 0, 48, 0, 0, 0, 53, 0, 0, 0, 55, 0, 0, 0] },
+    // 숫자·셈: 리드미컬한 8비트 장난감 행진
+    number: { bpm: 144, wave: 'square', vol: .03, shine: .012, hat: true,
+              lead: [72, 72, 67, 72, 74, 74, 69, 74, 76, 76, 71, 76, 74, 72, 0, 0],
+              bass: [48, 48, 43, 43, 50, 50, 45, 45, 52, 52, 47, 47, 50, 50, 48, 48] },
+    // 기억·집중: 부드럽고 몽글몽글한 긴 음
+    memory: { bpm: 76, wave: 'sine', vol: .048, shine: .014, hat: false, legato: 3.2,
+              lead: [72, 0, 76, 0, 79, 0, 74, 0, 72, 0, 77, 0, 76, 0, 0, 0],
+              bass: [48, 0, 0, 0, 45, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0] },
+    // 모양·공간: 경쾌한 퍼즐/블록
+    space:  { bpm: 116, wave: 'triangle', vol: .048, shine: .018, hat: true,
+              lead: [76, 79, 76, 72, 74, 76, 79, 76, 72, 74, 76, 79, 76, 72, 0, 0],
+              bass: [52, 0, 0, 0, 59, 0, 0, 0, 48, 0, 0, 0, 55, 0, 0, 0] },
+    // 생각하기: 호기심 넘치는 탐험
+    think:  { bpm: 108, wave: 'triangle', vol: .048, shine: .016, hat: false,
+              lead: [69, 72, 74, 76, 77, 76, 74, 72, 69, 71, 72, 74, 76, 0, 74, 0],
+              bass: [45, 0, 0, 0, 52, 0, 0, 0, 47, 0, 0, 0, 50, 0, 0, 0] },
+    // 그리기·생활: 포근하고 아기자기한
+    art:    { bpm: 92, wave: 'sine', vol: .05, shine: .016, hat: false, legato: 2,
+              lead: [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 84, 76, 0, 0, 0],
+              bass: [48, 0, 0, 0, 50, 0, 0, 0, 53, 0, 0, 0, 48, 0, 0, 0] }
+  };
+
+  function nf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function musicPref() { try { var v = localStorage.getItem(MUSIC_KEY); return v === null ? true : v === '1'; } catch (e) { return true; } }
+  function musicSave(on) { try { localStorage.setItem(MUSIC_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
+
+  function musicCtx() {
+    if (M.ctx) return M.ctx;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { M.ctx = new C(); } catch (e) { M.ctx = null; return null; }
+    try {
+      M.master = M.ctx.createGain();
+      M.master.gain.value = 0.0001;
+      M.master.connect(M.ctx.destination);
+    } catch (e) { M.master = null; return null; }
+    return M.ctx;
+  }
+  function note(freq, at, dur, type, vol) {
+    if (!M.ctx || !M.master) return;
+    try {
+      var o = M.ctx.createOscillator(), g = M.ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), at + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.08, dur));
+      o.connect(g); g.connect(M.master);
+      o.start(at); o.stop(at + Math.max(0.08, dur) + 0.03);
+    } catch (e) { /* ignore */ }
+  }
+  function musicSchedule() {
+    if (!M.running || !M.ctx || !M.on) return;
+    var tr = TR[M.track];
+    if (!tr) return;
+    var now = M.ctx.currentTime, stepDur = 60 / tr.bpm / 2;
+    if (!M.next) M.next = now + 0.12;
+    while (M.next < now + 0.32) {
+      var i = M.step % tr.lead.length, ln = tr.lead[i], bn = tr.bass[i % tr.bass.length];
+      var dur = stepDur * (tr.legato || 0.92);
+      if (ln) {
+        note(nf(ln), M.next, dur, tr.wave, tr.vol);
+        if (tr.shine) note(nf(ln + 12), M.next, dur * 0.62, 'sine', tr.shine);
+      }
+      if (bn) note(nf(bn), M.next, stepDur * 2.6, 'sine', 0.04);
+      if (tr.hat && (i % 2)) note(1760, M.next, 0.045, 'square', 0.007);
+      M.step++; M.next += stepDur;
+    }
+    var ducked = now < M.duckUntil;
+    if (ducked !== M.ducked) {
+      M.ducked = ducked;
+      try { M.master.gain.setTargetAtTime(ducked ? 0.3 : 1, now, 0.1); } catch (e) { /* ignore */ }
+    }
+  }
+  function musicStart(track) {
+    if (track) M.track = track;
+    if (!M.on || !M.track) return;
+    var ctx = musicCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume().catch(function () {}); } catch (e) { /* ignore */ } }
+    if (M.running) return;
+    M.running = true; M.next = 0; M.step = 0; M.ducked = false;
+    try {
+      var t = ctx.currentTime;
+      M.master.gain.cancelScheduledValues(t);
+      M.master.gain.setValueAtTime(0.0001, t);
+      M.master.gain.setTargetAtTime(1, t, 0.45);
+    } catch (e) { /* ignore */ }
+    M.timer = setInterval(musicSchedule, 100);
+    musicSchedule();
+  }
+  function musicStop() {
+    if (!M.running) return;
+    M.running = false;
+    if (M.timer) { clearInterval(M.timer); M.timer = 0; }
+    if (M.ctx && M.master) {
+      try { var t = M.ctx.currentTime; M.master.gain.cancelScheduledValues(t); M.master.gain.setTargetAtTime(0.0001, t, 0.12); } catch (e) { /* ignore */ }
+    }
+  }
+  // 음성·효과음이 나는 동안 배경음악을 살짝 낮춘다
+  function duck(ms) {
+    if (!M.running || !M.ctx) return;
+    var until = M.ctx.currentTime + Math.max(0.25, (Number(ms) || 800) / 1000);
+    if (until > M.duckUntil) M.duckUntil = until;
+  }
+  // 게임들이 직접 트는 녹음 목소리(오디오 버퍼)도 알아서 감지해 낮춘다
+  function watchClipVoices() {
+    var C = window.AudioContext;
+    if (!C || !C.prototype || C.prototype.__kkClipDuck || !C.prototype.createBufferSource) return;
+    var orig = C.prototype.createBufferSource;
+    C.prototype.__kkClipDuck = true;
+    C.prototype.createBufferSource = function () {
+      var src = orig.apply(this, arguments);
+      try {
+        var start = src.start;
+        src.start = function () {
+          var d = 0;
+          try { d = src.buffer ? src.buffer.duration : 0; } catch (e) { /* ignore */ }
+          if (d > 0.35) duck(200 + d * 1000);
+          return start.apply(this, arguments);
+        };
+      } catch (e) { /* ignore */ }
+      return src;
+    };
+  }
+  function trackForPage() {
+    if (document.body && document.body.getAttribute('data-kk-page') === 'home') return 'home';
+    var g = detectGame();
+    return g && TR[g.area] ? g.area : '';
+  }
+  function paintMusic(b) {
+    if (!b) return;
+    b.textContent = M.on ? '🔊 음악' : '🔇 끄기';
+    b.setAttribute('aria-pressed', M.on ? 'true' : 'false');
+    b.title = M.on ? '배경음악 끄기' : '배경음악 켜기';
+  }
+  function setMusic(on) {
+    M.on = !!on;
+    musicSave(M.on);
+    if (M.on) musicStart(M.track || trackForPage());
+    else musicStop();
+    paintMusic(M.btn);
+  }
+  function mountMusic(forHome) {
+    M.on = musicPref();
+    var track = trackForPage();
+    if (!track) return;                 // 자기 노래가 따로 있는 화면(포켓몬 스티커북)은 그대로 둔다
+    M.track = track;
+    var b = h('button', {
+      type: 'button', class: 'kk-music' + (forHome ? ' kk-pill kk-pill--action' : ''),
+      'aria-label': '배경음악 켜기/끄기'
+    });
+    paintMusic(b);
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMusic(!M.on);
+      sfx('tap');
+    });
+    M.btn = b;
+    var host = forHome ? qs('.kk-top .kk-stats') : qs('header.bar .tools');
+    if (host) host.appendChild(b);
+    else { b.classList.add('kk-music--float'); document.body.appendChild(b); }
+
+    function kick() { if (M.on) musicStart(track); }
+    // 모바일 정책상 첫 터치 전에는 막힐 수 있으니, 첫 터치·키 입력에서 바로 시작
+    document.addEventListener('pointerdown', kick, { passive: true });
+    document.addEventListener('touchstart', kick, { passive: true });
+    document.addEventListener('keydown', kick);
+    window.addEventListener('pageshow', kick);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') musicStop();
+      else kick();
+    });
+    watchClipVoices();
+    musicStart(track);
   }
 
   /* --------------------------------------------------------------- mascots */
@@ -669,6 +899,7 @@
     }, st.settings.sound ? '🔊' : '🔇');
     inGame.setAttribute('aria-pressed', st.settings.sound ? 'true' : 'false');
     document.body.appendChild(inGame);
+    mountMusic(false);
   }
 
   /* --------------------------------------------------------------- home page */
@@ -727,6 +958,14 @@
     box.hidden = false;
     box.href = gameHref(last);
     $('kkResumeName').textContent = last.name;
+    if (!box.__kkGateBound) {
+      box.__kkGateBound = true;
+      box.addEventListener('click', function (e) {
+        var g = box.__kkGame;
+        if (g && isLocked(g)) { e.preventDefault(); openLockGate(g); }
+      });
+    }
+    box.__kkGame = last;
   }
 
   /* The whole shelf, every area open at once: one round pastel bubble per area with its
@@ -740,6 +979,12 @@
       var area = AREAS[a];
       var list = GAMES.filter(function (g) { return g.area === a; });
       if (!list.length) return;
+      // 쉬운 놀이부터, 잠근 놀이는 맨 뒤로
+      list.sort(function (x, y) {
+        var lx = isLocked(x) ? 1 : 0, ly = isLocked(y) ? 1 : 0;
+        if (lx !== ly) return lx - ly;
+        return gameRank(x) - gameRank(y);
+      });
       host.appendChild(h('section', {
         class: 'kk-group', 'data-area': a, 'aria-labelledby': 'kkGroup-' + a,
         style: { '--c': area.color, '--tint': area.tint }
@@ -758,15 +1003,98 @@
 
   function gameCard(g) {
     var stars = starsOf(g);
+    var locked = isLocked(g);
     var glyph = h('span', { class: 'kk-game__glyph', style: { '--tile': g.tile } });
     if (g.img) glyph.appendChild(h('img', { src: g.img, alt: '' }));
     else glyph.textContent = g.glyph;
+    if (locked) glyph.appendChild(h('span', { class: 'kk-game__lock', 'aria-hidden': 'true', text: '🔒' }));
     var card = h('a', {
-      class: 'kk-game', href: gameHref(g),
-      'aria-label': g.name + (stars > 0 ? ', 별 ' + stars + '개' : '')
+      class: 'kk-game' + (locked ? ' kk-game--locked' : ''), href: gameHref(g),
+      'aria-label': g.name + (locked ? ', 잠긴 놀이, 부모님 확인 필요' : (stars > 0 ? ', 별 ' + stars + '개' : ''))
     }, [glyph, h('span', { class: 'kk-game__name', text: g.name })]);
-    if (stars > 0) card.appendChild(h('span', { class: 'kk-game__stars', 'aria-hidden': 'true', text: '⭐' + stars }));
+    if (locked) {
+      card.appendChild(h('span', { class: 'kk-game__locktag', 'aria-hidden': 'true', text: '곱하기로 열기' }));
+      card.addEventListener('click', function (e) {
+        e.preventDefault();
+        openLockGate(g);
+      });
+    } else if (stars > 0) {
+      card.appendChild(h('span', { class: 'kk-game__stars', 'aria-hidden': 'true', text: '⭐' + stars }));
+    }
     return card;
+  }
+
+  /* 홈에서 잠긴 놀이를 누를 때: 3~9단 곱하기를 풀면 그 놀이가 열리고 바로 들어간다 */
+  var gateEl = null, gateGame = null, gateAnswer = 0, gateEntry = null;
+  function buildLockGate() {
+    if (gateEl) return gateEl;
+    gateEntry = h('input', {
+      class: 'kk-gate__input', type: 'number', inputmode: 'numeric', pattern: '[0-9]*',
+      placeholder: '정답', autocomplete: 'off', 'aria-label': '곱하기 정답'
+    });
+    var q = h('div', { class: 'kk-gate__q', id: 'kkGateQ' });
+    var why = h('p', { class: 'kk-gate__why', id: 'kkGateWhy' });
+    var err = h('div', { class: 'kk-gate__err', id: 'kkGateErr', role: 'status' });
+    var cancel = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--cancel', text: '취소' });
+    var ok = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--ok', text: '확인' });
+    gateEl = h('div', { class: 'kk-gate', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kkGateTitle' }, [
+      h('div', { class: 'kk-gate__box' }, [
+        h('h3', { class: 'kk-gate__title', id: 'kkGateTitle', text: '🔒 엄마·아빠 확인' }),
+        why, q, gateEntry, err,
+        h('div', { class: 'kk-gate__row' }, [cancel, ok])
+      ])
+    ]);
+    cancel.addEventListener('click', closeLockGate);
+    ok.addEventListener('click', submitGate);
+    gateEntry.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitLockGate(); });
+    document.body.appendChild(gateEl);
+    return gateEl;
+  }
+  function newLockQuestion() {
+    var a = 3 + Math.floor(Math.random() * 7);
+    var b = 3 + Math.floor(Math.random() * 7);
+    gateAnswer = a * b;
+    var q = $('kkGateQ');
+    if (q) q.textContent = a + ' × ' + b + ' = ?';
+  }
+  function openLockGate(g) {
+    buildLockGate();
+    gateGame = g;
+    newLockQuestion();
+    var why = $('kkGateWhy'), err = $('kkGateErr');
+    if (why) why.textContent = '「' + g.name + '」은(는) 조금 어려운 놀이예요. ' + (LOCK_WHY[g.id] || '') + ' 곱하기를 풀면 열려요.';
+    if (err) err.textContent = '';
+    gateEntry.value = '';
+    gateEl.hidden = false;
+    later(function () { try { gateEntry.focus(); } catch (e) { /* ignore */ } }, 60);
+  }
+  var gateTries = 0;
+  function closeLockGate() {
+    if (!gateEl) return;
+    gateEl.hidden = true;
+    gateGame = null;
+    gateTries = 0;
+  }
+  function submitLockGate() {
+    if (!gateGame) return;
+    var v = Number(String(gateEntry.value || '').replace(/[^0-9]/g, ''));
+    var err = $('kkGateErr');
+    if (v === gateAnswer) {
+      var g = gateGame;
+      unlockGame(g.id);
+      gateEntry.value = '';
+      closeLockGate();
+      sfx('fanfare');
+      toast('「' + g.name + '」 놀이를 열었어요!', '부모님 확인 완료');
+      renderHome();
+      later(function () { location.href = gameHref(g); }, 420);
+      return;
+    }
+    gateTries += 1;
+    if (err) err.textContent = v ? '음… 다시 해 볼까요?' : '정답을 적어 주세요.';
+    gateEntry.value = '';
+    try { gateEntry.focus(); } catch (e) { /* ignore */ }
+    if (gateTries >= 3) { gateTries = 0; newLockQuestion(); if (err) err.textContent = '새 문제로 다시 풀어 봐요.'; }
   }
 
   /* ------------------------------------------------------------- sticker UI */
@@ -938,6 +1266,30 @@
       statTile(clearsToday + '판', '오늘 깬 판'),
       statTile('⭐' + st.totalStars, '모은 별 전체')
     ]));
+
+    body.appendChild(h('h3', { text: '어려운 놀이 잠금 (만 4세 기준)' }));
+    body.appendChild(h('p', { class: 'kk-pd__empty', text: '로봇·스토리·스도쿠처럼 규칙을 따져야 하는 놀이는 홈에서 자물쇠로 가려 둡니다. 열 때는 곱하기를 풀어야 해요.' }));
+    var lockBox = h('div', { class: 'kk-pd__locks' });
+    LOCK_ORDER.forEach(function (id) {
+      var g = GAME_BY_ID[id];
+      if (!g) return;
+      var locked = isLocked(g);
+      var row = h('div', { class: 'kk-pd__lock' + (locked ? ' is-locked' : '') }, [
+        h('span', { class: 'kk-pd__lock-ico', 'aria-hidden': 'true', text: locked ? '🔒' : '🔓' }),
+        h('span', { class: 'kk-pd__lock-name', text: g.name }),
+        h('em', { class: 'kk-pd__lock-state', text: locked ? '잠김' : '열림' })
+      ]);
+      var btn = h('button', { type: 'button', class: 'kk-pd__lock-btn', text: locked ? '열기' : '다시 잠그기' });
+      btn.addEventListener('click', function () {
+        if (locked) unlockGame(id); else relockGame(id);
+        sfx('tap');
+        renderParent();
+        renderHome();
+      });
+      row.appendChild(btn);
+      lockBox.appendChild(row);
+    });
+    body.appendChild(lockBox);
 
     body.appendChild(h('h3', { text: '영역 균형 (최근 7일)' }));
     var counts = {}, total = 0, max = 0;
@@ -1153,6 +1505,7 @@
       renderHome();
     });
 
+    mountMusic(true);
     renderHome();
   }
 
@@ -1160,7 +1513,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=10';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=12';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1210,6 +1563,15 @@
     toggleSound: function () { setSound(!st.settings.sound); return st.settings.sound; },
     soundOn: function () { return !!(st && st.settings.sound); },
     sfx: function (name, opt) { sfx(name, opt); },
+    music: {
+      toggle: function () { setMusic(!M.on); return M.on; },
+      set: function (on) { setMusic(on); return M.on; },
+      on: function () { return M.on; },
+      duck: duck,
+      track: function () { return M.track; },
+      playing: function () { return M.running; },
+      state: function () { return { on: M.on, running: M.running, track: M.track, ctx: M.ctx ? M.ctx.state : '' }; }
+    },
     stickerCredits: stickerCredits,
     unlockSticker: function () { return unlockSticker(); },
     weak: {

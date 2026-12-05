@@ -121,6 +121,12 @@ button, select { font: inherit; color: inherit; }
 @keyframes hop { 0% { left: -15%; transform: translateY(0); } 10%, 30%, 50%, 70%, 90% { transform: translateY(-28px); } 20%, 40%, 60%, 80% { transform: translateY(0); } 100% { left: 108%; transform: translateY(0); } }
 .alive .floaty { position: absolute; top: 12%; font-size: clamp(1.6rem, 5vmin, 2.6rem); animation: floaty 1.6s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @keyframes floaty { 50% { transform: translateY(-14px) rotate(8deg); } }
+/* 다 맞추면 조각 선이 사라지고 완성된 그림 한 장이 된다 */
+.solved-pic { position: absolute; inset: 0; border-radius: 14px; background-size: cover; background-position: center; opacity: 0; transition: opacity .7s ease; pointer-events: none; z-index: 1; }
+.mat.seamless .solved-pic { opacity: 1; }
+.mat.seamless .pc.placed { opacity: 0; transition: opacity .55s ease .08s; }
+.alive .spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.8rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes liveSpark { 50% { transform: scale(1.35) rotate(18deg); opacity: .8; } }
 </style>
 <style id="noSubs">/* 목소리만: 말한 내용을 글자로 띄우는 말풍선은 숨긴다 */ #bubble, #ask.ask__bubble { display: none !important; }</style>
 </head>
@@ -228,7 +234,9 @@ button, select { font: inherit; color: inherit; }
   function weakOf() { return { game: 'puzzle', key: 'n' + P.n, label: '퍼즐 ' + P.n + '×' + P.n, area: 'space' }; }
   function open(p, announce) {
     pos = Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
-    $('mat').classList.remove('done');
+    $('mat').classList.remove('done', 'seamless');
+    var oldSeam = $('mat').querySelector('.solved-pic'); if (oldSeam) oldSeam.remove();
+    var oldLive = $('mat').querySelector('.alive'); if (oldLive) oldLive.remove();
     var n = gridFor(pos), R = rng(pos * 31 + n), order = []; for (var i = 0; i < n * n; i++) order.push(i);
     for (var k = order.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = order[k]; order[k] = order[j]; order[j] = t; }
     P = { n: n, img: paint(pos), order: order, placed: {}, said: false, hinted: false };
@@ -350,15 +358,20 @@ button, select { font: inherit; color: inherit; }
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     $('mat').classList.add('done');
-    // 다 맞추면 그림이 살아 움직인다: 그림이 숨 쉬듯 커졌다 작아지고, 그림 속 친구들이 통통 뛰어 지나간다
+    // 조각 선이 사라지며 완성된 그림 한 장이 되고, 그 그림이 살아 움직인다
+    var seam = document.createElement('div'); seam.className = 'solved-pic'; seam.style.backgroundImage = 'url(' + P.img + ')';
+    $('mat').insertBefore(seam, $('mat').firstChild);
+    setTimeout(function () { $('mat').classList.add('seamless'); }, 650);
+    // 그림이 숨 쉬듯 커졌다 작아지고, 그림 속 친구들이 통통 뛰어 지나간다
     var R0 = rng(pos * 9173 + 77), sc = SCENES[Math.floor(R0() * SCENES.length)], live = document.createElement('div'); live.className = 'alive';
     live.style.backgroundImage = 'url(' + P.img + ')';
     sc.main.slice(0, 3).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'hopper'; f.textContent = e; f.style.animationDelay = (k * .45) + 's'; f.style.bottom = (8 + k * 9) + '%'; live.appendChild(f); });
     sc.extra.slice(0, 4).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'floaty'; f.textContent = e; f.style.left = (12 + k * 22) + '%'; f.style.animationDelay = (k * .3) + 's'; live.appendChild(f); });
+    for (var s2 = 0; s2 < 7; s2++) { var sp = document.createElement('span'); sp.className = 'spark'; sp.textContent = ['✨', '⭐', '✦', '🌟'][s2 % 4]; sp.style.left = (8 + Math.random() * 84) + '%'; sp.style.top = (10 + Math.random() * 76) + '%'; sp.style.animationDelay = (Math.random() * 1.1).toFixed(2) + 's'; live.appendChild(sp); }
     $('mat').appendChild(live);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
     var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
-      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 3600);
+      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 4000);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }

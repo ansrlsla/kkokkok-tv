@@ -169,6 +169,60 @@
   transition: transform .12s ease;
 }
 .kk-game:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(74, 63, 107, .13), 0 0 0 2px rgb(255 255 255 / .65); }
+/* 잠근 놀이: 흐리게 + 자물쇠, 누르면 부모님 곱하기 확인 */
+.kk-game--locked { filter: grayscale(.85); opacity: .62; }
+.kk-game--locked:active { transform: none; }
+.kk-game__lock {
+  position: absolute; right: 4px; bottom: 4px;
+  width: 24px; height: 24px; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(255, 253, 247, .95);
+  font-size: 14px; line-height: 1; box-shadow: 0 2px 5px rgba(46, 42, 58, .22);
+}
+.kk-game__locktag {
+  margin-top: -2px; padding: 1px 7px 2px; border-radius: 999px;
+  background: #EFEBFB; color: #6B4C9A; font-size: .72rem; white-space: nowrap;
+}
+/* 부모님 곱하기 확인 창 */
+.kk-gate {
+  position: fixed; inset: 0; z-index: 2147483600;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(46, 42, 58, .42); backdrop-filter: blur(3px);
+}
+.kk-gate__box {
+  display: grid; gap: 10px; width: min(100%, 26rem); padding: 22px;
+  border-radius: 24px; background: #FFFDF7; text-align: center;
+  box-shadow: 0 12px 0 rgba(74, 63, 107, .16), 0 24px 40px rgba(46, 42, 58, .28);
+}
+.kk-gate__title { margin: 0; font-size: 1.35rem; }
+.kk-gate__why { margin: 0; color: #7B7488; font-size: .95rem; line-height: 1.4; }
+.kk-gate__q { font-size: 2rem; letter-spacing: .04em; color: #4A3F6B; }
+.kk-gate__input {
+  font: inherit; font-size: 1.4rem; text-align: center; padding: 10px 12px;
+  border-radius: 14px; border: 2px solid #E9E1EF; background: #fff; color: #2E2A3A;
+}
+.kk-gate__input::-webkit-outer-spin-button, .kk-gate__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.kk-gate__err { min-height: 1.2em; color: #E0497A; font-size: .95rem; }
+.kk-gate__row { display: flex; gap: 10px; justify-content: center; }
+.kk-gate__btn {
+  font: inherit; font-size: 1.05rem; padding: 10px 22px; border: 0; border-radius: 999px; cursor: pointer;
+}
+.kk-gate__btn--cancel { background: #EFEBFB; color: #6B4C9A; box-shadow: 0 4px 0 #D9D0EE; }
+.kk-gate__btn--ok { background: linear-gradient(180deg, #FFCE55, #FFB42B); color: #3A2400; box-shadow: 0 4px 0 #C98410; }
+.kk-gate__btn:active { transform: translateY(2px); }
+/* 부모님 대시보드: 잠금 목록 */
+.kk-pd__locks { display: grid; gap: 8px; }
+.kk-pd__lock {
+  display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 9px;
+  padding: 8px 12px; border-radius: 14px; background: #FBF8FF; box-shadow: inset 0 0 0 2px #EFEBFB;
+}
+.kk-pd__lock.is-locked { background: #F5F2FA; }
+.kk-pd__lock-name { text-align: left; }
+.kk-pd__lock-state { font-size: .85em; color: #7B7488; font-style: normal; }
+.kk-pd__lock-btn {
+  font: inherit; font-size: .88rem; padding: 6px 12px; border: 0; border-radius: 999px;
+  background: #FFF1CC; color: #8A5B00; cursor: pointer; box-shadow: 0 3px 0 #EBCB84;
+}
+.kk-pd__lock-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #EBCB84; }
 .kk-game__glyph {
   display: grid;
   place-items: center;
@@ -419,6 +473,38 @@
   transition: opacity .15s ease;
 }
 .kk-sound:hover, .kk-sound:focus-visible, .kk-sound:active { opacity: 1; }
+
+/* 배경음악 단추: 홈·모든 게임의 위쪽 단추 줄에 들어간다 */
+.kk-music {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(.86rem, 2.1vw, 1rem);
+  white-space: nowrap;
+  color: #5A4A3A;
+  background: linear-gradient(180deg, #FFFDF7, #FFEFD8);
+  box-shadow: 0 3px 0 rgba(150, 95, 50, .26), inset 0 0 0 2px rgba(255, 255, 255, .7);
+  transition: transform .06s ease-out, filter .15s ease, opacity .15s ease;
+}
+.kk-music:hover { filter: brightness(1.03); }
+.kk-music:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(150, 95, 50, .26); }
+.kk-music[aria-pressed="false"] { filter: grayscale(.65); opacity: .78; }
+.kk-music--float {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: max(8px, env(safe-area-inset-top, 0px));
+  z-index: 2147482000;
+}
+@media (max-width: 520px) {
+  .kk-music { min-height: 38px; padding: 5px 10px; font-size: .82rem; }
+}
 
 /* ------------------------------------------------------------- shared bits */
 

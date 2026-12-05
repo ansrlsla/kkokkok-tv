@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kkokkok QA — 한글 쓰기 손가락 선 흉내</title>
+<style>
+  body { font: 13px/1.45 system-ui, sans-serif; margin: 0; padding: 8px; background: #1b1b22; color: #eee; }
+  .bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  button { font: inherit; padding: 6px 11px; border-radius: 8px; border: 1px solid #555; background: #2a2a34; color: #eee; cursor: pointer; }
+  button:hover { background: #3a3a48; }
+  input { width: 46px; font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid #555; background: #111; color: #eee; }
+  pre { margin: 6px 0; padding: 7px 9px; background: #11131a; border-radius: 8px; white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; color: #9fe8c0; }
+  iframe { width: 880px; max-width: 96vw; height: 540px; border: 1px solid #444; background: #fff; display: block; }
+  small { color: #8b93a7; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="reload">다시 열기</button>
+  <button id="start">글자 열기</button>
+  <button id="part">이번 획 60%</button>
+  <button id="one">이번 획 끝까지</button>
+  <button id="all">글자 끝까지</button>
+  <button id="freeze">획 완성 순간 멈추기</button>
+  <button id="unfreeze">다시 움직이기</button>
+  <button id="peek">중간(peek 55%)</button>
+  <button id="finish">바로 완성(__kk.finish)</button>
+  <label>흔들림 <input id="wob" type="number" value="9" min="0" max="40"></label>
+</div>
+<pre id="out">준비</pre>
+<iframe id="frame" src="../games/hangul/index.html?test" allow="autoplay"></iframe>
+<script>
+(function () {
+  'use strict';
+  var frame = document.getElementById('frame');
+  var out = document.getElementById('out');
+  var W = null, DOC = null;
+  var frozen = null;
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function wob() { return Number(document.getElementById('wob').value) || 0; }
+
+  function sync() { W = frame.contentWindow; DOC = frame.contentDocument; }
+  function cv() { return DOC.getElementById('cv'); }
+  function kk() { return W.__kk; }
+
+  function show(extra) {
+    var s = Object.assign({}, state(), extra || {});
+    out.textContent = JSON.stringify(s, null, 1);
+  }
+  function state() {
+    var k = kk();
+    if (!k || !k.cur) return { ready: false, doc: !!DOC, title: DOC && DOC.title };
+    var c = k.cur;
+    return {
+      phase: c.phase, s: c.s, strokes: c.strokes.length,
+      pct: Math.round(100 * (c.p / Math.max(1, c.strokes[c.s] ? c.strokes[c.s].len : 1))),
+      rawPieces: (c.raw || []).length,
+      rawPts: (c.raw || []).reduce(function (n, p) { return n + p.length; }, 0),
+      seals: (c.seals || []).length, done: c.done, letter: k.items[k.pos].t,
+      frozen: frozen !== null
+    };
+  }
+  // 획 위의 한 점 (호 길이 d)
+  function at(st, d) {
+    for (var i = 1; i < st.pts.length; i++) {
+      if (st.cum[i] >= d) {
+        var f = (d - st.cum[i - 1]) / Math.max(1e-6, st.cum[i] - st.cum[i - 1]);
+        return [st.pts[i - 1][0] + (st.pts[i][0] - st.pts[i - 1][0]) * f, st.pts[i - 1][1] + (st.pts[i][1] - st.pts[i - 1][1]) * f];
+      }
+    }
+    return st.pts[st.pts.length - 1];
+  }
+  // 손가락 이벤트를 캔버스에 그대로 보낸다 (pointerId 고정)
+  function P(type, x, y) {
+    var r = cv().getBoundingClientRect();
+    var ev = new W.PointerEvent(type, {
+      pointerId: 11, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true,
+      clientX: r.left + x, clientY: r.top + y, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1
+    });
+    cv().dispatchEvent(ev);
+  }
+  // 지금 획을 fromK→toK까지 흔들흔들 그으며 지나간다
+  async function drawTo(toK, opts) {
+    opts = opts || {};
+    var cur = kk().cur;
+    if (!cur || cur.s >= cur.strokes.length) { show({ note: '그릴 획이 없음' }); return; }
+    var st = cur.strokes[cur.s], from = cur.p / Math.max(1, st.len);
+    var N = opts.steps || 48, amp = wob();
+    var p0 = at(st, cur.p);
+    P('pointerdown', p0[0], p0[1]);
+    await sleep(16);
+    var seen = (cur.seals || []).length;
+    for (var i = 1; i <= N; i++) {
+      var d = st.len * (from + (toK - from) * i / N);
+      if (d > st.len) d = st.len;
+      var p = at(st, d), w = Math.sin(i * 1.27) * amp;
+      P('pointermove', p[0] + w, p[1] - w * 0.55);
+      await sleep(opts.stepMs || 11);
+      if (cur.s >= cur.strokes.length || cur.done) break;
+      if (opts.freeze && (cur.seals || []).length > seen) break;   // 획이 막 완성됨
+    }
+    var here = at(st, cur.p);
+    P('pointerup', here[0], here[1]);
+    if (opts.freeze && (cur.seals || []).length > seen) freezeSeal(cur.seals[cur.seals.length - 1], opts.age || 150);
+    await sleep(20);
+    show();
+  }
+  // 획 완성 연출을 원하는 순간에 멈춰 세운다 (screenshot 용)
+  function freezeSeal(seal, age) {
+    if (!seal) return;
+    var t = seal.t0 + age;
+    frozen = t;
+    W.performance.now = function () { return t; };
+    show({ frozenAt: Math.round(age) });
+  }
+  function unfreeze() {
+    if (W && W.__qaST) { W.setTimeout = W.__qaST; W.__qaST = null; }
+    if (frozen === null) { show({ note: '멈춰 있지 않음' }); return; }
+    try { delete W.performance.now; } catch (e) { W.performance.now = Performance.prototype.now.bind(W.performance); }
+    frozen = null;
+    show({ note: '다시 움직임' });
+  }
+
+  document.getElementById('reload').addEventListener('click', function () {
+    frozen = null;
+    if (W && W.__qaST) { W.setTimeout = W.__qaST; W.__qaST = null; }
+    frame.src = '../games/hangul/index.html?test#' + Date.now();
+    out.textContent = '다시 여는 중';
+  });
+  document.getElementById('start').addEventListener('click', async function () {
+    sync();
+    // 전체 화면으로 들어가면 하네스 단추가 가려지므로 미리 막는다
+    try { DOC.documentElement.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+    try { DOC.documentElement.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+    try { if (DOC.fullscreenElement && DOC.exitFullscreen) DOC.exitFullscreen(); } catch (e) { /* ignore */ }
+    try { DOC.getElementById('startBtn').click(); } catch (e) { show({ error: String(e) }); return; }
+    await sleep(300);
+    show({ note: '보기 단계' });
+  });
+  document.getElementById('part').addEventListener('click', function () { sync(); drawTo(0.6); });
+  document.getElementById('one').addEventListener('click', function () { sync(); drawTo(1); });
+  document.getElementById('freeze').addEventListener('click', function () {
+    sync();
+    // 마지막 획을 그은 뒤 다음 단계로 넘어가는 타이머를 잠시 막아, 색칠 장면을 멈춰 둘 수 있게
+    if (!W.__qaST) { W.__qaST = W.setTimeout; W.setTimeout = function () { return 0; }; }
+    drawTo(1, { freeze: true, age: 150, stepMs: 14 });
+  });
+  document.getElementById('unfreeze').addEventListener('click', unfreeze);
+  document.getElementById('all').addEventListener('click', async function () {
+    sync();
+    for (var guard = 0; guard < 20; guard++) {
+      var c = kk().cur;
+      if (!c || c.done) break;
+      await drawTo(1, { steps: 34, stepMs: 9 });
+      if (kk().cur.s >= kk().cur.strokes.length) break;
+    }
+    show();
+  });
+  document.getElementById('peek').addEventListener('click', function () { sync(); kk().peek(.55); show(); });
+  document.getElementById('finish').addEventListener('click', function () { sync(); kk().finish(); show(); });
+  frame.addEventListener('load', function () {
+    sync();
+    // 하네스 단추가 가려지지 않게 게임 쪽 전체 화면 요청은 막아 둔다
+    try { DOC.documentElement.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+    try { DOC.documentElement.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+    show();
+  });
+  window.__sim = { state: state, drawTo: drawTo, at: at, freezeSeal: freezeSeal, unfreeze: unfreeze, sync: sync };
+})();
+</script>
+</body>
+</html>
