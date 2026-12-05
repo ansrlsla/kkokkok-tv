@@ -693,6 +693,7 @@
   </div>
 </div>
 
+<script src="../shared/voice.js?v=15"></script>
 <script src="dex.js"></script>
 <script>
 (function() {
@@ -876,27 +877,12 @@
 
   /* ---- 이름 말하기: 게임 안내 목소리처럼 밝고 또렷한 한국어 톤 ---- */
   const ttsReady = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
-  let koreanVoice = null;
-  function findKoreanVoice() {
+  // 어떤 목소리로 읽어 줄지는 shared/voice.js 가 한 번만 고른다 (놀이 안내 목소리와 같은 결의
+  // 한국어 여성 음성). 기기 음성 목록이 늦게 채워져도 그쪽이 알아서 다시 고른다.
+  function koreanVoice() {
     if (!ttsReady) return null;
-    let list = [];
-    try { list = window.speechSynthesis.getVoices() || []; } catch (_) { return null; }
-    const ko = list.filter(function (v) { return /^ko([-_]|$)/i.test(v.lang || ''); });
-    if (!ko.length) return null;
-    // 아이에게 읽어 주는 느낌이 나도록 여성/아동 계열 목소리를 먼저 고른다
-    return ko.find(function (v) { return /female|woman|child|kid|yuna|sora|heami|sunhi|jimin/i.test(v.name || ''); }) || ko[0];
-  }
-  if (ttsReady) {
-    koreanVoice = findKoreanVoice();
-    try {
-      window.speechSynthesis.addEventListener('voiceschanged', function () {
-        if (!koreanVoice) koreanVoice = findKoreanVoice();
-      });
-    } catch (_) {
-      window.speechSynthesis.onvoiceschanged = function () {
-        if (!koreanVoice) koreanVoice = findKoreanVoice();
-      };
-    }
+    if (window.KkokkokVoice) return window.KkokkokVoice.voice();
+    return null;
   }
 
   // 이름에 붙은 별표(*, **)와 군더더기 공백을 빼고 순수 이름만: "* 꼬렛" -> "꼬렛"
@@ -911,11 +897,11 @@
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(name + '!');
       u.lang = 'ko-KR';
-      u.rate = 0.95;
-      u.pitch = 1.15;
+      u.rate = 0.96;
+      u.pitch = 1.08;
       u.volume = 1;
-      const v = koreanVoice || findKoreanVoice();
-      if (v) { u.voice = v; koreanVoice = v; }
+      const v = koreanVoice();
+      if (v) u.voice = v;
       let finished = false;
       let guard = 0;
       function done() {

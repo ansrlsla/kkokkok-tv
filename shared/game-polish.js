@@ -184,6 +184,46 @@
 
   var mascotEl = null, bubbleEl = null, moodTimer = 0, sayTimer = 0;
 
+  /* ------------------------------------------------------------ area & theme */
+  /* 어느 영역의 놀이인지: 정답 순간과 판을 깼을 때의 이펙트 결을 여기서 정한다.
+     (shared/app-shell.js 의 fx 가 영역마다 다른 파티클을 들고 있다.) */
+  var AREA_OF = {
+    hangul: 'hangul', jamo: 'hangul', listen: 'hangul', match: 'hangul', firstsound: 'hangul',
+    count: 'number', add10: 'number', compare: 'number', pattern: 'number', seesaw: 'number', sudoku: 'number',
+    memory: 'memory', simon: 'memory', missing: 'memory', gonogo: 'memory', spot: 'memory',
+    maze: 'space', puzzle: 'space', tangram: 'space', mirror: 'space',
+    robot: 'think', story: 'think', sort: 'think',
+    color: 'art'
+  };
+  var GLYPH_OF = {
+    hangul: '가', jamo: '🧱', listen: '👂', match: '🍎', firstsound: 'ㄱ',
+    count: '123', add10: '10', compare: '⚖️', pattern: '🔴', seesaw: '⚖️', sudoku: '🍓',
+    memory: '🃏', simon: '🎵', missing: '🎩', gonogo: '✋', spot: '🔍',
+    maze: '🌀', puzzle: '🧩', tangram: '🔷', mirror: '🪞',
+    robot: '🤖', story: '📖', sort: '🧺', color: '🎨'
+  };
+  // 같은 영역 안에서도 놀이마다 하나씩 자기 물건이 섞여 터진다 (가·사과·주사위·퍼즐조각…)
+  var FLAVOR = {
+    hangul: ['✏️'], jamo: ['🧱'], listen: ['👂'], match: ['🍎'], firstsound: ['ㄱ'],
+    count: ['🔢'], add10: ['➕'], compare: ['⚖️'], pattern: ['🔵'], seesaw: ['⚖️'], sudoku: ['🍓'],
+    memory: ['🃏'], simon: ['🎵'], missing: ['🎩'], gonogo: ['✋'], spot: ['🔍'],
+    maze: ['🌀'], puzzle: ['🧩'], tangram: ['🔷'], mirror: ['🪞'],
+    robot: ['🤖'], story: ['📖'], sort: ['🧺'], color: ['🎨']
+  };
+  function areaOf(o) {
+    var id = (o && o.area) || (o && o.game) || GAME;
+    if (o && o.area) return o.area;
+    return AREA_OF[id] || 'home';
+  }
+  function glyphOf(o) {
+    var id = (o && o.game) || (typeof o === 'string' ? o : GAME);
+    return GLYPH_OF[id] || '';
+  }
+  function flavorOf(o) {
+    var id = (o && o.game) || (typeof o === 'string' ? o : GAME);
+    return FLAVOR[id] || [];
+  }
+
   function mount() {
     if (mascotEl || !document.body) return;
     mascotEl = h('div', { class: 'kkp-m', id: 'kkpMascot', 'data-mood': 'idle', 'aria-hidden': 'true', html: MASCOT });
@@ -299,10 +339,28 @@
   var combo = 0, best = 0, right = 0, wrong = 0, hinted = 0;
 
   var burstBox = null;
-  function burst(el) {
+  // 정답 순간의 작은 터짐: 영역별 파티클(꽃잎·동전·다이아몬드·도형·전구·물감)이
+  // 맞힌 칸(없으면 화면 가운데)에서 터지고, 한글·숫자는 맞힌 글자/숫자가 크게 빛났다 사라진다.
+  //   burst('hangul', { el: card, label: '가' })
+  //   burst(card)                         (놀이 화면은 제 영역을 스스로 안다)
+  function burst(a, b) {
+    var area = typeof a === 'string' ? a : areaOf(null);
+    var opt = (b && typeof b === 'object') ? b : {};
+    if (!opt.el && a && typeof a === 'object' && a.getBoundingClientRect) opt.el = a;
+    var S = window.KkokkokShell;
+    if (S && S.fx && typeof S.fx.burst === 'function') {
+      S.fx.burst(area, {
+        el: opt.el, x: opt.x, y: opt.y,
+        label: opt.label || '',
+        emblem: opt.emblem === undefined ? '' : opt.emblem,
+        extra: opt.extra || flavorOf(opt.game || null),
+        count: opt.count, ring: opt.ring
+      });
+      return;
+    }
     var x = window.innerWidth - 44, y = window.innerHeight - 64;
-    if (el && el.getBoundingClientRect) {
-      var r = el.getBoundingClientRect();
+    if (opt.el && opt.el.getBoundingClientRect) {
+      var r = opt.el.getBoundingClientRect();
       if (r.width && r.height) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
     }
     if (!burstBox) { burstBox = h('div', { class: 'kkp-bursts', 'aria-hidden': 'true' }); document.body.appendChild(burstBox); }
@@ -360,8 +418,14 @@
     right++;
     combo++;
     if (combo > best) best = combo;
+    var area = areaOf(o);
+    var S = window.KkokkokShell;
     mood('happy', combo >= 3 ? 1100 : 800);
-    burst(o.el);
+    burst(area, {
+      el: o.el, label: itemLabel(o),
+      emblem: combo >= 3 ? glyphOf(o) : '',
+      count: combo >= 4 ? 15 : 11
+    });
     if (o.el && o.el.classList) {
       o.el.classList.add('kkp-hit');
       setTimeout(function () { if (o.el && o.el.classList) o.el.classList.remove('kkp-hit'); }, 520);
@@ -372,7 +436,11 @@
       if (combo === 2) say('좋아, 연속!', 1200);
       else if (combo === 3) say('연속으로 최고!', 1300);
       else if (combo === 5) say('최고야!', 1400);
-      if (combo >= 4 && combo % 3 === 0) sfx('sparkle');
+      if (combo >= 3 && combo % 3 === 0) {
+        sfx('sparkle');
+        // 연속으로 맞힐수록 가운데에 한 겹 더 큰 고리가 퍼진다
+        if (S && S.fx && typeof S.fx.ring === 'function') S.fx.ring(window.innerWidth / 2, window.innerHeight * 0.44, null, 34 + Math.min(30, combo * 2));
+      }
     }
     if (o.label || o.key !== undefined) weakWrite(true, o);
     replaceSoon();
@@ -417,10 +485,14 @@
   function round(o) {
     o = o || {};
     var cover = $('winCover');
+    var area = areaOf(o);
     replaceSoon();
     mood('cheer', 2600);
     sfx('sparkle');
-    burst(o.el || null);
+    // 판 완료의 큰 피날레: 영역별 파티클이 위에서 쏟아지고, 가운데 고리·게임 그림·무지개 테두리
+    var S = window.KkokkokShell;
+    if (S && S.fx && typeof S.fx.finale === 'function') S.fx.finale(area, { emblem: glyphOf(o), extra: flavorOf(o) });
+    else burst(area, { el: o.el || null, count: 20, emblem: glyphOf(o) });
     if (!cover) return;
     cover.classList.add('kkp-win');
     var card = cover.querySelector('.card') || cover;
@@ -453,7 +525,7 @@
     if (document.querySelector('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'app-shell.css?v=7';
+    l.href = BASE + 'app-shell.css?v=15';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }

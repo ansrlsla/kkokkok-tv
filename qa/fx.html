@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kkokkok FX — 영역별 이펙트·목소리 점검</title>
+<link rel="stylesheet" href="../shared/app-shell.css?v=15">
+<style>
+  body { font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; margin: 0; padding: 16px; background: #FFF9EC; color: #2E2A3A; }
+  h1 { font-size: 1.3rem; font-weight: 400; margin: 0 0 4px; }
+  p.lead { margin: 0 0 14px; color: #7B7488; font-size: .92rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  button { font: inherit; font-size: 1rem; padding: 10px 16px; border: 0; border-radius: 14px; background: #fff; color: inherit; box-shadow: 0 4px 0 rgb(74 63 107 / .18); cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgb(74 63 107 / .18); }
+  .area { padding: 8px 12px; border-radius: 12px; color: #fff; font-size: .95rem; }
+  #voice { margin-top: 10px; font-size: .92rem; color: #7B7488; }
+  code { background: #fff; padding: 1px 5px; border-radius: 6px; }
+</style>
+</head>
+<body data-kk-page="qa">
+<h1>영역별 이펙트 점검</h1>
+<p class="lead">단추를 누르면 각 영역의 정답 미니 이펙트(<code>burst</code>)와 판 완료 피날레(<code>finale</code>)가 터집니다.</p>
+<div class="row" id="bursts"></div>
+<div class="row" id="finales"></div>
+<div class="row"><button id="spk">목소리 확인 (한국어 여성 음성)</button></div>
+<div id="voice">음성 목록을 읽는 중…</div>
+
+<script src="../shared/app-shell.js?v=15"></script>
+<script src="../shared/voice.js?v=15"></script>
+<script>
+(function () {
+  'use strict';
+  var AREAS = [
+    { id: 'hangul', n: '한글', g: '가', c: '#4A9BE0' },
+    { id: 'number', n: '숫자', g: '123', c: '#E5533D' },
+    { id: 'memory', n: '기억', g: '🧠', c: '#8A6FE0' },
+    { id: 'space',  n: '모양', g: '🧩', c: '#2FB57C' },
+    { id: 'think',  n: '생각', g: '🤔', c: '#FF9A3C' },
+    { id: 'art',    n: '그리기', g: '🎨', c: '#E0497A' }
+  ];
+  function btn(label, color, fn) {
+    var b = document.createElement('button');
+    b.textContent = label;
+    if (color) { b.className = 'area'; b.style.background = color; }
+    b.addEventListener('click', fn);
+    return b;
+  }
+  var S = window.KkokkokShell;
+  AREAS.forEach(function (a) {
+    document.getElementById('bursts').appendChild(btn(a.n + ' 정답', a.c, function () {
+      if (S && S.fx) S.fx.burst(a.id, { label: a.id === 'hangul' ? '가' : (a.id === 'number' ? '7' : ''), emblem: a.g, count: 14 });
+    }));
+  });
+  AREAS.forEach(function (a) {
+    document.getElementById('finales').appendChild(btn(a.n + ' 피날레', a.c, function () {
+      if (S && S.fx) S.fx.finale(a.id, { emblem: a.g });
+    }));
+  });
+  var V = window.KkokkokVoice;
+  function paint() {
+    var box = document.getElementById('voice');
+    if (!V) { box.textContent = 'voice.js 없음'; return; }
+    var list = V.voices();
+    box.textContent = '고른 목소리: ' + (V.name() || '없음') + ' · 기기 한국어 음성 ' + list.length + '개';
+    window.__voice = { chosen: V.name(), list: list };
+  }
+  document.getElementById('spk').addEventListener('click', function () {
+    if (V) V.speak('가나다라, 꼬꼬꼬 놀이터야!');
+    paint();
+  });
+  setTimeout(paint, 300); setTimeout(paint, 1500); setTimeout(paint, 3000);
+})();
+</script>
+</body>
+</html>

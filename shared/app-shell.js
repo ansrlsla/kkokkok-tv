@@ -805,6 +805,182 @@
 
   function later(fn, ms) { setTimeout(fn, ms); }
 
+  /* ------------------------------------------------------------- effects */
+  /* 놀이 영역마다 결이 다른 파티클.
+   *   KkokkokShell.fx.burst(area, {el|x,y, label, count})   정답 순간의 작은 터짐
+   *   KkokkokShell.fx.finale(area, {emblem, label})          판을 깰 때의 큰 피날레
+   * 게임의 공용 훅(shared/game-polish.js)과 이 파일의 완료 감지(onClear)가 함께 쓴다.
+   * 캔버스 위에 그리지 않고 화면 위에 얇은 층을 하나 얹어 DOM 파티클로 터뜨린다. */
+
+  var FX = {
+    // 한글: 무지개 꽃잎·별가루 + 글자 팝 글로우
+    hangul: { glyphs: ['🌸', '🌺', '💮', '✿', '★', '✨', '🌈'], colors: ['#FF8FB8', '#FFB3C8', '#FFD166', '#8FD3FF', '#9B6FE0', '#6CCB5F'], ring: '#FF8FB8', flash: 'rainbow', word: true },
+    // 숫자·셈: 황금 별·동전 분수 + 로켓 스파크
+    number: { glyphs: ['⭐', '🌟', '🪙', '✨', '💫', '🚀'], colors: ['#FFC23C', '#FFB000', '#FFD873', '#FF9A3C', '#FFF3B0', '#E5533D'], ring: '#FFC23C', flash: 'gold', word: true },
+    // 기억·집중: 네온 마법 링 + 다이아몬드 파티클
+    memory: { glyphs: ['💎', '✦', '✧', '◈', '🔮'], colors: ['#B08CFF', '#7B5CE0', '#4ADEDE', '#8FD3FF', '#E0B3FF'], ring: '#9B6FE0', flash: 'neon', word: false },
+    // 모양·공간: 다채로운 도형 컨페티 + 무지개 테두리
+    space: { glyphs: ['▲', '●', '■', '★', '◆', '🔺', '🔷', '🟡'], colors: ['#E5533D', '#2FB57C', '#3D8FD6', '#FFB42B', '#8A6FE0', '#FF6F91'], ring: '#3D8FD6', flash: 'rainbow', word: false },
+    // 생각하기: 전구·번개 스파크 + 황금 왕관 빛
+    think: { glyphs: ['💡', '⚡', '✨', '👑', '🌟'], colors: ['#FF9A3C', '#FFC23C', '#FFE066', '#FFF3B0', '#FFB000'], ring: '#FF9A3C', flash: 'gold', word: false },
+    // 그리기·생활: 물감 방울 스플래시 + 하트·별 폭죽
+    art: { glyphs: ['💧', '🎨', '❤️', '⭐', '🌸', '💛'], colors: ['#E0497A', '#FF6F91', '#FFB42B', '#6CCB5F', '#8FD3FF', '#9B6FE0'], ring: '#E0497A', flash: 'rainbow', word: false },
+    // 첫 화면(스티커·별 축하): 놀이터 전체의 무지개
+    home: { glyphs: ['🌈', '⭐', '🎈', '✨', '🌟', '🎉'], colors: ['#FFC23C', '#FF8A3D', '#4A9BE0', '#2FB57C', '#E0497A', '#8A6FE0'], ring: '#FF8A3D', flash: 'rainbow', word: true }
+  };
+  var FX_MAX = 150;                 // 한 번에 화면에 띄우는 파티클 상한
+  var fxLayer = null, fxAlive = 0;
+
+  function fxRoot() {
+    if (fxLayer && fxLayer.isConnected) return fxLayer;
+    fxLayer = h('div', { class: 'kk-fx', 'aria-hidden': 'true' });
+    document.body.appendChild(fxLayer);
+    return fxLayer;
+  }
+  function fxTheme(area) { return FX[area] || FX.home; }
+  function fxMotion() {
+    try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; }
+  }
+  function fxAnchor(o) {
+    var x = window.innerWidth / 2, y = window.innerHeight * 0.44;
+    if (o && typeof o.x === 'number' && typeof o.y === 'number') return { x: o.x, y: o.y };
+    if (o && o.el && o.el.getBoundingClientRect) {
+      var r = o.el.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    return { x: x, y: y };
+  }
+  function fxSpawn(box, cfg) {
+    if (fxAlive >= FX_MAX) return;
+    var p = document.createElement('i');
+    p.className = 'kk-fx__p' + (cfg.fall ? ' kk-fx__p--fall' : '');
+    p.textContent = cfg.glyph;
+    p.style.left = cfg.x + 'px';
+    p.style.top = cfg.y + 'px';
+    p.style.color = cfg.color || '#FFC23C';
+    p.style.fontSize = cfg.size + 'px';
+    p.style.setProperty('--dx', cfg.dx.toFixed(1) + 'px');
+    p.style.setProperty('--dy', cfg.dy.toFixed(1) + 'px');
+    p.style.setProperty('--rot', cfg.rot.toFixed(0) + 'deg');
+    p.style.setProperty('--sc', cfg.sc.toFixed(2));
+    p.style.animationDelay = cfg.delay + 'ms';
+    p.style.animationDuration = cfg.dur + 'ms';
+    box.appendChild(p);
+    fxAlive++;
+    setTimeout(function () { p.remove(); if (fxAlive > 0) fxAlive--; }, cfg.delay + cfg.dur + 140);
+  }
+  function fxRing(x, y, color, size) {
+    if (!fxMotion()) return;
+    var box = fxRoot(), base = size || 28;
+    [0, 150].forEach(function (delay, i) {
+      var r = document.createElement('i');
+      r.className = 'kk-fx__ring';
+      r.style.left = x + 'px'; r.style.top = y + 'px';
+      r.style.width = (base - i * 6) + 'px'; r.style.height = (base - i * 6) + 'px';
+      r.style.color = color || '#FFC23C';
+      r.style.animationDelay = delay + 'ms';
+      box.appendChild(r);
+      setTimeout(function () { r.remove(); }, 1000 + delay);
+    });
+  }
+  function fxWord(text, x, y, color) {
+    if (!fxMotion() || !text) return;
+    var box = fxRoot(), w = document.createElement('b');
+    w.className = 'kk-fx__word';
+    w.textContent = text;
+    w.style.left = x + 'px'; w.style.top = y + 'px';
+    w.style.color = color || '#FF8A3D';
+    box.appendChild(w);
+    setTimeout(function () { w.remove(); }, 1100);
+  }
+  function fxEmblem(glyph, x, y) {
+    if (!fxMotion() || !glyph) return;
+    var box = fxRoot(), e = document.createElement('b');
+    e.className = 'kk-fx__emblem';
+    e.textContent = glyph;
+    e.style.left = x + 'px'; e.style.top = y + 'px';
+    box.appendChild(e);
+    setTimeout(function () { e.remove(); }, 1500);
+  }
+  function fxFlash(kind) {
+    if (!fxMotion()) return;
+    var box = fxRoot(), f = document.createElement('i');
+    f.className = 'kk-fx__flash kk-fx__flash--' + (kind || 'gold');
+    box.appendChild(f);
+    setTimeout(function () { f.remove(); }, 760);
+  }
+
+  function fxBurst(area, o) {
+    o = o || {};
+    if (!fxMotion() || !document.body) return;
+    var t = fxTheme(area), pt = fxAnchor(o), n = Math.max(6, Math.min(40, o.count || 11));
+    var extra = o.extra || [];
+    var box = fxRoot();
+    for (var i = 0; i < n; i++) {
+      var ang = (i / n) * Math.PI * 2 + Math.random() * 0.55;
+      var rad = 28 + Math.random() * 40;
+      fxSpawn(box, {
+        x: pt.x, y: pt.y,
+        glyph: (extra.length && i % 3 === 0) ? extra[i % extra.length] : t.glyphs[i % t.glyphs.length],
+        color: t.colors[i % t.colors.length],
+        size: 13 + Math.random() * 11,
+        dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad - 12,
+        rot: Math.random() * 280 - 140, sc: 0.7 + Math.random() * 0.7,
+        delay: Math.round(Math.random() * 70), dur: 700
+      });
+    }
+    if (o.emblem) {
+      fxSpawn(box, {
+        x: pt.x, y: pt.y - 6, glyph: o.emblem, color: t.ring,
+        size: 26 + Math.random() * 8, dx: 0, dy: -34,
+        rot: Math.random() * 50 - 25, sc: 1.5, delay: 20, dur: 760
+      });
+    }
+    if (o.ring !== false) fxRing(pt.x, pt.y, t.ring, 24);
+    if (t.word && o.label) fxWord(String(o.label).slice(0, 4), pt.x, pt.y - 10, t.ring);
+  }
+
+  function fxFinale(area, o) {
+    o = o || {};
+    if (!fxMotion() || !document.body) return;
+    var t = fxTheme(area), box = fxRoot();
+    var W = window.innerWidth, H = window.innerHeight;
+    var cx = W / 2, cy = H * 0.4;
+    // 1) 위에서 쏟아지는 세 물결
+    [0, 220, 440].forEach(function (delay, w) {
+      for (var i = 0; i < 16; i++) {
+        fxSpawn(box, {
+          x: 30 + Math.random() * Math.max(40, W - 60), y: -24,
+          glyph: t.glyphs[(i + w) % t.glyphs.length],
+          color: t.colors[(i + w) % t.colors.length],
+          size: 14 + Math.random() * 15,
+          dx: Math.random() * 120 - 60, dy: H * (0.62 + Math.random() * 0.34),
+          rot: Math.random() * 720 - 360, sc: 0.8 + Math.random() * 0.7,
+          delay: delay + Math.round(Math.random() * 140), dur: 1450, fall: true
+        });
+      }
+    });
+    // 2) 가운데 폭발 + 고리 + 게임 그림
+    var extra = o.extra || [];
+    for (var i = 0; i < 20; i++) {
+      var ang = (i / 20) * Math.PI * 2 + Math.random() * 0.4;
+      var rad = 70 + Math.random() * 150;
+      fxSpawn(box, {
+        x: cx, y: cy,
+        glyph: (extra.length && i % 3 === 0) ? extra[i % extra.length] : t.glyphs[i % t.glyphs.length],
+        color: t.colors[i % t.colors.length],
+        size: 15 + Math.random() * 14,
+        dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad * 0.72,
+        rot: Math.random() * 400 - 200, sc: 1 + Math.random() * 0.8,
+        delay: 60 + Math.round(Math.random() * 120), dur: 1000
+      });
+    }
+    fxRing(cx, cy, t.ring, 46);
+    fxEmblem(o.emblem || t.glyphs[0], cx, cy);
+    if (o.label) fxWord(String(o.label).slice(0, 6), cx, cy + 54, t.ring);
+    fxFlash(t.flash);
+  }
+
   /* --------------------------------------------------------- storage bridge */
 
   var nativeSet = null;
@@ -873,6 +1049,7 @@
 
   function milestone() {
     sfx('fanfare');
+    fxBurst('home', { count: 20, ring: true });
     toast('별 ' + st.totalStars + '개를 모았어!', '정말 대단해');
   }
 
@@ -882,6 +1059,9 @@
     dayBucket(game.id).clears += 1;
     saveState();
     sfx('fanfare');
+    // 판을 깬 순간의 큰 피날레. 공용 훅을 쓰는 게임은 제 게임 안에서 같은 순간에 터뜨리므로
+    // (game-polish의 round) 여기서는 겹치지 않게 건너뛰고, 훅이 없는 화면만 여기서 축하한다.
+    if (!window.KkokkokPolish) fxFinale(game.area, { emblem: game.glyph });
     later(function () { toast('한 판 깼어!', '모두 별 ' + st.totalStars + '개'); }, 120);
   }
 
@@ -1184,6 +1364,7 @@
     box.hidden = false;
     box.classList.add('is-on');
     confetti(30);
+    fxBurst('home', { count: 22, ring: true, emblem: sticker.emoji });
     sfx('sticker');
     later(function () { try { $('kkRevealDone').focus(); } catch (e) {} }, 60);
   }
@@ -1541,7 +1722,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=13';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=15';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1607,6 +1788,28 @@
       resolve: weakResolve,
       list: weakList,
       clear: weakClear
+    },
+    fx: {
+      theme: FX,
+      burst: fxBurst,
+      finale: fxFinale,
+      ring: fxRing,
+      flash: fxFlash,
+      word: fxWord
+    },
+    speak: function (text, opt) {
+      // 읽어 줘야 하는 곳은 늘 같은 한국어 여성 목소리로: shared/voice.js
+      if (window.KkokkokVoice) return window.KkokkokVoice.speak(text, opt);
+      try {
+        if (!document.querySelector('script[data-kk-voice]')) {
+          var s = document.createElement('script');
+          s.src = SCRIPT_BASE + 'voice.js?v=15';
+          s.setAttribute('data-kk-voice', '');
+          s.onload = function () { if (window.KkokkokVoice) window.KkokkokVoice.speak(text, opt); };
+          document.head.appendChild(s);
+        }
+      } catch (e) { /* ignore */ }
+      return false;
     }
   };
 })();
