@@ -127,6 +127,17 @@ button, select { font: inherit; color: inherit; }
 .mat.seamless .pc.placed { opacity: 0; transition: opacity .55s ease .08s; }
 .alive .spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.8rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @keyframes liveSpark { 50% { transform: scale(1.35) rotate(18deg); opacity: .8; } }
+
+/* 고르기 화면: 테마 탭 + 캐릭터 카드 */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.tab { border: 0; border-radius: 999px; padding: 8px 16px; background: var(--sheet); color: #6A4A1C; font-size: clamp(.95rem, 2.3vw, 1.12rem); box-shadow: 0 3px 0 rgb(74 63 107 / .2); cursor: pointer; }
+.tab.on { background: var(--yolk); color: #3A2400; box-shadow: 0 3px 0 #C98410; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; width: 100%; }
+.pick { border: 0; padding: 6px 6px 8px; border-radius: 16px; background: var(--sheet); box-shadow: 0 4px 0 rgb(74 63 107 / .22); cursor: pointer; display: grid; gap: 4px; justify-items: center; }
+.pick:active { transform: translateY(2px); box-shadow: 0 2px 0 rgb(74 63 107 / .22); }
+.pick img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 11px; }
+.pick span { font-size: clamp(.9rem, 2.2vw, 1.05rem); color: #4A3F6B; }
+.pick .ok { color: #2FB57C; }
 </style>
 <style id="noSubs">/* 목소리만: 말한 내용을 글자로 띄우는 말풍선은 숨긴다 */ #bubble, #ask.ask__bubble { display: none !important; }</style>
 </head>
@@ -162,6 +173,8 @@ button, select { font: inherit; color: inherit; }
     <div class="big" aria-hidden="true">🧩</div>
     <h1>예준이 퍼즐</h1>
     <p>나무 판의 오목한 자리에 조각을 끼워 넣어요.<br>끌어다 놓거나, 조각을 톡 누르고 자리를 톡 누르세요.</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="pickGrid"></div>
     <button type="button" class="go" id="startBtn">시작!</button>
     <div class="parent">
       <label for="diff">난이도 <select id="diff"><option value="easy">쉬움 (4×4)</option><option value="normal">보통 (5×5 → 7×7)</option><option value="hard">어려움 (6×6 → 8×8)</option></select></label>
@@ -190,16 +203,28 @@ button, select { font: inherit; color: inherit; }
   };
   var LINES = { intro: '예준아, 조각을 맞는 자리에 끌어다 놓아 봐!', good0: '착!', good1: '잘했어!', good2: '딱 맞았네!', wrong: '음, 다른 자리일 것 같아!',
     hint: '반짝이는 조각을 반짝이는 자리에 놓아 봐!', win: '퍼즐을 다 맞췄어! 최고야!', solved: '벌써 맞춘 퍼즐이야! 다음 퍼즐로 가 볼까?', half: '반이나 맞췄어! 잘하고 있어!' };
-  var SCENES = [
-    { sky: ['#8FD3FF', '#E6F7FF'], ground: '#7CCB6B', main: ['🦁', '🐘', '🦒', '🐯', '🦓'], extra: ['🌳', '🌴', '☀️', '☁️', '🦋', '🌼'] },
-    { sky: ['#1B2A5C', '#5B4B9A'], ground: '#3A3F6B', main: ['🚀', '👽', '🛸', '🌍'], extra: ['⭐', '🌙', '🪐', '✨', '☄️', '🌟'] },
-    { sky: ['#5EC8F2', '#BDEBFF'], ground: '#F2D49B', main: ['🐳', '🐬', '🐙', '🐢'], extra: ['🐟', '🐠', '🦀', '🐚', '🌊', '⛵'] },
-    { sky: ['#FFD7A8', '#FFF1DA'], ground: '#E8A86B', main: ['🚒', '🚓', '🚌', '🚜', '🚂'], extra: ['🏠', '🌳', '🚦', '☁️', '🌻', '🎈'] },
-    { sky: ['#B9F0C9', '#F2FFF5'], ground: '#5FB36B', main: ['🐰', '🐻', '🦊', '🐼', '🐨'], extra: ['🍄', '🌷', '🐝', '🍓', '🌳', '🐞'] },
-    { sky: ['#FFC6DD', '#FFF0F6'], ground: '#F7A8C8', main: ['🦄', '🧁', '🎂', '🍰'], extra: ['🍭', '🍬', '🎀', '🌈', '⭐', '🍩'] },
-    { sky: ['#C9E7FF', '#FFFFFF'], ground: '#EAF4FF', main: ['⛄', '🐧', '🐻‍❄️'], extra: ['❄️', '🎄', '🌨️', '🧣', '⭐', '🎁'] },
-    { sky: ['#FFE08A', '#FFF7D6'], ground: '#A3D977', main: ['🦖', '🦕'], extra: ['🌋', '🌴', '🥚', '🌿', '☀️', '🪨'] }
-  ];
+  var TPLS = [], GROUPS = {}, group = '';
+  function tplOf(level) { return TPLS.length ? TPLS[((level % TPLS.length) + TPLS.length) % TPLS.length] : null; }
+  function imgOf(level) { var t = tplOf(level); return t ? 'templates/' + t.file : ''; }
+  function buildPick() {
+    var tabs = $('tabs'); tabs.replaceChildren();
+    var order = [];
+    TPLS.forEach(function (t) { if (order.indexOf(t.group) < 0) order.push(t.group); });
+    order.forEach(function (g) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'tab' + (g === group ? ' on' : ''); b.textContent = GROUPS[g].name;
+      b.addEventListener('click', function () { unlock(); group = g; buildPick(); }); tabs.appendChild(b);
+    });
+    var grid = $('pickGrid'); grid.replaceChildren();
+    TPLS.forEach(function (t, i) {
+      if (t.group !== group) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
+      var im = document.createElement('img'); im.src = 'templates/' + t.file; im.alt = t.name; im.loading = 'lazy';
+      var sp = document.createElement('span'); sp.textContent = t.name + (solved[i] ? ' ✓' : ''); if (solved[i]) sp.className = 'ok';
+      b.appendChild(im); b.appendChild(sp);
+      b.addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(i, true); });
+      grid.appendChild(b);
+    });
+  }
   var EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
 
   var audio = null, gain = null, cache = {}, playing = [], token = 0, bubbleT = 0;
@@ -218,36 +243,25 @@ button, select { font: inherit; color: inherit; }
   window.KkGame = { setLevel: function (l) { pos = l; }, level: function () { return pos; }, solved: function () { return solved; }, diff: function () { return state.diff; } };
   function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function gridFor(level) { level = (window.KkJourney && window.KkJourney.isBoss(level)) ? level + 4 : level; if (state.diff === 'easy') return 4; if (state.diff === 'hard') return level < 8 ? 6 : level < 18 ? 7 : 8; return level < 6 ? 5 : level < 14 ? 6 : 7; }
-  // draws this level's picture: sky, ground, one big friend and a few small things
-  function paint(level) {
-    var R = rng(level * 9173 + 77), sc = SCENES[Math.floor(R() * SCENES.length)], S = 720, c = document.createElement('canvas'); c.width = c.height = S;
-    var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, S); g.addColorStop(0, sc.sky[0]); g.addColorStop(1, sc.sky[1]); x.fillStyle = g; x.fillRect(0, 0, S, S);
-    x.fillStyle = sc.ground; x.beginPath(); x.moveTo(0, S * .72); x.quadraticCurveTo(S * .3, S * (.6 + R() * .1), S * .55, S * .7); x.quadraticCurveTo(S * .8, S * (.78 + R() * .06), S, S * .68); x.lineTo(S, S); x.lineTo(0, S); x.fill();
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    var spots = [[.15, .15], [.5, .1], [.85, .16], [.12, .5], [.88, .48], [.2, .86], [.8, .88], [.5, .9]];
-    spots.forEach(function (p, i) { if (R() < .85) { x.font = Math.round(S * (.1 + R() * .06)) + 'px ' + EMOJI; x.fillText(sc.extra[Math.floor(R() * sc.extra.length)], S * p[0], S * p[1]); } });
-    x.font = Math.round(S * .44) + 'px ' + EMOJI; x.fillText(sc.main[Math.floor(R() * sc.main.length)], S * .5, S * .52);
-    x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 10; x.strokeRect(5, 5, S - 10, S - 10);
-    return c.toDataURL('image/png');
-  }
   var P = null, drag = null, selected = -1, lastAct = 0;
-  function weakOf() { return { game: 'puzzle', key: 'n' + P.n, label: '퍼즐 ' + P.n + '×' + P.n, area: 'space' }; }
+  function weakOf() { return { game: 'puzzle', key: P.t ? P.t.id : 'n' + P.n, label: '퍼즐: ' + (P.t ? P.t.name : '') + ' ' + P.n + '×' + P.n, area: 'space' }; }
   function open(p, announce) {
-    pos = Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
+    pos = TPLS.length ? ((p % TPLS.length) + TPLS.length) % TPLS.length : Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
     $('mat').classList.remove('done', 'seamless');
     var oldSeam = $('mat').querySelector('.solved-pic'); if (oldSeam) oldSeam.remove();
     var oldLive = $('mat').querySelector('.alive'); if (oldLive) oldLive.remove();
     var n = gridFor(pos), R = rng(pos * 31 + n), order = []; for (var i = 0; i < n * n; i++) order.push(i);
     for (var k = order.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = order[k]; order[k] = order[j]; order[j] = t; }
-    P = { n: n, img: paint(pos), order: order, placed: {}, said: false, hinted: false };
+    var t = tplOf(pos);
+    P = { n: n, t: t, img: imgOf(pos), order: order, placed: {}, said: false, hinted: false };
     if (solved[pos]) order.forEach(function (i) { P.placed[i] = 1; });
-    selected = -1; lastAct = performance.now(); layout(); renderBar();
+    selected = -1; lastAct = performance.now(); layout(); renderBar(); buildPick();
     if (pol()) pol().reset();
     if (announce) speak([solved[pos] ? 'solved' : 'intro']);
   }
   function renderBar() {
     $('starCount').textContent = state.stars;
-    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = '퍼즐 ' + (pos + 1) + (solved[pos] ? ' ✓' : ''); lt.appendChild(b); lt.appendChild(document.createTextNode(' · ' + P.n + '×' + P.n));
+    var lt = $('levelText'); lt.replaceChildren(); var b = document.createElement('b'); b.textContent = (P && P.t ? P.t.name : '퍼즐') + (solved[pos] ? ' ✓' : ''); lt.appendChild(b); lt.appendChild(document.createTextNode(' · ' + P.n + '×' + P.n));
     $('prevBtn').disabled = pos <= 0;
     var done = Object.keys(P.placed).length, all = P.n * P.n;
     $('progress').textContent = done + ' / ' + all;
@@ -363,14 +377,14 @@ button, select { font: inherit; color: inherit; }
     $('mat').insertBefore(seam, $('mat').firstChild);
     setTimeout(function () { $('mat').classList.add('seamless'); }, 650);
     // 그림이 숨 쉬듯 커졌다 작아지고, 그림 속 친구들이 통통 뛰어 지나간다
-    var R0 = rng(pos * 9173 + 77), sc = SCENES[Math.floor(R0() * SCENES.length)], live = document.createElement('div'); live.className = 'alive';
+    var g = (P.t && GROUPS[P.t.group]) || { live: ['✨', '⭐'] }, live = document.createElement('div'); live.className = 'alive';
     live.style.backgroundImage = 'url(' + P.img + ')';
-    sc.main.slice(0, 3).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'hopper'; f.textContent = e; f.style.animationDelay = (k * .45) + 's'; f.style.bottom = (8 + k * 9) + '%'; live.appendChild(f); });
-    sc.extra.slice(0, 4).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'floaty'; f.textContent = e; f.style.left = (12 + k * 22) + '%'; f.style.animationDelay = (k * .3) + 's'; live.appendChild(f); });
+    g.live.slice(0, 2).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'hopper'; f.textContent = e; f.style.animationDelay = (k * .45) + 's'; f.style.bottom = (8 + k * 9) + '%'; live.appendChild(f); });
+    g.live.slice(0, 3).forEach(function (e, k) { var f = document.createElement('span'); f.className = 'floaty'; f.textContent = e; f.style.left = (12 + k * 26) + '%'; f.style.animationDelay = (k * .3) + 's'; live.appendChild(f); });
     for (var s2 = 0; s2 < 7; s2++) { var sp = document.createElement('span'); sp.className = 'spark'; sp.textContent = ['✨', '⭐', '✦', '🌟'][s2 % 4]; sp.style.left = (8 + Math.random() * 84) + '%'; sp.style.top = (10 + Math.random() * 76) + '%'; sp.style.animationDelay = (Math.random() * 1.1).toFixed(2) + 's'; live.appendChild(sp); }
     $('mat').appendChild(live);
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = '퍼즐 ' + (pos + 1) + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
+    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('winPic').src = P.img; $('winText').textContent = (P.t ? P.t.name : '퍼즐') + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
       if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 4000);
   }
 
@@ -386,11 +400,23 @@ button, select { font: inherit; color: inherit; }
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (P) layout(); });
-  open(pos, false);
+  (window.KK_PUZZLE ? Promise.resolve(window.KK_PUZZLE) : new Promise(function (res, rej) {
+    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=1';
+    sc.onload = function () { window.KK_PUZZLE ? res(window.KK_PUZZLE) : rej(new Error('list')); };
+    sc.onerror = function () { rej(new Error('list')); };
+    document.head.appendChild(sc);
+  })).then(function (m) {
+    GROUPS = m.groups; TPLS = m.templates;
+    var u = (location.search.match(/[?&]t=([^&]+)/) || [])[1];
+    if (u) { var want = decodeURIComponent(u); TPLS.forEach(function (t, i) { if (t.id === want) pos = i; }); }
+    pos = ((pos % TPLS.length) + TPLS.length) % TPLS.length;
+    group = TPLS[pos].group;
+    buildPick();
+    open(pos, false);
+  }).catch(function () { /* 목록을 못 읽으면 빈 화면 대신 시작 단추만 */ });
   if (/[?&]test\b/.test(location.search)) window.__kk = { get P() { return P; }, place: place, get selected() { return selected; }, tapPiece: tapPiece, get mat() { return $('mat'); } };
 })();
 </script>
 <script src="../../shared/app-shell.js?v=17" defer></script>
-<script src="../../shared/journey.js?v=10" defer></script>
 </body>
 </html>
