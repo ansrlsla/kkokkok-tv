@@ -209,6 +209,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 <script>
 (function () {
   'use strict';
+  window.addEventListener('error', function (e) { window.__err = (e.message || '') + ' @' + (e.lineno || 0) + ':' + (e.colno || 0); });
   var $ = function (id) { return document.getElementById(id); };
   var pol = function () { return window.KkokkokPolish; };
   var store = {
@@ -385,6 +386,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       var img = new Image();
       img.onload = function () {
+        try {
         W = img.naturalWidth; H = img.naturalHeight;
         ink.width = W; ink.height = H;
         ictx.clearRect(0, 0, W, H); ictx.drawImage(img, 0, 0);
@@ -399,6 +401,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
         paint.width = W; paint.height = H; pctx.clearRect(0, 0, W, H);
         undoStack = []; updateUndo(); buildLabels();
         layout(); dirty = true;
+        } catch (err) { window.__err = 'load: ' + err.message; }
         res();
       };
       img.onerror = function () { rej(new Error('template')); };
@@ -612,7 +615,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       if (announce) speak(['intro']);
       else if (state.done[t.id]) speak(['solved']);
       buildPick();
-    });
+    }, function () { window.__err = 'template load failed'; });
   }
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* 무시 */ } }
 
