@@ -63,6 +63,39 @@
   var GAME_BY_ID = {}, GAME_BY_PREFIX = {};
   GAMES.forEach(function (g) { GAME_BY_ID[g.id] = g; GAME_BY_PREFIX[g.prefix] = g; });
 
+  /* 만 4세(2022년 3월생)에게는 아직 이른 놀이: 홈에서 잠그고, 부모님이 곱하기를 풀면 열린다.
+     곱하기 문제는 포켓몬 스티커북의 부모님 잠금과 같은 방식(3~9단). */
+  var LOCKED_GAMES = { jamo: 1, add10: 1, sudoku: 1, seesaw: 1, tangram: 1, story: 1, robot: 1 };
+  var LOCK_ORDER = ['jamo', 'add10', 'sudoku', 'seesaw', 'tangram', 'story', 'robot'];
+  var LOCK_WHY = {
+    jamo: '자음·모음 규칙이 필요해요', add10: '더하기·빼기가 들어 있어요', sudoku: '논리 규칙을 따져야 해요',
+    seesaw: '무게를 비슷하게 맞추는 생각이 필요해요', tangram: '공간을 돌려 맞추기가 어려워요',
+    story: '이야기 순서를 스스로 정해야 해요', robot: '차례대로 명령을 짜는 놀이예요'
+  };
+  // 같은 영역 안에서 쉬운 놀이부터 차례로 보여 주기 위한 순서
+  var RANK = {
+    match: 1, listen: 2, firstsound: 3, hangul: 4, jamo: 5,
+    count: 1, compare: 2, pattern: 3, seesaw: 4, add10: 5, sudoku: 6,
+    memory: 1, simon: 2, missing: 3, gonogo: 4, spot: 5,
+    maze: 1, puzzle: 2, mirror: 3, tangram: 4,
+    sort: 1, story: 2, robot: 3,
+    color: 1
+  };
+  var UNLOCK_KEY = 'kkokkok.unlocked';
+  function unlockedIds() {
+    try { var v = JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function saveUnlocked(ids) { try { localStorage.setItem(UNLOCK_KEY, JSON.stringify(ids)); } catch (e) { /* ignore */ } }
+  function isLocked(g) { return !!(g && LOCKED_GAMES[g.id]) && unlockedIds().indexOf(g.id) < 0; }
+  function unlockGame(id) {
+    var ids = unlockedIds();
+    if (ids.indexOf(id) < 0) { ids.push(id); saveUnlocked(ids); }
+  }
+  function relockGame(id) {
+    saveUnlocked(unlockedIds().filter(function (x) { return x !== id; }));
+  }
+  function gameRank(g) { return RANK[g.id] || 99; }
+
   var CATS = [
     { id: 'dino',  name: '공룡',      emoji: '🦖' },
     { id: 'car',   name: '탈것',      emoji: '🚗' },
@@ -925,6 +958,14 @@
     box.hidden = false;
     box.href = gameHref(last);
     $('kkResumeName').textContent = last.name;
+    if (!box.__kkGateBound) {
+      box.__kkGateBound = true;
+      box.addEventListener('click', function (e) {
+        var g = box.__kkGame;
+        if (g && isLocked(g)) { e.preventDefault(); openLockGate(g); }
+      });
+    }
+    box.__kkGame = last;
   }
 
   /* The whole shelf, every area open at once: one round pastel bubble per area with its
@@ -938,6 +979,12 @@
       var area = AREAS[a];
       var list = GAMES.filter(function (g) { return g.area === a; });
       if (!list.length) return;
+      // 쉬운 놀이부터, 잠근 놀이는 맨 뒤로
+      list.sort(function (x, y) {
+        var lx = isLocked(x) ? 1 : 0, ly = isLocked(y) ? 1 : 0;
+        if (lx !== ly) return lx - ly;
+        return gameRank(x) - gameRank(y);
+      });
       host.appendChild(h('section', {
         class: 'kk-group', 'data-area': a, 'aria-labelledby': 'kkGroup-' + a,
         style: { '--c': area.color, '--tint': area.tint }
@@ -956,15 +1003,98 @@
 
   function gameCard(g) {
     var stars = starsOf(g);
+    var locked = isLocked(g);
     var glyph = h('span', { class: 'kk-game__glyph', style: { '--tile': g.tile } });
     if (g.img) glyph.appendChild(h('img', { src: g.img, alt: '' }));
     else glyph.textContent = g.glyph;
+    if (locked) glyph.appendChild(h('span', { class: 'kk-game__lock', 'aria-hidden': 'true', text: '🔒' }));
     var card = h('a', {
-      class: 'kk-game', href: gameHref(g),
-      'aria-label': g.name + (stars > 0 ? ', 별 ' + stars + '개' : '')
+      class: 'kk-game' + (locked ? ' kk-game--locked' : ''), href: gameHref(g),
+      'aria-label': g.name + (locked ? ', 잠긴 놀이, 부모님 확인 필요' : (stars > 0 ? ', 별 ' + stars + '개' : ''))
     }, [glyph, h('span', { class: 'kk-game__name', text: g.name })]);
-    if (stars > 0) card.appendChild(h('span', { class: 'kk-game__stars', 'aria-hidden': 'true', text: '⭐' + stars }));
+    if (locked) {
+      card.appendChild(h('span', { class: 'kk-game__locktag', 'aria-hidden': 'true', text: '곱하기로 열기' }));
+      card.addEventListener('click', function (e) {
+        e.preventDefault();
+        openLockGate(g);
+      });
+    } else if (stars > 0) {
+      card.appendChild(h('span', { class: 'kk-game__stars', 'aria-hidden': 'true', text: '⭐' + stars }));
+    }
     return card;
+  }
+
+  /* 홈에서 잠긴 놀이를 누를 때: 3~9단 곱하기를 풀면 그 놀이가 열리고 바로 들어간다 */
+  var gateEl = null, gateGame = null, gateAnswer = 0, gateEntry = null;
+  function buildGate() {
+    if (gateEl) return gateEl;
+    gateEntry = h('input', {
+      class: 'kk-gate__input', type: 'number', inputmode: 'numeric', pattern: '[0-9]*',
+      placeholder: '정답', autocomplete: 'off', 'aria-label': '곱하기 정답'
+    });
+    var q = h('div', { class: 'kk-gate__q', id: 'kkGateQ' });
+    var why = h('p', { class: 'kk-gate__why', id: 'kkGateWhy' });
+    var err = h('div', { class: 'kk-gate__err', id: 'kkGateErr', role: 'status' });
+    var cancel = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--cancel', text: '취소' });
+    var ok = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--ok', text: '확인' });
+    gateEl = h('div', { class: 'kk-gate', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kkGateTitle' }, [
+      h('div', { class: 'kk-gate__box' }, [
+        h('h3', { class: 'kk-gate__title', id: 'kkGateTitle', text: '🔒 엄마·아빠 확인' }),
+        why, q, gateEntry, err,
+        h('div', { class: 'kk-gate__row' }, [cancel, ok])
+      ])
+    ]);
+    cancel.addEventListener('click', closeGate);
+    ok.addEventListener('click', submitGate);
+    gateEntry.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitGate(); });
+    document.body.appendChild(gateEl);
+    return gateEl;
+  }
+  function newGateQuestion() {
+    var a = 3 + Math.floor(Math.random() * 7);
+    var b = 3 + Math.floor(Math.random() * 7);
+    gateAnswer = a * b;
+    var q = $('kkGateQ');
+    if (q) q.textContent = a + ' × ' + b + ' = ?';
+  }
+  function openLockGate(g) {
+    buildGate();
+    gateGame = g;
+    newGateQuestion();
+    var why = $('kkGateWhy'), err = $('kkGateErr');
+    if (why) why.textContent = '「' + g.name + '」은(는) 조금 어려운 놀이예요. ' + (LOCK_WHY[g.id] || '') + ' 곱하기를 풀면 열려요.';
+    if (err) err.textContent = '';
+    gateEntry.value = '';
+    gateEl.hidden = false;
+    later(function () { try { gateEntry.focus(); } catch (e) { /* ignore */ } }, 60);
+  }
+  var gateTries = 0;
+  function closeGate() {
+    if (!gateEl) return;
+    gateEl.hidden = true;
+    gateGame = null;
+    gateTries = 0;
+  }
+  function submitGate() {
+    if (!gateGame) return;
+    var v = Number(String(gateEntry.value || '').replace(/[^0-9]/g, ''));
+    var err = $('kkGateErr');
+    if (v === gateAnswer) {
+      var g = gateGame;
+      unlockGame(g.id);
+      gateEntry.value = '';
+      closeGate();
+      sfx('fanfare');
+      toast('「' + g.name + '」 놀이를 열었어요!', '부모님 확인 완료');
+      renderHome();
+      later(function () { location.href = gameHref(g); }, 420);
+      return;
+    }
+    gateTries += 1;
+    if (err) err.textContent = v ? '음… 다시 해 볼까요?' : '정답을 적어 주세요.';
+    gateEntry.value = '';
+    try { gateEntry.focus(); } catch (e) { /* ignore */ }
+    if (gateTries >= 3) { gateTries = 0; newGateQuestion(); if (err) err.textContent = '새 문제로 다시 풀어 봐요.'; }
   }
 
   /* ------------------------------------------------------------- sticker UI */
@@ -1136,6 +1266,30 @@
       statTile(clearsToday + '판', '오늘 깬 판'),
       statTile('⭐' + st.totalStars, '모은 별 전체')
     ]));
+
+    body.appendChild(h('h3', { text: '어려운 놀이 잠금 (만 4세 기준)' }));
+    body.appendChild(h('p', { class: 'kk-pd__empty', text: '로봇·스토리·스도쿠처럼 규칙을 따져야 하는 놀이는 홈에서 자물쇠로 가려 둡니다. 열 때는 곱하기를 풀어야 해요.' }));
+    var lockBox = h('div', { class: 'kk-pd__locks' });
+    LOCK_ORDER.forEach(function (id) {
+      var g = GAME_BY_ID[id];
+      if (!g) return;
+      var locked = isLocked(g);
+      var row = h('div', { class: 'kk-pd__lock' + (locked ? ' is-locked' : '') }, [
+        h('span', { class: 'kk-pd__lock-ico', 'aria-hidden': 'true', text: locked ? '🔒' : '🔓' }),
+        h('span', { class: 'kk-pd__lock-name', text: g.name }),
+        h('em', { class: 'kk-pd__lock-state', text: locked ? '잠김' : '열림' })
+      ]);
+      var btn = h('button', { type: 'button', class: 'kk-pd__lock-btn', text: locked ? '열기' : '다시 잠그기' });
+      btn.addEventListener('click', function () {
+        if (locked) unlockGame(id); else relockGame(id);
+        sfx('tap');
+        renderParent();
+        renderHome();
+      });
+      row.appendChild(btn);
+      lockBox.appendChild(row);
+    });
+    body.appendChild(lockBox);
 
     body.appendChild(h('h3', { text: '영역 균형 (최근 7일)' }));
     var counts = {}, total = 0, max = 0;
@@ -1359,7 +1513,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=11';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=12';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
