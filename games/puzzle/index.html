@@ -67,6 +67,7 @@ button, select { font: inherit; color: inherit; }
 @media (orientation: portrait) { .table { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); justify-items: center; } }
 @media (max-width: 480px) { .table { padding-bottom: 66px; } }
 .app { grid-template-columns: minmax(0, 1fr); }
+.table.solo { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 
 /* 나무 판: 두툼한 테두리와 나무결, 그 안에 오목한 판 */
 .board { position: relative; width: calc(var(--bw, 560px) + var(--fr, 16px) * 2); height: calc(var(--bw, 560px) + var(--fr, 16px) * 2);
@@ -247,6 +248,7 @@ button, select { font: inherit; color: inherit; }
   function weakOf() { return { game: 'puzzle', key: P.t ? P.t.id : 'n' + P.n, label: '퍼즐: ' + (P.t ? P.t.name : '') + ' ' + P.n + '×' + P.n, area: 'space' }; }
   function open(p, announce) {
     pos = TPLS.length ? ((p % TPLS.length) + TPLS.length) % TPLS.length : Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
+    $('table').classList.remove('solo');
     $('mat').classList.remove('done', 'seamless');
     var oldSeam = $('mat').querySelector('.solved-pic'); if (oldSeam) oldSeam.remove();
     var oldLive = $('mat').querySelector('.alive'); if (oldLive) oldLive.remove();
@@ -371,7 +373,7 @@ button, select { font: inherit; color: inherit; }
   setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && P && performance.now() - lastAct > 20000) giveHint(); }, 1000);
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
-    $('mat').classList.add('done');
+    $('mat').classList.add('done'); $('table').classList.add('solo');
     // 조각 선이 사라지며 완성된 그림 한 장이 되고, 그 그림이 살아 움직인다
     var seam = document.createElement('div'); seam.className = 'solved-pic'; seam.style.backgroundImage = 'url(' + P.img + ')';
     $('mat').insertBefore(seam, $('mat').firstChild);
