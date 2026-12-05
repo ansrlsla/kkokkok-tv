@@ -343,7 +343,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var d = inkData.data, N = W * H, lab = new Int32Array(N).fill(-1), q = new Int32Array(N), n = 0;
     for (var s = 0; s < N; s++) {
       if (lab[s] >= 0) continue;
-      if (d[s * 4 + 3] > 110) { lab[s] = -2; continue; }     // 검은 선
+      if (d[s * 4 + 3] > 45) { lab[s] = -2; continue; }      // 검은 선
       var head = 0, tail = 0; q[tail++] = s; lab[s] = n;
       while (head < tail) {
         var k = q[head++], x = k % W;
@@ -529,7 +529,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   function coverage() {
     try {
       var d = pctx.getImageData(0, 0, W, H).data; var a = inkData.data; var hit = 0, total = 0;
-      for (var i = 0; i < d.length; i += 4 * 7) { if (a[i + 3] > 110) continue; total++; if (d[i + 3] > 30) hit++; }
+      for (var i = 0; i < d.length; i += 4 * 7) { if (a[i + 3] > 45) continue; total++; if (d[i + 3] > 30) hit++; }
       return total ? hit / total : 0;
     } catch (e) { return 0; }
   }
@@ -668,7 +668,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       paintAt: function (fx, fy) { var x = fx * W, y = fy * H; snapshot(); stamp(x, y); dirty = true; },
       stroke: function (a, b, n) { n = n || 30; snapshot(); for (var i = 0; i <= n; i++) { var t = i / n; stamp(a[0] * W + (b[0] - a[0]) * W * t, a[1] * H + (b[1] - a[1]) * H * t); } dirty = true; },
       fill: function (fx, fy) { snapshot(); var ok = bucketAt(fx * W, fy * H); dirty = true; return ok; },
-      coverage: coverage, undo: undo, live: function () { return composeImage(); }
+      coverage: coverage, undo: undo, live: function () { return composeImage(); }, regions: function () { return labelN; }
     };
   }
 })();
