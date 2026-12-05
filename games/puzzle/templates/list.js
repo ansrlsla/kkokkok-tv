@@ -78,6 +78,12 @@ window.KK_PUZZLE = {
    "file": "sw-jett.png?v=19"
   },
   {
+   "id": "sw-ace",
+   "group": "sw",
+   "name": "에이스",
+   "file": "sw-ace.png?v=19"
+  },
+  {
    "id": "sw-ari",
    "group": "sw",
    "name": "아리",

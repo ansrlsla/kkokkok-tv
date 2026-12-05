@@ -106,6 +106,13 @@ window.KK_COLOR = {
    "ref": "../puzzle/templates/sw-jett.png?v=19"
   },
   {
+   "id": "sw-ace",
+   "group": "sw",
+   "name": "에이스",
+   "file": "sw-ace.png?v=19",
+   "ref": "refs/sw-ace.png?v=19"
+  },
+  {
    "id": "sw-paul",
    "group": "sw",
    "name": "봉반장",
