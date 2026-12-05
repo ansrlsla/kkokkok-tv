@@ -549,7 +549,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   requestAnimationFrame(function () { if (Lv) build(); });
   if (/[?&]test\b/.test(location.search)) window.__kk = { get Lv() { return Lv; }, get G() { return G; }, make: function (lv) { var m = makeLevel(lv); return { n: m.n, colors: m.cols.length, scene: m.scene.name }; },
     regionPoint: function (r) { var rect = cv.getBoundingClientRect(); return { x: rect.left + G.x + Lv.lx[r] * G.s, y: rect.top + G.y + Lv.ly[r] * G.s }; },
-    select: function (n) { sel = n; renderPal(); }, current: function () { return sel; }, done: function () { return Lv.done; }, undo: undo };
+    select: function (n) { sel = n; renderPal(); }, current: function () { return sel; }, done: function () { return Lv.done; }, undo: undo, live: function () { liveArt(); } };
 })();
 </script>
 <script src="../../shared/app-shell.js?v=9" defer></script>
