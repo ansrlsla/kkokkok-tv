@@ -1,12 +1,12 @@
 /* 꼭꼭 놀이터 — shared app shell.
  *
  * One engine for the whole app:
- *   - the home screen (index.html) renders the daily adventure, the sticker book, the
- *     area-filtered game shelf and the parent dashboard from here;
+ *   - the home screen (index.html) renders the sticker book, the pastel game shelf (every
+ *     area open at once) and the parent dashboard from here;
  *   - every game page (games/<id>/index.html, maze/index.html) loads this file with
  *     <script src="../../shared/app-shell.js" defer>, and it silently watches the game's
- *     own localStorage ('kk<game>.*') so a cleared level lands in the daily mission and the
- *     unified star total, then shows a mascot toast and plays a short Web Audio chime.
+ *     own localStorage ('kk<game>.*') so a cleared level lands in the unified star total,
+ *     then shows a mascot toast and plays a short Web Audio chime.
  *
  * Nothing here changes how a game runs: the games keep their own keys, their own stars and
  * their own win screens. We only read (and react to) what they already write.
@@ -17,7 +17,6 @@
 
   var KEY = 'kkokkok_app_v1';
   var STICKER_EVERY = 3;            // one sticker for every 3 stars collected
-  var MISSION_BONUS = 3;            // stars for finishing all three steps of the day
   var scriptEl = document.currentScript;
   var SCRIPT_BASE = scriptEl && scriptEl.src ? scriptEl.src.replace(/[^/]*$/, '') : 'shared/';
 
@@ -154,19 +153,6 @@
   function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
   function todayKey() { return dateKey(new Date()); }
   function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
-  function hashStr(s) {
-    var x = 2166136261;
-    for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); }
-    return x >>> 0;
-  }
-  function mulberry(seed) {
-    return function () {
-      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
   function dayLabel(ts) {
     if (!ts) return '아직 없음';
     var now = new Date(), then = new Date(ts);
@@ -187,7 +173,6 @@
       totalStars: 0, mirror: {}, stats: {}, days: {},
       weakItems: {},
       stickers: {}, lastUnlocked: null,
-      dailyDate: '', dailyTasks: [], dailyBonus: false, dailyNonce: 0,
       settings: { sound: true }
     };
   }
@@ -199,7 +184,6 @@
       for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k) && raw[k] !== undefined) s[k] = raw[k];
       s.settings = raw.settings && typeof raw.settings === 'object' ? raw.settings : { sound: true };
       if (typeof s.settings.sound !== 'boolean') s.settings.sound = true;
-      if (!Array.isArray(s.dailyTasks)) s.dailyTasks = [];
       if (!s.mirror || typeof s.mirror !== 'object') s.mirror = {};
       if (!s.stats || typeof s.stats !== 'object') s.stats = {};
       if (!s.days || typeof s.days !== 'object') s.days = {};
@@ -347,68 +331,6 @@
     return total;
   }
 
-  function pickDaily() {
-    var seed = hashStr(todayKey() + '|' + (st.dailyNonce || 0) + '|v1');
-    var rnd = mulberry(seed);
-    function pickIn(area) {
-      var list = GAMES.filter(function (g) { return g.area === area && !g.noMission; });
-      return list[Math.floor(rnd() * list.length) % list.length];
-    }
-    var first = pickIn('hangul');
-    var second = pickIn('number');
-    // the third step goes to whichever of the four other areas has been played least,
-    // so the week stays balanced instead of always circling the same favourite game
-    var rest = ['memory', 'space', 'think', 'art'].slice();
-    var scores = {};
-    rest.forEach(function (a) { scores[a] = areaPlays(a, 30); });
-    rest.sort(function (a, b) {
-      if (scores[a] !== scores[b]) return scores[a] - scores[b];
-      return (hashStr(todayKey() + a) % 1000) - (hashStr(todayKey() + b) % 1000);
-    });
-    var third = pickIn(rest[0] || 'space');
-    var picked = [first, second, third].filter(Boolean);
-    var seen = {};
-    picked = picked.filter(function (g) { if (seen[g.id]) return false; seen[g.id] = 1; return true; });
-    GAMES.forEach(function (g) {
-      if (picked.length >= 3 || seen[g.id]) return;
-      if (['hangul', 'number', 'memory', 'space', 'think', 'art'].indexOf(g.area) >= 0) { picked.push(g); seen[g.id] = 1; }
-    });
-    return picked.slice(0, 3).map(function (g) {
-      return { gameId: g.id, area: g.area, done: false, at: null };
-    });
-  }
-
-  function ensureDaily() {
-    var today = todayKey();
-    if (st.dailyDate !== today || !Array.isArray(st.dailyTasks) || st.dailyTasks.length !== 3 ||
-        st.dailyTasks.some(function (t) { return !GAME_BY_ID[t.gameId]; })) {
-      st.dailyDate = today;
-      st.dailyTasks = pickDaily();
-      st.dailyBonus = false;
-      saveState();
-    }
-  }
-
-  function taskFor(gameId) {
-    for (var i = 0; i < st.dailyTasks.length; i++) if (st.dailyTasks[i].gameId === gameId) return st.dailyTasks[i];
-    return null;
-  }
-  function doneCount() { return st.dailyTasks.filter(function (t) { return t.done; }).length; }
-
-  function markTaskDone(gameId) {
-    var t = taskFor(gameId);
-    if (!t || t.done) return null;
-    t.done = true;
-    t.at = Date.now();
-    saveState();
-    if (doneCount() >= 3 && !st.dailyBonus) {
-      st.dailyBonus = true;
-      addStars(MISSION_BONUS);
-      return 'bonus';
-    }
-    return 'step';
-  }
-
   /* -------------------------------------------------------------- stickers */
 
   function ownedCount() { return Object.keys(st.stickers).length; }
@@ -426,14 +348,6 @@
     st.lastUnlocked = s.id;
     saveState();
     return s;
-  }
-
-  function resetToday() {
-    st.dailyNonce = (st.dailyNonce || 0) + 1;
-    st.dailyTasks = pickDaily();
-    st.dailyBonus = false;
-    st.dailyDate = todayKey();
-    saveState();
   }
 
   function resetAll() {
@@ -708,18 +622,9 @@
     var s = statFor(game.id);
     s.clears = clearsOf(game);
     dayBucket(game.id).clears += 1;
-    var res = markTaskDone(game.id);
     saveState();
-    if (res === 'bonus') {
-      sfx('fanfare');
-      confetti(26);
-      later(function () { toast('오늘의 모험 완성! 보너스 ⭐' + MISSION_BONUS, '모두 별 ' + st.totalStars + '개'); }, 120);
-    } else if (res === 'step') {
-      sfx('fanfare');
-      later(function () { toast('모험 ' + doneCount() + '/3 단계 완료!', '모두 별 ' + st.totalStars + '개'); }, 120);
-    } else {
-      sfx('chime');
-    }
+    sfx('fanfare');
+    later(function () { toast('한 판 깼어!', '모두 별 ' + st.totalStars + '개'); }, 120);
   }
 
   /* ------------------------------------------------------------- game chrome */
@@ -768,7 +673,6 @@
 
   /* --------------------------------------------------------------- home page */
 
-  var currentFilter = 'all';
   var openSheets = [];
   var gate = { a: 0, b: 0, tries: 0, lockedUntil: 0, unlockedAt: 0 };
 
@@ -795,35 +699,20 @@
   function starsLabel(n) { return '⭐ ' + n; }
 
   function renderHome() {
-    ensureDaily();
-    var done = doneCount();
     var credits = stickerCredits();
 
     $('kkStars').textContent = st.totalStars;
-    $('kkMissionCount').textContent = done + '/3';
-    var missionPill = $('kkMissionPill');
-    if (missionPill) {
-      missionPill.classList.toggle('is-done', done >= 3);
-      missionPill.setAttribute('title', done >= 3 ? '오늘의 모험을 다 했어요!' : '오늘의 모험 ' + done + '/3');
-    }
     var badge = $('kkStickerBadge');
     if (badge) {
       badge.hidden = credits < 1;
       badge.textContent = credits > 0 ? String(credits) : '';
     }
-    var greeting = $('kkGreeting'), sub = $('kkGreetSub');
+    var greeting = $('kkGreeting');
     if (greeting) {
-      greeting.textContent = st.totalStars >= 10 ? '예준아, 오늘도 놀자!' : (done >= 3 ? '예준아, 모험 끝났어!' : '예준아, 뭐 하고 놀까?');
-    }
-    if (sub) {
-      sub.textContent = done >= 3
-        ? '오늘 모험을 다 했어! 하고 싶은 놀이를 더 해도 좋아 🎉'
-        : (done > 0 ? '오늘의 모험 ' + done + '/3, 조금만 더!' : '오늘의 3단계 모험부터 시작해 볼까?');
+      greeting.textContent = st.totalStars >= 10 ? '예준아, 오늘도 놀자!' : '예준아, 뭐 하고 놀까?';
     }
     renderResume();
-    renderDaily();
-    renderChips();
-    renderGrid();
+    renderGroups();
   }
 
   function renderResume() {
@@ -840,119 +729,44 @@
     $('kkResumeName').textContent = last.name;
   }
 
-  function renderDaily() {
-    var list = $('kkSteps');
-    if (!list) return;
-    list.replaceChildren();
-    st.dailyTasks.forEach(function (task, i) {
-      var g = GAME_BY_ID[task.gameId];
-      if (!g) return;
-      var area = AREAS[g.area];
-      var glyph = h('span', { class: 'kk-step__glyph', style: { '--tile': g.tile } });
-      if (g.img) glyph.appendChild(h('img', { src: g.img, alt: '' }));
-      else glyph.textContent = g.glyph;
-      var card = h('a', { class: 'kk-step__card', href: gameHref(g), 'aria-label': (i + 1) + '단계 ' + g.name }, [
-        glyph,
-        h('span', { class: 'kk-step__meta' }, [
-          h('span', { class: 'kk-step__name', text: g.name }),
-          h('span', { class: 'kk-step__area', text: area.name + (task.done ? ' · 완료!' : '') })
+  /* The whole shelf, every area open at once: one round pastel bubble per area with its
+     games inside, so a five-year-old sees all of them and just taps the one he wants.
+     No tabs and nothing to switch before playing. */
+  function renderGroups() {
+    var host = $('kkGroups');
+    if (!host) return;
+    host.replaceChildren();
+    AREA_ORDER.forEach(function (a) {
+      var area = AREAS[a];
+      var list = GAMES.filter(function (g) { return g.area === a; });
+      if (!list.length) return;
+      host.appendChild(h('section', {
+        class: 'kk-group', 'data-area': a, 'aria-labelledby': 'kkGroup-' + a,
+        style: { '--c': area.color, '--tint': area.tint }
+      }, [
+        h('h3', { class: 'kk-group__head', id: 'kkGroup-' + a }, [
+          h('span', { class: 'kk-group__emoji', 'aria-hidden': 'true', text: area.emoji }),
+          h('span', { class: 'kk-group__name', text: area.name }),
+          h('span', { class: 'kk-group__n', text: list.length + '가지' })
         ]),
-        h('span', { class: 'kk-step__check', text: '✓ 완료' })
-      ]);
-      list.appendChild(h('li', { class: 'kk-step' + (task.done ? ' kk-step--done' : '') }, [
-        h('span', { class: 'kk-step__num', text: String(i + 1) }),
-        card
+        h('div', { class: 'kk-group__grid' }, list.map(gameCard))
       ]));
-    });
-    var done = doneCount();
-    var title = $('kkDailyTitle');
-    if (title) {
-      var names = st.dailyTasks.map(function (t) {
-        var g = GAME_BY_ID[t.gameId];
-        return g ? AREAS[g.area].short : '';
-      }).filter(Boolean);
-      if (names.length === 3) title.textContent = names.join(' → ');
-    }
-    var ring = $('kkRing');
-    if (ring) ring.style.setProperty('--p', Math.round(done / 3 * 100));
-    $('kkRingText').textContent = done + '/3';
-    var bonus = $('kkBonus');
-    if (bonus) {
-      if (st.dailyBonus) {
-        bonus.className = 'kk-bonus kk-bonus--got';
-        bonus.replaceChildren(h('b', { text: '보너스 완료' }), document.createTextNode(' ⭐' + MISSION_BONUS + '개와 스티커를 받았어!'));
-      } else {
-        bonus.className = 'kk-bonus';
-        bonus.replaceChildren(
-          document.createTextNode('다 하면 '),
-          h('b', { text: '⭐ ' + MISSION_BONUS }),
-          document.createTextNode(' + '),
-          h('b', { text: '스티커 1장' }),
-          document.createTextNode(' 보너스!')
-        );
-      }
-    }
-    var sub = $('kkDailySub');
-    if (sub) {
-      sub.textContent = done >= 3
-        ? '세 단계를 모두 마쳤어요. 내일 또 새 모험이 와요!'
-        : (done > 0 ? (done + '단계 완료! ' + (done + 1) + '단계로 가 볼까요?') : '1단계부터 차례대로 해 봐요');
-    }
-  }
-
-  function renderChips() {
-    var box = $('kkChips');
-    if (!box) return;
-    box.replaceChildren();
-    var all = [{ id: 'all', name: '전체', emoji: '🌈', n: GAMES.length }].concat(AREA_ORDER.map(function (a) {
-      return { id: a, name: AREAS[a].name, emoji: AREAS[a].emoji, n: GAMES.filter(function (g) { return g.area === a; }).length };
-    }));
-    all.forEach(function (c) {
-      var b = h('button', {
-        type: 'button', class: 'kk-chip' + (currentFilter === c.id ? ' is-on' : ''),
-        role: 'tab', 'aria-selected': currentFilter === c.id ? 'true' : 'false',
-        onclick: function () { currentFilter = c.id; renderChips(); renderGrid(); sfx('tap'); }
-      }, [document.createTextNode(c.emoji + ' ' + c.name), h('span', { class: 'kk-chip__n', text: String(c.n) })]);
-      box.appendChild(b);
     });
     var sub = $('kkExploreSub');
     if (sub) sub.textContent = GAMES.length + '가지 놀이 · 골라서 놀아요';
   }
 
-  function renderGrid() {
-    var grid = $('kkGrid');
-    if (!grid) return;
-    grid.replaceChildren();
-    var list = currentFilter === 'all' ? GAMES.slice() : GAMES.filter(function (g) { return g.area === currentFilter; });
-    list.sort(function (a, b) {
-      // today's mission first, then most recently played
-      var ta = taskFor(a.id) && !taskFor(a.id).done ? 1 : 0;
-      var tb = taskFor(b.id) && !taskFor(b.id).done ? 1 : 0;
-      if (ta !== tb) return tb - ta;
-      var sa = (st.stats[a.id] && st.stats[a.id].lastPlayed) || 0;
-      var sb = (st.stats[b.id] && st.stats[b.id].lastPlayed) || 0;
-      return sb - sa;
-    });
-    list.forEach(function (g) {
-      var stars = starsOf(g);
-      var clears = clearsOf(g);
-      var plays = (st.stats[g.id] && st.stats[g.id].plays) || 0;
-      var glyph = h('span', { class: 'kk-game__glyph', style: { '--tile': g.tile } });
-      if (g.img) glyph.appendChild(h('img', { src: g.img, alt: '' }));
-      else glyph.textContent = g.glyph;
-      var stats = h('span', { class: 'kk-game__stats' });
-      stats.appendChild(h('span', { text: '⭐' + stars }));
-      stats.appendChild(h('span', { text: '·' }));
-      stats.appendChild(h('span', { text: clears > 0 ? clears + '판 깸' : (plays > 0 ? '노는 중' : '새 놀이') }));
-      var card = h('a', { class: 'kk-game', href: gameHref(g), 'aria-label': g.name + ', 별 ' + stars + '개' }, [
-        glyph,
-        h('span', { class: 'kk-game__name', text: g.name }),
-        stats
-      ]);
-      var task = taskFor(g.id);
-      if (task && !task.done) card.appendChild(h('span', { class: 'kk-game__tag', text: '오늘' }));
-      grid.appendChild(card);
-    });
+  function gameCard(g) {
+    var stars = starsOf(g);
+    var glyph = h('span', { class: 'kk-game__glyph', style: { '--tile': g.tile } });
+    if (g.img) glyph.appendChild(h('img', { src: g.img, alt: '' }));
+    else glyph.textContent = g.glyph;
+    var card = h('a', {
+      class: 'kk-game', href: gameHref(g),
+      'aria-label': g.name + (stars > 0 ? ', 별 ' + stars + '개' : '')
+    }, [glyph, h('span', { class: 'kk-game__name', text: g.name })]);
+    if (stars > 0) card.appendChild(h('span', { class: 'kk-game__stars', 'aria-hidden': 'true', text: '⭐' + stars }));
+    return card;
   }
 
   /* ------------------------------------------------------------- sticker UI */
@@ -1122,7 +936,7 @@
       statTile(playsToday + '회', '오늘 놀이'),
       statTile('⭐' + starsToday, '오늘 모은 별'),
       statTile(clearsToday + '판', '오늘 깬 판'),
-      statTile(doneCount() + '/3', '오늘의 모험')
+      statTile('⭐' + st.totalStars, '모은 별 전체')
     ]));
 
     body.appendChild(h('h3', { text: '영역 균형 (최근 7일)' }));
@@ -1197,7 +1011,7 @@
     }).forEach(function (g) {
       var s = st.stats[g.id] || {};
       if (!s.plays && !starsOf(g) && !clearsOf(g)) return;
-      tbody.appendChild(h('tr', { class: taskFor(g.id) ? 'is-on' : '' }, [
+      tbody.appendChild(h('tr', null, [
         h('td', { text: g.name }),
         h('td', { text: String(starsOf(g)) }),
         h('td', { text: String(clearsOf(g)) }),
@@ -1224,13 +1038,6 @@
       h('span', { text: '효과음', style: { display: 'block' } }),
       soundBtn
     ]));
-    settings.appendChild(h('div', { class: 'kk-pd__row' }, [
-      h('span', null, [document.createTextNode('오늘의 모험 다시 뽑기'), h('small', { text: '오늘 할 세 가지 놀이를 새로 고릅니다' })]),
-      h('button', {
-        type: 'button', class: 'kk-pill kk-pill--action', text: '다시 뽑기',
-        onclick: function () { resetToday(); renderHome(); renderParent(); toast('오늘의 모험을 새로 골랐어요'); }
-      })
-    ]));
     var danger = h('button', {
       type: 'button', class: 'kk-pd__danger', text: '전체 기록 지우기 (별·스티커·모든 게임 기록)',
       onclick: function () {
@@ -1255,7 +1062,7 @@
     var out = [];
     var weekTotal = BALANCE_AREAS.reduce(function (a, b) { return a + counts[b]; }, 0);
     if (!weekTotal) {
-      out.push({ icon: '🌱', text: '아직 놀이 기록이 없어요. 오늘의 모험 하나면 충분히 시작할 수 있어요.' });
+      out.push({ icon: '🌱', text: '아직 놀이 기록이 없어요. 아이가 좋아하는 놀이 하나면 충분히 시작할 수 있어요.' });
     } else {
       var top = BALANCE_AREAS.slice().sort(function (a, b) { return counts[b] - counts[a]; })[0];
       var low = BALANCE_AREAS.slice().sort(function (a, b) { return counts[a] - counts[b]; })[0];
@@ -1277,15 +1084,6 @@
         text: '자주 헷갈리는 항목: ' + weakTop.map(function (e) { return e.label; }).join(', ') +
               '. 놀이에서 다시 만나게 해 주면 천천히 굳어요.'
       });
-    }
-    var done = doneCount();
-    if (done < 3) {
-      var nextTask = st.dailyTasks.filter(function (t) { return !t.done; })[0];
-      if (nextTask && GAME_BY_ID[nextTask.gameId]) {
-        out.push({ icon: '🎯', text: '오늘의 모험 ' + done + '/3. 남은 단계는 ' + AREAS[nextTask.area].name + ' "' + GAME_BY_ID[nextTask.gameId].name + '"예요.' });
-      }
-    } else {
-      out.push({ icon: '🎉', text: '오늘의 모험을 모두 마쳤어요. 보너스 별 ' + MISSION_BONUS + '개와 스티커를 받았어요.' });
     }
     var credits = stickerCredits();
     out.push({
@@ -1341,20 +1139,17 @@
       if (e.key !== KEY && !(e.key && e.key.indexOf('kk') === 0)) return;
       st = loadState();
       syncGames();
-      ensureDaily();
       renderHome();
       if (!$('kkStickerSheet').hidden) renderStickers();
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
       syncGames();
-      ensureDaily();
       renderHome();
     });
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       syncGames();
-      ensureDaily();
       renderHome();
     });
 
@@ -1365,7 +1160,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=7';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=10';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1380,7 +1175,6 @@
   function boot() {
     st = loadState();
     syncGames();
-    ensureDaily();
     if (document.body && document.body.getAttribute('data-kk-page') === 'home') {
       mountHome();
     } else {
@@ -1411,7 +1205,7 @@
     get state() { return st; },
     load: function () { st = loadState(); return st; },
     sync: syncGames,
-    refresh: function () { syncGames(); ensureDaily(); return st; },
+    refresh: function () { syncGames(); return st; },
     addStars: function (n) { addStars(n); },
     toggleSound: function () { setSound(!st.settings.sound); return st.settings.sound; },
     soundOn: function () { return !!(st && st.settings.sound); },

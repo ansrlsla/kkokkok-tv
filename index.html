@@ -11,10 +11,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<!-- The whole screen — daily adventure, sticker book, game shelf, parent dashboard — is
-     rendered by the shared shell, so the home screen and the games share one progress store. -->
-<link rel="stylesheet" href="shared/app-shell.css?v=9">
-<script src="shared/app-shell.js?v=9" defer></script>
+<!-- The whole screen — sticker book, game shelf, parent dashboard — is rendered by the shared
+     shell, so the home screen and the games share one progress store. Every game is laid out
+     at once in its own pastel bubble; there is nothing to switch or pick before playing. -->
+<link rel="stylesheet" href="shared/app-shell.css?v=10">
+<script src="shared/app-shell.js?v=10" defer></script>
 <style>
 /* Base page only. Everything inside the app comes from shared/app-shell.css. */
 :root { color-scheme: light; }
@@ -23,7 +24,7 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
   -webkit-touch-callout: none; touch-action: manipulation; }
 :focus-visible { outline: 4px solid #FFB42B; outline-offset: 3px; }
 
-/* 포켓몬 스티커북 입구 — 밥 다 먹으면 여기로. 한눈에 보이게 영웅 영역 바로 아래에 둔다. */
+/* 포켓몬 스티커북 입구 — 밥 다 먹으면 여기로. 한눈에 보이게 첫 화면 맨 위에 둔다. */
 .kk-poke {
   position: relative;
   display: flex;
@@ -84,7 +85,6 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
   </a>
   <div class="kk-stats">
     <div class="kk-pill kk-pill--stars" title="모은 별"><span class="kk-pill__star" aria-hidden="true">⭐</span><b id="kkStars">0</b><span class="kk-sr">개 모은 별</span></div>
-    <div class="kk-pill kk-pill--mission" id="kkMissionPill"><span aria-hidden="true">🎯</span><b id="kkMissionCount">0/3</b><span class="kk-pill__label">오늘의 모험</span></div>
     <button type="button" class="kk-pill kk-pill--action" id="kkStickerBtn" aria-haspopup="dialog">📖 스티커북 <span class="kk-pill__badge" id="kkStickerBadge" hidden>0</span></button>
     <button type="button" class="kk-pill kk-pill--action" id="kkParentBtn" aria-haspopup="dialog">👨‍👩‍👦 부모님</button>
   </div>
@@ -93,21 +93,7 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
 <div class="kk-wrap">
   <section class="kk-greeting">
     <h1 id="kkGreeting">예준아, 뭐 하고 놀까?</h1>
-    <p id="kkGreetSub">오늘의 3단계 모험부터 시작해 볼까?</p>
     <a class="kk-resume" id="kkResume" hidden href="./"><span>이어서</span> <b id="kkResumeName"></b> →</a>
-  </section>
-
-  <section class="kk-hero" aria-labelledby="kkDailyTitle">
-    <div class="kk-hero__head">
-      <div>
-        <p class="kk-kicker">오늘의 3단계 모험</p>
-        <h2 class="kk-hero__title" id="kkDailyTitle">한글 → 숫자 → 하나 더</h2>
-        <p class="kk-hero__sub" id="kkDailySub">1단계부터 차례대로 해 봐요</p>
-      </div>
-      <div class="kk-ring" id="kkRing" aria-hidden="true"><b id="kkRingText">0/3</b></div>
-    </div>
-    <ol class="kk-steps" id="kkSteps" aria-label="오늘의 모험 단계"></ol>
-    <div class="kk-bonus" id="kkBonus"></div>
   </section>
 
   <a class="kk-poke" id="kkPoke" href="pokemon-sticker/" aria-label="포켓몬 스티커북 열기">
@@ -122,11 +108,10 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
 
   <section class="kk-explore" aria-labelledby="kkExploreTitle">
     <div class="kk-explore__head">
-      <h2 id="kkExploreTitle">영역별 놀이</h2>
+      <h2 id="kkExploreTitle">무엇을 하고 놀까?</h2>
       <p id="kkExploreSub">24가지 놀이</p>
     </div>
-    <div class="kk-chips" id="kkChips" role="tablist" aria-label="영역 고르기"></div>
-    <div class="kk-grid" id="kkGrid"></div>
+    <div class="kk-groups" id="kkGroups"></div>
   </section>
 
   <p class="kk-foot">별 3개마다 스티커 한 장 · 부모님은 위쪽 <b>부모님</b> 버튼</p>
