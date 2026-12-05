@@ -147,6 +147,16 @@ button, select { font: inherit; color: inherit; }
 @keyframes liveSpark { 50% { transform: scale(1.35) rotate(18deg); opacity: .8; } }
 /* 완성 캐릭터를 콕 누르면 껑충 · 빙글 · 반짝 */
 .alive .hero.cheer { animation: heroCheer .95s cubic-bezier(.2,1.5,.4,1); }
+/* 끌어다 놓은 뒤에는 위치 기준점이 달라서, 같은 점프를 그 기준에 맞춰 춤춘다 */
+.alive .hero.placed.cheer { animation: heroCheerPlaced .95s cubic-bezier(.2,1.5,.4,1); }
+@keyframes heroCheerPlaced {
+  0% { transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+  16% { transform: translate(-50%, -58%) scale(1.12, .94) rotate(-9deg); }
+  36% { transform: translate(-50%, -50%) scale(.92, 1.08) rotate(7deg); }
+  56% { transform: translate(-50%, -56%) scale(1.1, .95) rotate(357deg); }
+  80% { transform: translate(-50%, -50%) scale(1.04, .97) rotate(357deg); }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(357deg); }
+}
 @keyframes heroCheer {
   0% { transform: scale(1) rotate(-3deg); }
   16% { transform: translateY(-8%) scale(1.12, .94) rotate(-9deg); }
