@@ -1026,7 +1026,7 @@
 
   /* 홈에서 잠긴 놀이를 누를 때: 3~9단 곱하기를 풀면 그 놀이가 열리고 바로 들어간다 */
   var gateEl = null, gateGame = null, gateAnswer = 0, gateEntry = null;
-  function buildGate() {
+  function buildLockGate() {
     if (gateEl) return gateEl;
     gateEntry = h('input', {
       class: 'kk-gate__input', type: 'number', inputmode: 'numeric', pattern: '[0-9]*',
@@ -1044,13 +1044,13 @@
         h('div', { class: 'kk-gate__row' }, [cancel, ok])
       ])
     ]);
-    cancel.addEventListener('click', closeGate);
+    cancel.addEventListener('click', closeLockGate);
     ok.addEventListener('click', submitGate);
-    gateEntry.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitGate(); });
+    gateEntry.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitLockGate(); });
     document.body.appendChild(gateEl);
     return gateEl;
   }
-  function newGateQuestion() {
+  function newLockQuestion() {
     var a = 3 + Math.floor(Math.random() * 7);
     var b = 3 + Math.floor(Math.random() * 7);
     gateAnswer = a * b;
@@ -1058,9 +1058,9 @@
     if (q) q.textContent = a + ' × ' + b + ' = ?';
   }
   function openLockGate(g) {
-    buildGate();
+    buildLockGate();
     gateGame = g;
-    newGateQuestion();
+    newLockQuestion();
     var why = $('kkGateWhy'), err = $('kkGateErr');
     if (why) why.textContent = '「' + g.name + '」은(는) 조금 어려운 놀이예요. ' + (LOCK_WHY[g.id] || '') + ' 곱하기를 풀면 열려요.';
     if (err) err.textContent = '';
@@ -1069,13 +1069,13 @@
     later(function () { try { gateEntry.focus(); } catch (e) { /* ignore */ } }, 60);
   }
   var gateTries = 0;
-  function closeGate() {
+  function closeLockGate() {
     if (!gateEl) return;
     gateEl.hidden = true;
     gateGame = null;
     gateTries = 0;
   }
-  function submitGate() {
+  function submitLockGate() {
     if (!gateGame) return;
     var v = Number(String(gateEntry.value || '').replace(/[^0-9]/g, ''));
     var err = $('kkGateErr');
@@ -1083,7 +1083,7 @@
       var g = gateGame;
       unlockGame(g.id);
       gateEntry.value = '';
-      closeGate();
+      closeLockGate();
       sfx('fanfare');
       toast('「' + g.name + '」 놀이를 열었어요!', '부모님 확인 완료');
       renderHome();
@@ -1094,7 +1094,7 @@
     if (err) err.textContent = v ? '음… 다시 해 볼까요?' : '정답을 적어 주세요.';
     gateEntry.value = '';
     try { gateEntry.focus(); } catch (e) { /* ignore */ }
-    if (gateTries >= 3) { gateTries = 0; newGateQuestion(); if (err) err.textContent = '새 문제로 다시 풀어 봐요.'; }
+    if (gateTries >= 3) { gateTries = 0; newLockQuestion(); if (err) err.textContent = '새 문제로 다시 풀어 봐요.'; }
   }
 
   /* ------------------------------------------------------------- sticker UI */
