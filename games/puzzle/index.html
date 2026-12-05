@@ -118,9 +118,21 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 480px) { .progress { display: none; } }
 .alive { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
 /* 다 맞추면 그 캐릭터가 큰 카드가 되어 하늘로 둥실둥실 떠오른다 */
-.alive .hero { pointer-events: auto; cursor: pointer; touch-action: manipulation; width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
+.alive .hero { pointer-events: auto; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
+  width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
   box-shadow: 0 0 0 6px #fff, 0 0 0 11px rgba(255,213,110,.9), 0 20px 34px rgba(60,35,10,.4);
   animation: heroPop .8s cubic-bezier(.2,1.65,.4,1) both, heroFly 4.6s 1s ease-in-out infinite; }
+/* 손가락으로 끌어 옮기는 동안: 떠다니기를 멈추고 손끝을 따라오며 반짝이가 흩날린다 */
+.alive .hero.dragging { animation: none !important; cursor: grabbing; z-index: 12; }
+.alive .hero.placed { animation: heroSettle 2.8s ease-in-out infinite; }
+@keyframes heroSettle {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-2deg); }
+  50% { transform: translate(-50%, -50%) translateY(-12px) rotate(2deg); }
+}
+.alive.dragging .hero-shadow { opacity: 0; }
+.drag-spark { position: fixed; z-index: 30; pointer-events: none; font-size: clamp(.9rem, 2.6vmin, 1.5rem);
+  animation: dragSpark .72s ease-out forwards; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes dragSpark { 0% { transform: scale(.35) translateY(4px); opacity: 1; } 100% { transform: scale(1.25) translateY(-18px); opacity: 0; } }
 .mat.flying .solved-pic { opacity: .28; transition: opacity .5s; }
 .alive .hero-shadow { position: absolute; left: 50%; bottom: 7%; width: 44%; height: 6%; transform: translateX(-50%); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(60,35,10,.45), rgba(60,35,10,0) 78%); animation: heroShadow 4.6s 1s ease-in-out infinite; }
@@ -221,8 +233,9 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
-<script src="../../shared/voice.js?v=19"></script>
-<script src="../../shared/game-polish.js?v=19"></script>
+<script src="../../shared/voice.js?v=20"></script>
+<script src="../../shared/game-polish.js?v=20"></script>
+<script src="../../shared/character-sfx.js?v=20"></script>
 <script>
 (function () {
   'use strict';
@@ -413,10 +426,13 @@ button, select { font: inherit; color: inherit; }
     var live = document.createElement('div'); live.className = 'alive';
     var sh = document.createElement('span'); sh.className = 'hero-shadow'; live.appendChild(sh);
     var hero = document.createElement('img'); hero.className = 'hero'; hero.src = P.img; hero.alt = P.t ? P.t.name : '완성한 그림';
+    hero.setAttribute('draggable', 'false');
     hero.setAttribute('role', 'button');
-    hero.setAttribute('aria-label', (P.t ? P.t.name : '그림') + ' 눌러 보기');
-    hero.addEventListener('click', function (ev) { ev.stopPropagation(); cheer(hero, P.t ? P.t.name : '퍼즐', P.t); });
+    hero.setAttribute('aria-label', (P.t ? P.t.name : '그림') + ' 눌러 보기 · 끌어서 옮길 수 있어요');
+    hero.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); cheer(hero, P.t ? P.t.name : '퍼즐', P.t); } });
+    makeDraggableHero(hero, live, function () { cheer(hero, P.t ? P.t.name : '퍼즐', P.t); });
     live.appendChild(hero);
+    if (window.KkokkokSFX) { try { KkokkokSFX.setBase('../../games/color/sfx/'); KkokkokSFX.preload(P.t ? P.t.id : '', audio); } catch (e) { /* 무시 */ } }
     $('mat').appendChild(live);
     $('mat').classList.add('flying');
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
@@ -435,12 +451,6 @@ button, select { font: inherit; color: inherit; }
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .03);
     } catch (e) { /* 소리 못 내도 놀이는 계속 */ }
   }
-  function cheerSound(kind) {
-    if (kind === 'gogo') { fxTone('sawtooth', 230, 88, .45, .08); fxTone('square', 132, 72, .5, .05, .06); }
-    else if (kind === 'metal') { [660, 990, 1320].forEach(function (f, k) { fxTone('square', f, f * .98, .12, .05, k * .1); }); }
-    else { fxTone('sine', 700, 1600, .35, .06); fxTone('sine', 1200, 2200, .3, .05, .08); }
-    [1046, 1318].forEach(function (f, k) { setTimeout(function () { tone(f, .16, .05); }, 250 + k * 110); });
-  }
   function cheer(el, name, t) {
     unlock();
     el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer');
@@ -453,8 +463,64 @@ button, select { font: inherit; color: inherit; }
       host.appendChild(s);
       setTimeout(function (x) { return function () { x.remove(); }; }(s), 1400);
     }
-    cheerSound(t ? t.group : 'sw');
-    if (window.KkokkokVoice) { try { window.KkokkokVoice.speak('안녕! 나는 ' + name + '야!'); } catch (e) { /* 무시 */ } }
+    // 그 캐릭터가 만화에서 내는 진짜 소리 (클립이 없으면 그 자리에서 만든 소리)
+    if (window.KkokkokSFX) { try { KkokkokSFX.play(t ? t.id : '', audio); } catch (e) { /* 무시 */ } }
+  }
+  /* 완성 캐릭터를 손가락으로 꾹 끌면 화면 어디로든 옮길 수 있고,
+     짧게 콕 누르면 그 자리에서 점프하며 그 캐릭터 소리가 난다. */
+  function makeDraggableHero(el, host, onTap) {
+    var pid = null, sx = 0, sy = 0, ox = 0, oy = 0, ex = 0, ey = 0, engaged = false, sparkT = 0;
+    function spark(x, y) {
+      var s = document.createElement('span'); s.className = 'drag-spark';
+      s.textContent = ['✨', '⭐', '💫'][Math.floor(Math.random() * 3)];
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      document.body.appendChild(s);
+      setTimeout(function () { s.remove(); }, 760);
+    }
+    el.addEventListener('pointerdown', function (ev) {
+      if (ev.isPrimary === false) return;
+      if (ev.button !== undefined && ev.button > 0) return;
+      pid = ev.pointerId; engaged = false;
+      sx = ev.clientX; sy = ev.clientY;
+      try { el.setPointerCapture(pid); } catch (e) { /* 무시 */ }
+    });
+    el.addEventListener('pointermove', function (ev) {
+      if (pid === null || ev.pointerId !== pid) return;
+      if (!engaged) {
+        if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 12) return;   // 아직은 콕 누른 것
+        engaged = true; ex = ev.clientX; ey = ev.clientY;
+        var r = el.getBoundingClientRect();
+        ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+        el.style.position = 'fixed';
+        el.style.width = r.width + 'px'; el.style.height = r.height + 'px';
+        el.style.left = ox + 'px'; el.style.top = oy + 'px';
+        el.style.transform = 'translate(-50%, -50%)';
+        el.classList.add('dragging', 'placed');
+        host.classList.add('dragging');
+      }
+      el.style.left = (ox + ev.clientX - ex) + 'px';
+      el.style.top = (oy + ev.clientY - ey) + 'px';
+      var now = performance.now();
+      if (now - sparkT > 85) { sparkT = now; spark(ev.clientX, ev.clientY); }
+      ev.preventDefault();
+    });
+    function end(ev) {
+      if (pid === null) return;
+      try { el.releasePointerCapture(pid); } catch (e) { /* 무시 */ }
+      pid = null;
+      if (!engaged) { onTap(); return; }
+      engaged = false;
+      var r = el.getBoundingClientRect();
+      var cx = ox + (ev.clientX - ex), cy = oy + (ev.clientY - ey);
+      cx = Math.max(r.width * .35, Math.min(window.innerWidth - r.width * .35, cx));
+      cy = Math.max(r.height * .35, Math.min(window.innerHeight - r.height * .35, cy));
+      el.style.left = cx + 'px'; el.style.top = cy + 'px';
+      el.classList.remove('dragging');
+      el.classList.add('placed');
+      host.classList.remove('dragging');
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
@@ -472,7 +538,7 @@ button, select { font: inherit; color: inherit; }
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (P) layout(); });
   (window.KK_PUZZLE ? Promise.resolve(window.KK_PUZZLE) : new Promise(function (res, rej) {
-    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=19';
+    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=20';
     sc.onload = function () { window.KK_PUZZLE ? res(window.KK_PUZZLE) : rej(new Error('list')); };
     sc.onerror = function () { rej(new Error('list')); };
     document.head.appendChild(sc);
@@ -488,6 +554,6 @@ button, select { font: inherit; color: inherit; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get P() { return P; }, place: place, get selected() { return selected; }, tapPiece: tapPiece, get mat() { return $('mat'); } };
 })();
 </script>
-<script src="../../shared/app-shell.js?v=19" defer></script>
+<script src="../../shared/app-shell.js?v=20" defer></script>
 </body>
 </html>
