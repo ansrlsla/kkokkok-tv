@@ -38,9 +38,9 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 760px) { .round { width: 44px; height: 44px; } .round svg { width: 24px; height: 24px; } .bar, .left, .nav, .tools { gap: 5px; } }
 @media (max-width: 480px) { .round { width: 40px; height: 40px; } .round svg { width: 22px; height: 22px; } .bar, .left, .nav, .tools { gap: 4px; } .stars { font-size: 1.1rem; } .stars svg { width: 24px; height: 24px; } .level { font-size: .88rem; } }
 
-/* 책상 위 종이 */
-.board { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; }
-.paperwrap { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+/* 책상 위 종이 — 참고 사진은 종이 밖 자기 자리에 놓인다(그림선 위에 겹치지 않게) */
+.board { position: relative; min-height: 0; min-width: 0; display: flex; align-items: stretch; justify-content: center; gap: 10px; }
+.paperwrap { position: relative; flex: 1 1 auto; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 canvas#cv { position: absolute; display: block; touch-action: none; border-radius: 5px; background: #fff;
   box-shadow: 0 2px 0 rgba(255,255,255,.7) inset, 0 10px 22px rgba(110,70,25,.3), 0 0 0 1px rgba(120,78,40,.18); }
 .tape { position: absolute; width: 62px; height: 24px; background: linear-gradient(180deg, rgba(255,250,225,.9), rgba(240,224,180,.85)); box-shadow: 0 2px 4px rgba(110,70,25,.25); pointer-events: none; z-index: 2; }
@@ -66,7 +66,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 .paperwrap.gallery .plaque { opacity: 1; transform: translateX(-50%) scale(1); }
 
 /* 다 칠한 그림이 종이에서 튀어나와 무대를 통통 뛰어 다닌다: 흰 네모 없이 캐릭터 실루엣만 */
-.live-art { position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, -50%);
+.live-art { position: absolute; z-index: 6; pointer-events: auto; cursor: pointer; touch-action: manipulation; transform: translate(-50%, -50%);
   animation: livePop .7s cubic-bezier(.18,1.7,.4,1) both, liveWalk 6s .85s ease-in-out both; }
 .live-art img { width: 100%; display: block;
   filter: drop-shadow(0 12px 10px rgba(70,40,10,.42)) drop-shadow(0 2px 2px rgba(70,40,10,.28));
@@ -83,6 +83,18 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   100% { transform: translate(-50%, -50%) rotate(-2deg); }
 }
 @keyframes liveHop { 0%, 100% { transform: translateY(0) scale(1); } 18% { transform: translateY(-2px) scale(1.045, .96); } 45% { transform: translateY(-22px) scale(.98, 1.03); } 72% { transform: translateY(-2px) scale(1.04, .97); } }
+/* 캐릭터를 콕 누르면 껑충 · 빙글 · 반짝 */
+.live-art.cheer img { animation: cheerJump .95s cubic-bezier(.2,1.5,.4,1); }
+@keyframes cheerJump {
+  0% { transform: translateY(0) scale(1) rotate(0); }
+  18% { transform: translateY(-42px) scale(1.12, .94) rotate(-7deg); }
+  38% { transform: translateY(0) scale(.92, 1.08) rotate(6deg); }
+  55% { transform: translateY(-26px) scale(1.1, .95) rotate(360deg); }
+  78% { transform: translateY(0) scale(1.04, .97) rotate(360deg); }
+  100% { transform: translateY(0) scale(1) rotate(360deg); }
+}
+.cheer-pop { position: absolute; z-index: 7; pointer-events: none; font-size: clamp(1.2rem, 4vmin, 2rem); animation: cheerPop .9s ease-out forwards; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes cheerPop { 0% { transform: scale(.4) translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.5) translateY(-90px); opacity: 0; } }
 @keyframes liveShadow { 0%, 100% { opacity: .85; transform: translateX(-50%) scale(1); } 45% { opacity: .45; transform: translateX(-50%) scale(.72); } }
 @keyframes liveBob { 50% { transform: translateY(-9px) scale(1.03); } }
 .live-spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.9rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
@@ -91,13 +103,27 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 /* 손가락이 지나간 자리에 톡톡 튀는 부스러기 */
 .spark { position: absolute; pointer-events: none; z-index: 3; border-radius: 50%; transition: transform .5s ease-out, opacity .5s ease-out; }
 
-/* 구석의 작은 완성 사진 — 누르면 크게 */
-.refcard { position: absolute; z-index: 4; display: grid; gap: 1px; justify-items: center; padding: 4px 4px 3px; border: 0; border-radius: 14px;
+/* 종이 옆의 완성 사진 — 누르면 크게. 도화지 밖 자기 칸에만 놓인다. */
+.refcard { position: static; flex: 0 0 auto; align-self: center; z-index: 4; width: clamp(58px, 11vmin, 112px); display: grid; gap: 2px; justify-items: center; padding: 4px 4px 3px; border: 0; border-radius: 14px;
   background: rgba(255,253,247,.95); box-shadow: 0 4px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; cursor: pointer; transition: opacity .25s; }
 .refcard img { width: 100%; display: block; border-radius: 10px; background: #fff; }
+@media (max-aspect-ratio: 4/5), (max-width: 620px) {
+  .board { flex-direction: column; align-items: stretch; gap: 6px; }
+  .refcard { order: -1; align-self: center; display: flex; align-items: center; gap: 7px; width: auto; max-width: 100%; padding: 3px 13px 3px 4px; border-radius: 999px; }
+  .refcard img { width: auto; height: clamp(32px, 8vmin, 46px); border-radius: 8px; }
+  .refcard__cap { font-size: clamp(.72rem, 2.6vw, .86rem); }
+}
 .refcard__cap { font-size: clamp(.58rem, 1.5vw, .76rem); line-height: 1.1; color: #8A5C24; white-space: nowrap; }
 .refcard:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; }
-.paperwrap.gallery .refcard { opacity: .35; }
+.paperwrap.gallery .refcard { opacity: .55; }
+
+/* 완성 뒤 하단 띠 — 캐릭터는 계속 살아 움직이고, 다음 그림은 아이가 누를 때 */
+.winbar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9;
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 16px; border-radius: 999px; background: rgba(255,253,247,.97);
+  box-shadow: 0 6px 0 rgba(120,78,40,.26), 0 8px 22px rgba(70,40,10,.28), 0 0 0 2px #fff; }
+.winbar__t { font-size: clamp(.95rem, 2.5vw, 1.15rem); color: #6A4708; white-space: nowrap; }
+.winbar .tab { padding: 9px 16px; }
+@media (max-width: 420px) { .winbar { gap: 5px; padding: 6px 8px 6px 12px; } .winbar .tab { padding: 8px 11px; font-size: .92rem; } }
 .refbig { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; align-content: center; gap: 12px; padding: 20px;
   background: rgba(46,42,58,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
 .refbig img { width: min(76vmin, 560px); max-height: 74vh; object-fit: contain; border-radius: 20px; background: #fff;
@@ -182,10 +208,10 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       <span class="tape tl"></span><span class="tape tr"></span>
       <div class="scenetag" id="scenetag">🎨</div>
       <div class="gold" id="gold"><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span><div class="plaque" id="plaque">🖼️ <b id="plaqueText">완성!</b></div></div>
-      <button type="button" class="refcard" id="refCard" hidden aria-label="완성한 모습 크게 보기">
-        <img id="refImg" alt=""><span class="refcard__cap">이렇게 칠해요</span>
-      </button>
     </div>
+    <button type="button" class="refcard" id="refCard" hidden aria-label="완성한 모습 크게 보기">
+      <img id="refImg" alt=""><span class="refcard__cap">이렇게 칠해요</span>
+    </button>
   </main>
   <div class="tray">
     <div class="tools2">
@@ -204,6 +230,11 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   </div>
 </div>
 <div class="refbig" id="refBig" hidden><img id="refBigImg" alt=""><p id="refBigName"></p></div>
+<div class="winbar" id="winBar" hidden>
+  <span class="winbar__t" id="winBarText">🎉 완성!</span>
+  <button type="button" class="tab" id="againBtn2">한 번 더</button>
+  <button type="button" class="tab on" id="nextBtn2">다음 그림</button>
+</div>
 <div class="bubble" id="bubble" hidden></div>
 
 <section class="cover" id="startCover">
@@ -227,7 +258,8 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   </div>
 </section>
 
-<script src="../../shared/game-polish.js?v=18"></script>
+<script src="../../shared/voice.js?v=19"></script>
+<script src="../../shared/game-polish.js?v=19"></script>
 <script>
 (function () {
   'use strict';
@@ -261,7 +293,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=3';
+      sc.src = 'templates/list.js?v=19';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
@@ -439,7 +471,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     });
   }
   function layout() {
-    var r = $('board').getBoundingClientRect(), pad = 18;
+    var r = $('paperwrap').getBoundingClientRect(), pad = 18;
     dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.max(160, Math.floor(r.width)), h = Math.max(140, Math.floor(r.height));
     var s = Math.min((w - pad) / W, (h - 60) / H), cw = Math.floor(W * s), ch = Math.floor(H * s);
@@ -451,14 +483,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     if (tl) { tl.style.left = (x + 8) + 'px'; tl.style.top = (y + 2) + 'px'; }
     if (tr) { tr.style.right = 'auto'; tr.style.left = (x + cw - 70) + 'px'; tr.style.top = (y + 2) + 'px'; }
     if (tag) tag.style.top = (y + ch + 12) + 'px';
-    var rc = $('refCard');
-    if (rc) {
-      var rw = Math.round(Math.max(56, Math.min(cw * 0.17, 118)));
-      rc.style.width = rw + 'px';
-      var room = w - (x + cw);
-      if (room > rw + 16) { rc.style.left = (x + cw + 10) + 'px'; rc.style.top = (y + 4) + 'px'; }
-      else { rc.style.left = (x + cw - rw - 8) + 'px'; rc.style.top = (y + 8) + 'px'; }
-    }
     G = { w: cw, h: ch, s: cw / W, x: 0, y: 0 };
     dirty = true;
   }
@@ -591,15 +615,14 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .32, .09); }, k * 120); });
     var url = composeImage();
     var cut = composeCutout();
-    setTimeout(function () { liveArt(cut || url, t.name); }, 260);
     var mine = cur;
-    setTimeout(function () {
-      if (cur !== mine) return;
-      var lv = $('paperwrap').querySelector('.live-art'); if (lv) lv.remove();
-      $('winPic').src = url; $('winText').textContent = t.name + ' 완성 · 별 ' + state.stars + '개';
-      $('winCover').hidden = false;
-      if (pol()) pol().round({ game: 'color', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: cur + 1 });
-    }, 4200);
+    // 캐릭터는 다음 그림으로 넘어갈 때까지 계속 살아 움직인다. 완성 카드는 띄우지 않고
+    // 아래 띠의 단추로 아이가 직접 고른다(그림을 가리지 않게).
+    setTimeout(function () { if (cur === mine) liveArt(cut || url, t.name, t); }, 260);
+    $('winPic').src = url; $('winText').textContent = t.name + ' 완성 · 별 ' + state.stars + '개';
+    $('winBarText').textContent = '🎉 ' + t.name + ' 완성! 별 ' + state.stars + '개';
+    $('winBar').hidden = false;
+    if (pol()) pol().round({ game: 'color', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: cur + 1 });
   }
   function composeImage() {
     var out = document.createElement('canvas'); out.width = W; out.height = H;
@@ -666,7 +689,36 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     $('refBigImg').alt = t.name + ' 완성 모습';
     $('refBigName').textContent = t.name + '는 이렇게 칠해요';
   }
-  function liveArt(url, name) {
+  function fxTone(type, f0, f1, dur, vol, at) {
+    if (!audio) return;
+    try {
+      var t = audio.currentTime + (at || 0), o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .07, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .03);
+    } catch (e) { /* 소리 못 내도 놀이는 계속 */ }
+  }
+  function cheerSound(kind) {
+    if (kind === 'gogo') { fxTone('sawtooth', 230, 88, .45, .08); fxTone('square', 132, 72, .5, .05, .06); }
+    else if (kind === 'metal') { [660, 990, 1320].forEach(function (f, k) { fxTone('square', f, f * .98, .12, .05, k * .1); }); }
+    else { fxTone('sine', 700, 1600, .35, .06); fxTone('sine', 1200, 2200, .3, .05, .08); }
+    [1046, 1318].forEach(function (f, k) { setTimeout(function () { tone(f, .16, .05); }, 250 + k * 110); });
+  }
+  function cheer(el, name, t) {
+    unlock();
+    el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer');
+    setTimeout(function () { el.classList.remove('cheer'); }, 1000);
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement('span'); s.className = 'cheer-pop'; s.textContent = ['✨', '⭐', '💫', '🌟'][i % 4];
+      s.style.left = (24 + Math.random() * 52) + '%'; s.style.top = (20 + Math.random() * 45) + '%';
+      s.style.animationDelay = (Math.random() * .2).toFixed(2) + 's';
+      el.appendChild(s);
+      setTimeout(function (x) { return function () { x.remove(); }; }(s), 1400);
+    }
+    cheerSound(t ? t.group : 'sw');
+    if (window.KkokkokVoice) { try { window.KkokkokVoice.speak('안녕! 나는 ' + name + '야!'); } catch (e) { /* 무시 */ } }
+  }
+  function liveArt(url, name, t) {
     var wrap = $('paperwrap'), cvEl = $('cv');
     if (!wrap || !cvEl || !url) return;
     var old = wrap.querySelector('.live-art'); if (old) old.remove();
@@ -685,8 +737,10 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       sp.style.animationDelay = (Math.random() * 1.2).toFixed(2) + 's';
       live.appendChild(sp);
     }
+    live.setAttribute('role', 'button');
+    live.setAttribute('aria-label', name + ' 눌러 보기');
+    live.addEventListener('click', function (ev) { ev.stopPropagation(); cheer(live, name, t); });
     wrap.appendChild(live);
-    setTimeout(function () { var el = wrap.querySelector('.live-art'); if (el) el.remove(); }, 7600);
   }
   function weakOf() { var t = TPLS[cur]; return { game: 'color', key: t ? t.id : 'map', label: '색칠: ' + (t ? t.name : ''), area: 'art' }; }
 
@@ -695,6 +749,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var t = TPLS[i]; if (!t) return;
     cur = i; store.set('cur', t.id);
     $('winCover').hidden = true;
+    $('winBar').hidden = true;
     $('paperwrap').classList.remove('gallery');
     var old = $('paperwrap').querySelector('.live-art'); if (old) old.remove();
     saidHalf = false; lastCover = 0;
@@ -731,11 +786,13 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   $('refCard').addEventListener('click', function () { var b = $('refBig'); if (b.hidden) { unlock(); b.hidden = false; } });
   $('refBig').addEventListener('click', function () { $('refBig').hidden = true; });
   $('doneBtn').addEventListener('click', function () { unlock(); win(); });
-  $('homeBtn').addEventListener('click', function () { saveNow(); $('winCover').hidden = true; $('paperwrap').classList.remove('gallery'); buildPick(); layout(); $('startCover').hidden = false; });
+  $('homeBtn').addEventListener('click', function () { saveNow(); $('winCover').hidden = true; $('winBar').hidden = true; $('paperwrap').classList.remove('gallery'); buildPick(); layout(); $('startCover').hidden = false; });
   $('prevBtn').addEventListener('click', function () { unlock(); if (cur > 0) open(cur - 1, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); if (cur < TPLS.length - 1) open(cur + 1, true); });
   $('againBtn').addEventListener('click', function () { clearSaved(TPLS[cur].id); open(cur, true); });
   $('nextBtn').addEventListener('click', function () { var n = (cur + 1) % TPLS.length; open(n, true); });
+  $('againBtn2').addEventListener('click', function () { unlock(); $('winBar').hidden = true; clearSaved(TPLS[cur].id); open(cur, true); });
+  $('nextBtn2').addEventListener('click', function () { unlock(); $('winBar').hidden = true; var n = (cur + 1) % TPLS.length; open(n, true); });
   $('fullBtn').addEventListener('click', function () {
     if (document.fullscreenElement || document.webkitFullscreenElement) { var fn = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = fn.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* 무시 */ } }
     else goFull();
@@ -772,6 +829,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   }
 })();
 </script>
-<script src="../../shared/app-shell.js?v=18" defer></script>
+<script src="../../shared/app-shell.js?v=19" defer></script>
 </body>
 </html>

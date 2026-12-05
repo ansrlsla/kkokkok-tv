@@ -1060,7 +1060,10 @@
   function anySheetOpen() { return openSheets.length > 0; }
 
   function gameHref(game) {
-    return game.href;
+    // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
+    var href = game.href;
+    if (!href) return href;
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=19';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }

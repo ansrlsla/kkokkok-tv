@@ -118,7 +118,7 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 480px) { .progress { display: none; } }
 .alive { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
 /* 다 맞추면 그 캐릭터가 큰 카드가 되어 하늘로 둥실둥실 떠오른다 */
-.alive .hero { width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
+.alive .hero { pointer-events: auto; cursor: pointer; touch-action: manipulation; width: min(78%, 540px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 24px; background: #fff;
   box-shadow: 0 0 0 6px #fff, 0 0 0 11px rgba(255,213,110,.9), 0 20px 34px rgba(60,35,10,.4);
   animation: heroPop .8s cubic-bezier(.2,1.65,.4,1) both, heroFly 4.6s 1s ease-in-out infinite; }
 .mat.flying .solved-pic { opacity: .28; transition: opacity .5s; }
@@ -133,6 +133,25 @@ button, select { font: inherit; color: inherit; }
 .mat.seamless .pc.placed { opacity: 0; transition: opacity .55s ease .08s; }
 .alive .spark { position: absolute; font-size: clamp(1.1rem, 3.4vmin, 1.8rem); animation: liveSpark 1.5s ease-in-out infinite; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @keyframes liveSpark { 50% { transform: scale(1.35) rotate(18deg); opacity: .8; } }
+/* 완성 캐릭터를 콕 누르면 껑충 · 빙글 · 반짝 */
+.alive .hero.cheer { animation: heroCheer .95s cubic-bezier(.2,1.5,.4,1); }
+@keyframes heroCheer {
+  0% { transform: scale(1) rotate(-3deg); }
+  16% { transform: translateY(-8%) scale(1.12, .94) rotate(-9deg); }
+  36% { transform: translateY(0) scale(.92, 1.08) rotate(7deg); }
+  56% { transform: translateY(-6%) scale(1.1, .95) rotate(357deg); }
+  80% { transform: translateY(0) scale(1.04, .97) rotate(357deg); }
+  100% { transform: scale(1) rotate(357deg); }
+}
+.cheer-pop { position: absolute; z-index: 7; pointer-events: none; font-size: clamp(1.2rem, 4vmin, 2rem); animation: cheerPop .9s ease-out forwards; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@keyframes cheerPop { 0% { transform: scale(.4) translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.5) translateY(-90px); opacity: 0; } }
+/* 완성 뒤 하단 띠 — 캐릭터는 계속 살아 있고, 다음 퍼즐은 아이가 누를 때 */
+.winbar { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9;
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 16px; border-radius: 999px; background: rgba(255,253,247,.97);
+  box-shadow: 0 6px 0 rgba(74,63,107,.24), 0 8px 22px rgba(40,25,60,.28), 0 0 0 2px #fff; }
+.winbar__t { font-size: clamp(.95rem, 2.5vw, 1.15rem); color: #4A3F6B; white-space: nowrap; }
+.winbar .go { padding: 9px 16px; font-size: clamp(.92rem, 2.4vw, 1.05rem); }
+@media (max-width: 420px) { .winbar { gap: 5px; padding: 6px 8px 6px 12px; } .winbar .go { padding: 8px 11px; font-size: .9rem; } }
 
 /* 고르기 화면: 테마 탭 + 캐릭터 카드 */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
@@ -172,6 +191,11 @@ button, select { font: inherit; color: inherit; }
   </main>
 </div>
 <div class="bubble" id="bubble" hidden></div>
+<div class="winbar" id="winBar" hidden>
+  <span class="winbar__t" id="winBarText">🎉 다 맞췄어!</span>
+  <button type="button" class="go" id="againBtn2">다시 하기</button>
+  <button type="button" class="go" id="nextBtn2">다음 퍼즐</button>
+</div>
 
 <section class="cover" id="startCover">
   <a class="back-home" href="../../"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>처음으로</a>
@@ -197,7 +221,8 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
-<script src="../../shared/game-polish.js?v=17"></script>
+<script src="../../shared/voice.js?v=19"></script>
+<script src="../../shared/game-polish.js?v=19"></script>
 <script>
 (function () {
   'use strict';
@@ -252,11 +277,12 @@ button, select { font: inherit; color: inherit; }
   var P = null, drag = null, selected = -1, lastAct = 0;
   function weakOf() { return { game: 'puzzle', key: P.t ? P.t.id : 'n' + P.n, label: '퍼즐: ' + (P.t ? P.t.name : '') + ' ' + P.n + '×' + P.n, area: 'space' }; }
   function open(p, announce) {
-    pos = TPLS.length ? ((p % TPLS.length) + TPLS.length) % TPLS.length : Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true;
+    pos = TPLS.length ? ((p % TPLS.length) + TPLS.length) % TPLS.length : Math.max(0, p); store.set('pos.' + state.diff, pos); $('winCover').hidden = true; $('winBar').hidden = true;
     $('table').classList.remove('solo');
     $('mat').classList.remove('done', 'seamless');
     var oldSeam = $('mat').querySelector('.solved-pic'); if (oldSeam) oldSeam.remove();
     var oldLive = $('mat').querySelector('.alive'); if (oldLive) oldLive.remove();
+    $('mat').classList.remove('flying');
     var n = gridFor(pos), R = rng(pos * 31 + n), order = []; for (var i = 0; i < n * n; i++) order.push(i);
     for (var k = order.length - 1; k > 0; k--) { var j = Math.floor(R() * (k + 1)), t = order[k]; order[k] = order[j]; order[j] = t; }
     var t = tplOf(pos);
@@ -375,7 +401,7 @@ button, select { font: inherit; color: inherit; }
     if (!P.hinted && pol()) { P.hinted = true; pol().hint(weakOf()); }
     setTimeout(function () { if (c) c.classList.remove('glow'); if (p) p.classList.remove('glow'); }, 5000);
   }
-  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && P && performance.now() - lastAct > 20000) giveHint(); }, 1000);
+  setInterval(function () { if ($('startCover').hidden && $('winCover').hidden && $('winBar').hidden && P && performance.now() - lastAct > 20000) giveHint(); }, 1000);
   function win() {
     solved[pos] = 1; store.set('solved.' + state.diff, solved); state.stars++; store.set('stars', state.stars); renderBar(); speak(['win']);
     $('mat').classList.add('done'); $('table').classList.add('solo');
@@ -387,12 +413,48 @@ button, select { font: inherit; color: inherit; }
     var live = document.createElement('div'); live.className = 'alive';
     var sh = document.createElement('span'); sh.className = 'hero-shadow'; live.appendChild(sh);
     var hero = document.createElement('img'); hero.className = 'hero'; hero.src = P.img; hero.alt = P.t ? P.t.name : '완성한 그림';
+    hero.setAttribute('role', 'button');
+    hero.setAttribute('aria-label', (P.t ? P.t.name : '그림') + ' 눌러 보기');
+    hero.addEventListener('click', function (ev) { ev.stopPropagation(); cheer(hero, P.t ? P.t.name : '퍼즐', P.t); });
     live.appendChild(hero);
     $('mat').appendChild(live);
     $('mat').classList.add('flying');
     [523, 659, 784, 1047].forEach(function (f, k) { setTimeout(function () { tone(f, .35, .1); }, k * 120); });
-    var mine = pos; setTimeout(function () { if (pos !== mine) return; var lv = $('mat').querySelector('.alive'); if (lv) lv.remove(); $('mat').classList.remove('flying'); $('winPic').src = P.img; $('winText').textContent = (P.t ? P.t.name : '퍼즐') + ' 완성 · 별 ' + state.stars + '개'; $('winCover').hidden = false;
-      if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 }); }, 4000);
+    // 캐릭터는 다음 퍼즐로 넘어갈 때까지 계속 살아 움직인다. 완성 카드는 띄우지 않는다.
+    $('winBarText').textContent = '🎉 ' + (P.t ? P.t.name : '퍼즐') + ' 완성! 별 ' + state.stars + '개';
+    $('winBar').hidden = false;
+    if (pol()) pol().round({ game: 'puzzle', stars: state.stars, correct: pol().rightCount, wrong: pol().wrongCount, level: pos + 1 });
+  }
+
+  function fxTone(type, f0, f1, dur, vol, at) {
+    if (!audio) return;
+    try {
+      var t = audio.currentTime + (at || 0), o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .07, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur + .03);
+    } catch (e) { /* 소리 못 내도 놀이는 계속 */ }
+  }
+  function cheerSound(kind) {
+    if (kind === 'gogo') { fxTone('sawtooth', 230, 88, .45, .08); fxTone('square', 132, 72, .5, .05, .06); }
+    else if (kind === 'metal') { [660, 990, 1320].forEach(function (f, k) { fxTone('square', f, f * .98, .12, .05, k * .1); }); }
+    else { fxTone('sine', 700, 1600, .35, .06); fxTone('sine', 1200, 2200, .3, .05, .08); }
+    [1046, 1318].forEach(function (f, k) { setTimeout(function () { tone(f, .16, .05); }, 250 + k * 110); });
+  }
+  function cheer(el, name, t) {
+    unlock();
+    el.classList.remove('cheer'); void el.offsetWidth; el.classList.add('cheer');
+    setTimeout(function () { el.classList.remove('cheer'); }, 1000);
+    var host = el.parentNode;
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement('span'); s.className = 'cheer-pop'; s.textContent = ['✨', '⭐', '💫', '🌟'][i % 4];
+      s.style.left = (24 + Math.random() * 52) + '%'; s.style.top = (20 + Math.random() * 45) + '%';
+      s.style.animationDelay = (Math.random() * .2).toFixed(2) + 's';
+      host.appendChild(s);
+      setTimeout(function (x) { return function () { x.remove(); }; }(s), 1400);
+    }
+    cheerSound(t ? t.group : 'sw');
+    if (window.KkokkokVoice) { try { window.KkokkokVoice.speak('안녕! 나는 ' + name + '야!'); } catch (e) { /* 무시 */ } }
   }
 
   function goFull() { var el = document.documentElement, fn = el.requestFullscreen || el.webkitRequestFullscreen; if (!fn || document.fullscreenElement || document.webkitFullscreenElement) return; try { var pr = fn.call(el, { navigationUI: 'hide' }); if (pr && pr.catch) pr.catch(function () {}); } catch (e) { /* ignore */ } }
@@ -400,15 +462,17 @@ button, select { font: inherit; color: inherit; }
   $('hintBtn').addEventListener('click', function () { unlock(); giveHint(); });
   $('startBtn').addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(pos, true); });
   $('nextBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
+  $('nextBtn2').addEventListener('click', function () { unlock(); $('winBar').hidden = true; open(pos + 1, true); });
+  $('againBtn2').addEventListener('click', function () { unlock(); $('winBar').hidden = true; open(pos, true); });
   $('fwdBtn').addEventListener('click', function () { unlock(); open(pos + 1, true); });
   $('prevBtn').addEventListener('click', function () { unlock(); if (pos > 0) open(pos - 1, true); });
-  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('startCover').hidden = false; });
+  $('homeBtn').addEventListener('click', function () { $('winCover').hidden = true; $('winBar').hidden = true; $('startCover').hidden = false; });
   $('diff').value = state.diff;
   $('diff').addEventListener('change', function (e) { state.diff = e.target.value; store.set('diff', state.diff); pos = store.get('pos.' + state.diff, 0); solved = store.get('solved.' + state.diff, {}); open(pos, false); });
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (P) layout(); });
   (window.KK_PUZZLE ? Promise.resolve(window.KK_PUZZLE) : new Promise(function (res, rej) {
-    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=1';
+    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=19';
     sc.onload = function () { window.KK_PUZZLE ? res(window.KK_PUZZLE) : rej(new Error('list')); };
     sc.onerror = function () { rej(new Error('list')); };
     document.head.appendChild(sc);
@@ -424,6 +488,6 @@ button, select { font: inherit; color: inherit; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get P() { return P; }, place: place, get selected() { return selected; }, tapPiece: tapPiece, get mat() { return $('mat'); } };
 })();
 </script>
-<script src="../../shared/app-shell.js?v=17" defer></script>
+<script src="../../shared/app-shell.js?v=19" defer></script>
 </body>
 </html>
