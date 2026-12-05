@@ -116,6 +116,7 @@
     show({ frozenAt: Math.round(age) });
   }
   function unfreeze() {
+    if (W && W.__qaST) { W.setTimeout = W.__qaST; W.__qaST = null; }
     if (frozen === null) { show({ note: '멈춰 있지 않음' }); return; }
     try { delete W.performance.now; } catch (e) { W.performance.now = Performance.prototype.now.bind(W.performance); }
     frozen = null;
@@ -124,6 +125,7 @@
 
   document.getElementById('reload').addEventListener('click', function () {
     frozen = null;
+    if (W && W.__qaST) { W.setTimeout = W.__qaST; W.__qaST = null; }
     frame.src = '../games/hangul/index.html?test#' + Date.now();
     out.textContent = '다시 여는 중';
   });
@@ -139,7 +141,12 @@
   });
   document.getElementById('part').addEventListener('click', function () { sync(); drawTo(0.6); });
   document.getElementById('one').addEventListener('click', function () { sync(); drawTo(1); });
-  document.getElementById('freeze').addEventListener('click', function () { sync(); drawTo(1, { freeze: true, age: 150, stepMs: 14 }); });
+  document.getElementById('freeze').addEventListener('click', function () {
+    sync();
+    // 마지막 획을 그은 뒤 다음 단계로 넘어가는 타이머를 잠시 막아, 색칠 장면을 멈춰 둘 수 있게
+    if (!W.__qaST) { W.__qaST = W.setTimeout; W.setTimeout = function () { return 0; }; }
+    drawTo(1, { freeze: true, age: 150, stepMs: 14 });
+  });
   document.getElementById('unfreeze').addEventListener('click', unfreeze);
   document.getElementById('all').addEventListener('click', async function () {
     sync();
