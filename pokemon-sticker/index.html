@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>예준이 포켓몬 스티커북 | 예준이 놀이터</title>
+<meta name="theme-color" content="#FFF9EE">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+  :root {
+    --bg: #FFF9EE;
+    --bg-pattern: #F7ECD6;
+    --card: #FFFFFF;
+    --card-border: #F0DFC2;
+    --ink: #2B2318;
+    --muted: #7C6B55;
+    --accent: #FF5938;
+    --accent-dark: #DC3B1C;
+    --green: #38B000;
+    --green-soft: #E3F7D8;
+    --gold: #FFB703;
+    --gold-soft: #FFF3CC;
+    --slot-empty: #FBF4E6;
+    --slot-border: #E5D3B3;
+    --shadow: 0 8px 24px rgba(120, 82, 28, 0.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1B1814;
+      --bg-pattern: #241F19;
+      --card: #26211B;
+      --card-border: #3B3329;
+      --ink: #FAF3E8;
+      --muted: #B6A690;
+      --accent: #FF6E4E;
+      --accent-dark: #E84B2A;
+      --green: #58C926;
+      --green-soft: #1E3516;
+      --gold: #FFC738;
+      --gold-soft: #3A2F14;
+      --slot-empty: #1F1B16;
+      --slot-border: #443A2E;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--bg-pattern) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .hero {
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    border-radius: 22px;
+    padding: 13px 15px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .mascot {
+    width: 50px;
+    height: 50px;
+    flex-shrink: 0;
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .hero-text { min-width: 0; flex: 1; }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .bgm-btn {
+    flex-shrink: 0;
+    border: 1.5px solid var(--card-border);
+    background: var(--slot-empty);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bgm-btn.playing {
+    background: var(--green-soft);
+    border-color: var(--green);
+  }
+  .title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 21px;
+    margin: 0;
+  }
+  .speech {
+    background: var(--green-soft);
+    color: var(--ink);
+    border-radius: 12px;
+    padding: 6px 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    display: inline-block;
+  }
+
+  .action-card {
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    border-radius: 24px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+  }
+  .action-btn {
+    width: 100%;
+    border: none;
+    border-radius: 20px;
+    padding: 14px 16px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 23px;
+    color: #fff;
+    background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+    box-shadow: 0 6px 0 rgba(168, 36, 12, 0.35);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .ball-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 2.5px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+    flex-shrink: 0;
+  }
+  .action-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(168, 36, 12, 0.35);
+  }
+  .sub-row {
+    margin-top: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .ghost-btn {
+    background: transparent;
+    border: 1.5px solid var(--card-border);
+    color: var(--muted);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ghost-btn.danger {
+    color: #DC2626;
+    border-color: rgba(220, 38, 38, 0.35);
+  }
+  .btn-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Parent Gate Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.52);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 120;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 340px;
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    border-radius: 24px;
+    padding: 20px 18px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    text-align: center;
+  }
+  .modal-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  .modal-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+  .math-q {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 800;
+    background: var(--gold-soft);
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .math-input {
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 2px solid var(--card-border);
+    background: var(--slot-empty);
+    color: var(--ink);
+    outline: none;
+  }
+  .math-input:focus { border-color: var(--accent); }
+  .math-err {
+    font-size: 12.5px;
+    color: #DC2626;
+    font-weight: 700;
+    min-height: 18px;
+    margin-top: 6px;
+  }
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .m-btn {
+    border: none;
+    border-radius: 14px;
+    padding: 11px 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .m-btn.cancel {
+    background: var(--slot-empty);
+    color: var(--muted);
+  }
+  .m-btn.ok {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .section {
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    border-radius: 24px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .sec-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sec-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .unlock-banner {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: linear-gradient(135deg, #FFF3CC 0%, #FFE4B5 100%);
+    border: 2.5px solid var(--gold);
+    border-radius: 18px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    color: #2B2318;
+    animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .unlock-banner.show { display: flex; }
+  .unlock-spr {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+    background-color: #fff;
+    border-radius: 14px;
+    border: 2px solid #FDE68A;
+  }
+  .unlock-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 19px; }
+  .unlock-sub { font-size: 13px; font-weight: 600; opacity: 0.85; margin-top: 2px; }
+
+  .gen-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+  .gen-tabs::-webkit-scrollbar { display: none; }
+  .gen-tab {
+    flex-shrink: 0;
+    border: 1.5px solid var(--card-border);
+    background: var(--slot-empty);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .gen-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .dex-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 560px) {
+    .dex-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+  .pk-card {
+    background: var(--slot-empty);
+    border: 1.5px dashed var(--slot-border);
+    border-radius: 14px;
+    padding: 6px 4px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .pk-spr {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 10px;
+    background-repeat: no-repeat;
+    filter: grayscale(1) opacity(0.18) contrast(0.75);
+    transition: filter 0.3s ease;
+  }
+  .pk-card.unlocked {
+    border-style: solid;
+    border-color: #CBD5E1;
+    background: #FFFFFF;
+    color: #2B2318;
+  }
+  .pk-card.unlocked .pk-spr {
+    filter: none;
+  }
+  .pk-card.just-unlocked {
+    border-color: var(--gold);
+    border-width: 2.5px;
+    box-shadow: 0 0 0 4px rgba(255, 183, 3, 0.7), 0 12px 26px rgba(255, 89, 56, 0.35);
+    animation: cardBoom 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: visible;
+  }
+  .pk-card.just-unlocked::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 16px;
+    border: 3px solid #FFB703;
+    animation: ringBoom 0.75s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes cardBoom {
+    0% { transform: scale(0.75); }
+    45% { transform: scale(1.22); }
+    75% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+  @keyframes ringBoom {
+    0% { transform: scale(0.9); opacity: 1; }
+    100% { transform: scale(1.38); opacity: 0; }
+  }
+
+  /* Stage 1: Revolving Reveal Overlay */
+  .reveal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 12, 8, 0.62);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+    z-index: 150;
+    pointer-events: none;
+  }
+  .reveal-overlay.show { display: flex; }
+  .reveal-card {
+    width: 156px;
+    background: #FFFFFF;
+    color: #2B2318;
+    border: 4px solid #FFB703;
+    border-radius: 22px;
+    padding: 12px 10px 10px;
+    text-align: center;
+    box-shadow: 0 0 36px rgba(255, 183, 3, 0.85), 0 20px 44px rgba(0, 0, 0, 0.45);
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  }
+  .reveal-card.spinning {
+    animation: spinCard 3.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .throw-stage {
+    width: min(84vw, 320px);
+    background: #111827;
+    border: 4px solid #FFB703;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 0 36px rgba(255, 183, 3, 0.8), 0 20px 44px rgba(0, 0, 0, 0.5);
+    animation: throwZoom 5.0s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .throw-stage img {
+    width: 100%;
+    display: block;
+  }
+  .throw-cap {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 20px;
+    color: #FFE066;
+    text-align: center;
+    padding: 8px 10px;
+    background: #1F2937;
+  }
+  @keyframes throwZoom {
+    0% { transform: scale(0.5); opacity: 0; }
+    15% { transform: scale(1.06); opacity: 1; }
+    90% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+  @keyframes spinCard {
+    0% { transform: scale(0.25) rotateY(0deg); }
+    50% { transform: scale(1.16) rotateY(720deg); }
+    100% { transform: scale(1.06) rotateY(1080deg); }
+  }
+  .reveal-spr {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    background-repeat: no-repeat;
+    margin-bottom: 8px;
+  }
+  .reveal-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: #64748B;
+    font-weight: 700;
+  }
+  .reveal-name {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 21px;
+    margin-top: 2px;
+  }
+  .star-fx {
+    position: fixed;
+    pointer-events: none;
+    font-size: 18px;
+    z-index: 160;
+    animation: starFly 0.9s ease-out forwards;
+  }
+  @keyframes starFly {
+    0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(1.25) rotate(220deg); opacity: 0; }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pk-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: #64748B;
+    margin-top: 3px;
+  }
+  .pk-name {
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .empty-note {
+    text-align: center;
+    padding: 26px 12px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .pickle-link {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+    background: var(--green-soft);
+    border: 2px solid var(--green);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 13px 16px;
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 17px;
+  }
+
+  /* playground link + live PokéAPI sprites */
+  .topbar { display: flex; }
+  .home-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--muted);
+    background: var(--card);
+    border: 1.5px solid var(--card-border);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+  .home-link:active { transform: translateY(1px); }
+  .pk-spr--live { position: relative; background-image: none; filter: none; }
+  .pk-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .pk-img.is-loaded { opacity: 1; }
+  .pk-spr--live .pk-img { position: absolute; inset: 0; }
+  .pk-spr--live .pk-spr { background-color: transparent; }
+  .reveal-spr .pk-img { position: absolute; inset: 0; }
+  .unlock-spr .pk-img { position: absolute; inset: 0; }
+  @keyframes tapPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.1) rotate(-3deg); }
+    100% { transform: scale(1); }
+  }
+  .pk-card.tapped { animation: tapPop 0.34s ease-out; }
+
+  .confetti-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 99;
+  }
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    animation: fall 1.3s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a class="home-link" href="../">← 예준이 놀이터</a></div>
+
+  <header class="hero">
+    <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+      <rect x="10" y="10" width="44" height="44" rx="14" fill="#63C74D" stroke="#2B5B1E" stroke-width="3"/>
+      <path d="M20 22 H44 M26 22 V42 M38 22 V42 M18 42 H46" stroke="#2B5B1E" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      <circle cx="25" cy="31" r="2.8" fill="#1B2A15"/>
+      <circle cx="39" cy="31" r="2.8" fill="#1B2A15"/>
+      <path d="M28 36 Q32 40 36 36" stroke="#1B2A15" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    </svg>
+    <div class="hero-text">
+      <div class="hero-top">
+        <h1 class="title">예준이 포켓몬 스티커북</h1>
+        <button class="bgm-btn" id="bgmBtn" type="button">🎵 배경음악</button>
+      </div>
+      <div class="speech" id="speech">예준아! 밥 다 먹고 버튼 누르면 포켓몬 스티커가 나와!</div>
+    </div>
+    <audio id="bgmAudio" src="bgm.mp3" loop preload="auto" autoplay></audio>
+    <audio id="throwAudio" src="throw_sfx.mp3" preload="auto"></audio>
+    <audio id="winAudio" src="win_sfx.mp3" preload="auto"></audio>
+  </header>
+
+  <main class="action-card">
+    <button class="action-btn" id="doneBtn" type="button">
+      <img class="ball-thumb" src="pokeball.jpg" alt="몬스터볼">
+      <span>밥 다 먹음! 포켓몬 뽑기</span>
+    </button>
+    <div class="sub-row">
+      <span id="todayCount">오늘 완료 0번</span>
+      <div class="btn-group">
+        <button class="ghost-btn" id="undoBtn" type="button">방금 뽑은 거 취소</button>
+        <button class="ghost-btn danger" id="resetBtn" type="button">초기화</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="section">
+    <h2 class="sec-title">
+      <span>📖 포켓몬 도감 스티커북</span>
+      <span class="sec-sub" id="totalStickers">0 / 1055</span>
+    </h2>
+    <div class="unlock-banner" id="unlockBanner"></div>
+    <div class="gen-tabs" id="genTabs"></div>
+    <div id="dexBody"></div>
+  </section>
+
+  <a class="pickle-link" href="../">🏠 예준이 놀이터로 돌아가기</a>
+</div>
+
+<div class="confetti-layer" id="confettiLayer"></div>
+<div class="reveal-overlay" id="revealOverlay"></div>
+
+<div class="modal-backdrop" id="gateModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3 class="modal-title" id="gateTitle">🔒 엄마·아빠 확인</h3>
+    <p class="modal-desc" id="gateDesc">아래 곱하기 정답을 입력해 주세요.</p>
+    <div class="math-q" id="mathQ">6 × 7 = ?</div>
+    <input class="math-input" id="mathInput" type="number" inputmode="numeric" pattern="[0-9]*" placeholder="정답 입력" autocomplete="off">
+    <div class="math-err" id="mathErr"></div>
+    <div class="modal-actions">
+      <button class="m-btn cancel" id="gateCancel" type="button">취소</button>
+      <button class="m-btn ok" id="gateOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<script src="dex.js"></script>
+<script>
+(function() {
+  const DEX = window.DEX || [];
+
+  /* ---- PokéAPI: live sprites and cries (only the webpage gets these) ---- */
+  const SHOWDOWN = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/';
+  const ARTWORK = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/';
+  const PIXEL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+  const CRIES = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/';
+  function pokeId(it) {
+    if (!it) return 0;
+    const m = String(it.n || '').match(/\d+/);
+    const id = m ? parseInt(m[0], 10) : 0;
+    return id > 0 ? id : 0;
+  }
+
+  function toDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  const todayKey = 'meals_done_' + toDateKey(new Date());
+  let lastIdx = null;
+  let activeTab = sessionStorage.getItem('pk_tab') || 'mine';
+  let audioCtx = null;
+  let bgmMuted = sessionStorage.getItem('pk_bgm_muted') === '1';
+  const bgmAudio = document.getElementById('bgmAudio');
+  const throwAudio = document.getElementById('throwAudio');
+  const winAudio = document.getElementById('winAudio');
+  const bgmBtn = document.getElementById('bgmBtn');
+
+  function updateBgmBtn() {
+    const isPlaying = bgmAudio && !bgmAudio.paused && !bgmMuted;
+    bgmBtn.textContent = isPlaying ? '🔊 음악 ON' : (bgmMuted ? '🔇 음악 OFF' : '🎵 음악 켜기');
+    bgmBtn.classList.toggle('playing', isPlaying);
+  }
+
+  function tryStartBgm() {
+    if (bgmMuted || !bgmAudio) return;
+    if (bgmAudio.paused) {
+      bgmAudio.volume = 0.45;
+      bgmAudio.play().then(updateBgmBtn).catch(updateBgmBtn);
+    }
+  }
+
+  bgmBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (bgmAudio.paused) {
+      bgmMuted = false;
+      sessionStorage.setItem('pk_bgm_muted', '0');
+      bgmAudio.volume = 0.45;
+      bgmAudio.play().then(updateBgmBtn).catch(updateBgmBtn);
+    } else {
+      bgmMuted = true;
+      sessionStorage.setItem('pk_bgm_muted', '1');
+      bgmAudio.pause();
+      updateBgmBtn();
+    }
+  });
+
+  bgmAudio.addEventListener('loadeddata', tryStartBgm);
+  bgmAudio.addEventListener('canplay', tryStartBgm);
+  window.addEventListener('load', tryStartBgm);
+  document.addEventListener('pointerdown', tryStartBgm, { passive: true });
+  document.addEventListener('touchstart', tryStartBgm, { passive: true });
+  tryStartBgm();
+  updateBgmBtn();
+
+  function sprStyle(it) {
+    const sx = (10000 / it.w).toFixed(2) + '%';
+    const sy = (10000 / it.h).toFixed(2) + '%';
+    const px = (it.x / (100 - it.w) * 100).toFixed(3) + '%';
+    const py = (it.y / (100 - it.h) * 100).toFixed(3) + '%';
+    return `background-image:url(p${it.p}.jpg);background-size:${sx} ${sy};background-position:${px} ${py};`;
+  }
+
+  /* a card's picture: PokéAPI animated sprite -> official artwork -> pixel sprite -> existing sheet */
+  function loadLiveSprite(img, it) {
+    if (!img) return;
+    if (!it) it = DEX[parseInt(img.dataset.idx, 10)];
+    if (!it) return;
+    const id = pokeId(it);
+    if (!id) { sheetFallback(img, it); return; }
+    const chain = [SHOWDOWN + id + '.gif', ARTWORK + id + '.png', PIXEL + id + '.png'];
+    let step = 0;
+    img.onload = function () { img.classList.add('is-loaded'); };
+    img.onerror = function () {
+      step += 1;
+      if (step < chain.length) img.src = chain[step];
+      else sheetFallback(img, it);
+    };
+    img.src = chain[0];
+  }
+
+  function sheetFallback(img, it) {
+    const holder = img.parentNode;
+    if (!holder) return;
+    img.remove();
+    holder.classList.remove('pk-spr--live');
+    const d = document.createElement('div');
+    d.className = 'pk-spr';
+    d.setAttribute('style', sprStyle(it));
+    holder.appendChild(d);
+  }
+
+  let spriteObserver = null;
+  function hydrateSprites(root) {
+    if (!root) return;
+    const imgs = root.querySelectorAll('img.pk-img[data-idx]');
+    if (!imgs.length) return;
+    if (typeof IntersectionObserver !== 'function') {
+      imgs.forEach(function (img) { loadLiveSprite(img); });
+      return;
+    }
+    if (!spriteObserver) {
+      spriteObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          spriteObserver.unobserve(en.target);
+          loadLiveSprite(en.target);
+        });
+      }, { rootMargin: '250px 0px' });
+    }
+    imgs.forEach(function (img) { spriteObserver.observe(img); });
+  }
+
+  function upgradeCardSprite(card, idx) {
+    const it = DEX[idx];
+    if (!card || !it) return;
+    const old = card.querySelector('.pk-spr');
+    if (!old) return;
+    const live = document.createElement('div');
+    live.className = 'pk-spr pk-spr--live';
+    const img = document.createElement('img');
+    img.className = 'pk-img';
+    img.alt = it.k;
+    img.dataset.idx = String(idx);
+    live.appendChild(img);
+    old.replaceWith(live);
+    loadLiveSprite(img, it);
+  }
+
+  const cryAudio = new Audio();
+  cryAudio.preload = 'none';
+  cryAudio.addEventListener('error', function () {});
+
+  function playCry(it) {
+    const id = pokeId(it);
+    if (!id) return;
+    try {
+      cryAudio.pause();
+      cryAudio.volume = 0.9;
+      cryAudio.src = CRIES + id + '.ogg';
+      const p = cryAudio.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+      if (bgmAudio && !bgmAudio.paused) {
+        bgmAudio.volume = 0.2;
+        setTimeout(function () { if (bgmAudio && !bgmAudio.paused) bgmAudio.volume = 0.45; }, 1300);
+      }
+    } catch (_) { /* sound is a bonus: never break the book */ }
+  }
+
+  function playWinSound() {
+    if (winAudio) {
+      try {
+        winAudio.currentTime = 0;
+        winAudio.volume = 0.9;
+        winAudio.play().catch(() => {});
+        return;
+      } catch (_) {}
+    }
+  }
+
+  function burstConfetti() {
+    const layer = document.getElementById('confettiLayer');
+    const colors = ['#FF5938', '#FFB703', '#38B000', '#2589BD', '#EC4899'];
+    for (let i = 0; i < 34; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.background = colors[i % colors.length];
+      el.style.animationDelay = (Math.random() * 0.25) + 's';
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1700);
+    }
+  }
+
+  function getUnlockedList() {
+    const list = [];
+    for (let i = 0; i < DEX.length; i++) {
+      if (localStorage.getItem('pk_' + i) === '1') list.push(i);
+    }
+    return list;
+  }
+
+  function render(deferHighlight) {
+    const todayCnt = parseInt(localStorage.getItem(todayKey) || '0', 10) || 0;
+    document.getElementById('todayCount').textContent = `오늘 완료 ${todayCnt}번`;
+
+    const unlocked = getUnlockedList();
+    document.getElementById('totalStickers').textContent = `${unlocked.length} / ${DEX.length}`;
+
+    const bannerEl = document.getElementById('unlockBanner');
+    if (lastIdx !== null && DEX[lastIdx]) {
+      const it = DEX[lastIdx];
+      bannerEl.innerHTML = `<div class="unlock-spr" style="${sprStyle(it)}"></div><div><div class="unlock-title">✨ ${it.n} ${it.k} 획득!</div><div class="unlock-sub">${it.g}세대 포켓몬이 스티커북에 열렸어요!</div></div>`;
+      bannerEl.classList.add('show');
+      document.getElementById('speech').textContent = `우와 예준아!! '${it.k}' 스티커가 나왔어! 🎉`;
+    } else {
+      bannerEl.classList.remove('show');
+      document.getElementById('speech').textContent = '예준아! 밥 다 먹고 버튼 누르면 포켓몬 스티커가 나와!';
+    }
+
+    // Tabs
+    const tabsEl = document.getElementById('genTabs');
+    const tabDefs = [{ id: 'mine', label: `⭐ 모은 포켓몬 (${unlocked.length})` }];
+    for (let g = 1; g <= 8; g++) tabDefs.push({ id: String(g), label: `${g}세대` });
+    tabsEl.innerHTML = tabDefs.map(t => `<button class="gen-tab${activeTab === t.id ? ' active' : ''}" data-tab="${t.id}" type="button">${t.label}</button>`).join('');
+    tabsEl.querySelectorAll('.gen-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        sessionStorage.setItem('pk_tab', activeTab);
+        render();
+      });
+    });
+
+    // Body
+    const bodyEl = document.getElementById('dexBody');
+    if (activeTab === 'mine') {
+      if (unlocked.length === 0) {
+        bodyEl.innerHTML = `<div class="empty-note">아직 모은 포켓몬이 없어요.<br>밥 다 먹고 위 버튼을 눌러 첫 포켓몬을 뽑아 보세요!</div>`;
+        return;
+      }
+      // Show newest unlocked first if lastIdx is present
+      const ordered = unlocked.slice().reverse();
+      if (lastIdx !== null && ordered.includes(lastIdx)) {
+        ordered.splice(ordered.indexOf(lastIdx), 1);
+        ordered.unshift(lastIdx);
+      }
+      bodyEl.innerHTML = `<div class="dex-grid">${ordered.map(i => cardHtml(i, true, i === lastIdx, deferHighlight)).join('')}</div>`;
+    } else {
+      const g = parseInt(activeTab, 10);
+      const html = [];
+      for (let i = 0; i < DEX.length; i++) {
+        const it = DEX[i];
+        if (it.g !== g) continue;
+        const isOpen = localStorage.getItem('pk_' + i) === '1';
+        html.push(cardHtml(i, isOpen, i === lastIdx, deferHighlight));
+      }
+      bodyEl.innerHTML = `<div class="dex-grid">${html.join('')}</div>`;
+    }
+    hydrateSprites(bodyEl);
+  }
+
+  /* one dex card: open cards get the animated PokéAPI sprite, locked ones keep the
+     sprite-sheet silhouette (small, instant, and it hides the shape of the Pokémon). */
+  function cardHtml(i, open, isJust, deferHighlight) {
+    const it = DEX[i];
+    const allowLive = open && !(isJust && deferHighlight);
+    const cls = (isJust && deferHighlight)
+      ? 'pk-card pending-reveal'
+      : ('pk-card' + (open ? ' unlocked' : '') + (isJust ? ' just-unlocked' : ''));
+    const pic = allowLive
+      ? `<div class="pk-spr pk-spr--live"><img class="pk-img" data-idx="${i}" alt="${it.k}" loading="lazy" decoding="async"></div>`
+      : `<div class="pk-spr" style="${sprStyle(it)}"></div>`;
+    return `<div class="${cls}" data-idx="${i}">${pic}<div class="pk-num">${it.n}</div><div class="pk-name">${it.k}</div></div>`;
+  }
+
+  let pendingAction = null;
+  let mathAnswer = 0;
+
+  function openGate(action) {
+    pendingAction = action;
+    const a = 3 + Math.floor(Math.random() * 7); // 3..9
+    const b = 3 + Math.floor(Math.random() * 7); // 3..9
+    mathAnswer = a * b;
+    document.getElementById('gateTitle').textContent = action === 'reset' ? '🔒 전체 초기화 확인' : '🔒 엄마·아빠 확인';
+    document.getElementById('gateDesc').textContent = action === 'reset'
+      ? '모든 스티커 기록이 지워져요. 곱하기를 풀면 초기화됩니다.'
+      : '밥 다 먹었나요? 곱하기를 풀면 포켓몬을 뽑아요!';
+    document.getElementById('mathQ').textContent = `${a} × ${b} = ?`;
+    document.getElementById('mathErr').textContent = '';
+    const inp = document.getElementById('mathInput');
+    inp.value = '';
+    document.getElementById('gateModal').classList.add('show');
+    setTimeout(() => inp.focus(), 60);
+  }
+
+  function closeGate() {
+    document.getElementById('gateModal').classList.remove('show');
+    pendingAction = null;
+  }
+
+  function spawnStarsAt(cx, cy, count, radius) {
+    const icons = ['⭐', '✨', '🌟', '✦'];
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'star-fx';
+      el.textContent = icons[i % icons.length];
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = radius * (0.55 + Math.random() * 0.65);
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.setProperty('--tx', Math.round(Math.cos(ang) * dist) + 'px');
+      el.style.setProperty('--ty', Math.round(Math.sin(ang) * dist) + 'px');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+  }
+
+  function playThrowSound() {
+    if (bgmAudio && !bgmAudio.paused) bgmAudio.volume = 0.12;
+    if (throwAudio) {
+      try {
+        throwAudio.currentTime = 0;
+        throwAudio.volume = 0.95;
+        throwAudio.play().catch(() => {});
+      } catch (_) {}
+    }
+  }
+
+  function playRevealSequence(it, idx) {
+    const overlay = document.getElementById('revealOverlay');
+    // Step 0: Throw Poké Ball animated GIF (5s) + throw sound
+    overlay.innerHTML = `<div class="throw-stage"><img src="throw.gif" alt="몬스터볼 던지기"><div class="throw-cap">가랏, 몬스터볼!! ⚡</div></div>`;
+    overlay.classList.add('show');
+    playThrowSound();
+
+    setTimeout(() => {
+      // Step 1: Spinning Pokémon card + stars, with the live PokéAPI sprite inside
+      const pic = pokeId(it)
+        ? '<div class="reveal-spr"><img class="pk-img" alt=""></div>'
+        : `<div class="reveal-spr" style="${sprStyle(it)}"></div>`;
+      overlay.innerHTML = `<div class="reveal-card spinning" id="revealCard">${pic}<div class="reveal-num">${it.n}</div><div class="reveal-name">${it.k}</div></div>`;
+      const rImg = overlay.querySelector('.reveal-spr .pk-img');
+      if (rImg) loadLiveSprite(rImg, it);
+      playWinSound();
+      setTimeout(() => playCry(it), 350);
+      const vw = window.innerWidth / 2;
+      const vh = window.innerHeight / 2;
+      spawnStarsAt(vw, vh, 18, 150);
+      setTimeout(() => spawnStarsAt(vw, vh, 14, 180), 850);
+      setTimeout(() => spawnStarsAt(vw, vh, 16, 190), 1750);
+
+      // Step 2: shrink & fly into its slot, then boom stars on border
+      setTimeout(() => {
+        const rCard = document.getElementById('revealCard');
+        const target = document.querySelector(`.pk-card[data-idx="${idx}"]`);
+        if (rCard && target) {
+          rCard.classList.remove('spinning');
+          const tr = target.getBoundingClientRect();
+          const rr = rCard.getBoundingClientRect();
+          const dx = (tr.left + tr.width / 2) - (rr.left + rr.width / 2);
+          const dy = (tr.top + tr.height / 2) - (rr.top + rr.height / 2);
+          const sc = Math.max(0.25, tr.width / rr.width);
+          rCard.style.transform = `translate(${dx}px, ${dy}px) scale(${sc})`;
+          rCard.style.opacity = '0.15';
+        }
+        setTimeout(() => {
+          overlay.classList.remove('show');
+          overlay.innerHTML = '';
+          if (target) {
+            target.classList.remove('pending-reveal');
+            target.classList.add('unlocked', 'just-unlocked');
+            upgradeCardSprite(target, idx);
+            const tr = target.getBoundingClientRect();
+            spawnStarsAt(tr.left + tr.width / 2, tr.top + tr.height / 2, 14, 72);
+          }
+          playWinSound();
+          burstConfetti();
+          if (bgmAudio && !bgmAudio.paused) setTimeout(() => { bgmAudio.volume = 0.45; }, 1200);
+        }, 460);
+      }, 3000);
+    }, 5000);
+  }
+
+  function doDraw() {
+    const locked = [];
+    for (let i = 0; i < DEX.length; i++) {
+      if (localStorage.getItem('pk_' + i) !== '1') locked.push(i);
+    }
+    if (locked.length === 0) {
+      playWinSound();
+      burstConfetti();
+      return;
+    }
+    const pick = locked[Math.floor(Math.random() * locked.length)];
+    localStorage.setItem('pk_' + pick, '1');
+    localStorage.setItem('last_pk_idx', String(pick));
+    const todayCnt = (parseInt(localStorage.getItem(todayKey) || '0', 10) || 0) + 1;
+    localStorage.setItem(todayKey, String(todayCnt));
+
+    lastIdx = pick;
+    activeTab = 'mine';
+    sessionStorage.setItem('pk_tab', 'mine');
+    render(true);
+    playWinSound();
+    playRevealSequence(DEX[pick], pick);
+  }
+
+  function doResetAll() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('pk_') || k.startsWith('meals_done_') || k === 'last_pk_idx')) {
+        keys.push(k);
+      }
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+    lastIdx = null;
+    render();
+  }
+
+  document.getElementById('doneBtn').addEventListener('click', () => openGate('draw'));
+
+  // tapping a collected Pokémon says its name in its own voice
+  document.getElementById('dexBody').addEventListener('click', (e) => {
+    const card = e.target && e.target.closest ? e.target.closest('.pk-card.unlocked') : null;
+    if (!card) return;
+    const it = DEX[parseInt(card.dataset.idx, 10)];
+    if (!it) return;
+    playCry(it);
+    card.classList.remove('tapped');
+    void card.offsetWidth;
+    card.classList.add('tapped');
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => openGate('reset'));
+  document.getElementById('gateCancel').addEventListener('click', closeGate);
+  document.getElementById('gateModal').addEventListener('click', (e) => {
+    if (e.target.id === 'gateModal') closeGate();
+  });
+
+  function submitGate() {
+    const val = parseInt(document.getElementById('mathInput').value.trim(), 10);
+    if (val !== mathAnswer) {
+      document.getElementById('mathErr').textContent = '정답이 아니에요! 다시 입력해 주세요.';
+      document.getElementById('mathInput').focus();
+      return;
+    }
+    const act = pendingAction;
+    closeGate();
+    if (act === 'draw') doDraw();
+    else if (act === 'reset') doResetAll();
+  }
+
+  document.getElementById('gateOk').addEventListener('click', submitGate);
+  document.getElementById('mathInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitGate();
+  });
+
+  document.getElementById('undoBtn').addEventListener('click', () => {
+    const raw = localStorage.getItem('last_pk_idx');
+    if (raw === null) return;
+    localStorage.removeItem('pk_' + raw);
+    localStorage.removeItem('last_pk_idx');
+    const todayCnt = parseInt(localStorage.getItem(todayKey) || '0', 10) || 0;
+    if (todayCnt > 0) localStorage.setItem(todayKey, String(todayCnt - 1));
+    lastIdx = null;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

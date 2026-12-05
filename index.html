@@ -22,6 +22,57 @@ html, body { min-height: 100%; }
 body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   -webkit-touch-callout: none; touch-action: manipulation; }
 :focus-visible { outline: 4px solid #FFB42B; outline-offset: 3px; }
+
+/* 포켓몬 스티커북 입구 — 밥 다 먹으면 여기로. 한눈에 보이게 영웅 영역 바로 아래에 둔다. */
+.kk-poke {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 16px);
+  text-decoration: none;
+  color: #4A2E10;
+  padding: clamp(12px, 2vw, 16px) clamp(14px, 2.4vw, 22px);
+  border-radius: clamp(22px, 3vw, 30px);
+  border: 3px solid #FFB703;
+  background:
+    radial-gradient(120% 140% at 88% 10%, #FFE9A8 0%, rgb(255 233 168 / 0) 55%),
+    linear-gradient(135deg, #FFF6D6 0%, #FFE3B4 58%, #FFD2A2 100%);
+  box-shadow: 0 10px 24px rgba(190, 120, 20, .18), inset 0 0 0 2px rgb(255 255 255 / .55);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.kk-poke:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(190, 120, 20, .22), inset 0 0 0 2px rgb(255 255 255 / .55); }
+.kk-poke:active { transform: translateY(1px); }
+.kk-poke__art {
+  flex-shrink: 0;
+  width: clamp(54px, 9vw, 74px);
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgba(150, 90, 20, .28);
+  transform: rotate(-7deg);
+  animation: kkPokeBob 2.8s ease-in-out infinite;
+}
+.kk-poke__art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes kkPokeBob { 0%, 100% { transform: rotate(-7deg) translateY(0); } 50% { transform: rotate(-2deg) translateY(-4px); } }
+.kk-poke__text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.kk-poke__kicker { font-size: .82rem; font-weight: 700; color: #A2631A; letter-spacing: .01em; }
+.kk-poke__title { font-size: clamp(1.25rem, 3vw, 1.6rem); line-height: 1.2; }
+.kk-poke__sub { font-size: clamp(.82rem, 1.6vw, .95rem); color: #8A5C24; font-weight: 600; }
+.kk-poke__go {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 5vw, 42px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #E5533D;
+  color: #fff;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 0 #B93724;
+}
+@media (prefers-reduced-motion: reduce) { .kk-poke__art { animation: none; } }
 </style>
 </head>
 <body class="kk-home" data-kk-page="home">
@@ -58,6 +109,16 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
     <ol class="kk-steps" id="kkSteps" aria-label="오늘의 모험 단계"></ol>
     <div class="kk-bonus" id="kkBonus"></div>
   </section>
+
+  <a class="kk-poke" id="kkPoke" href="pokemon-sticker/" aria-label="포켓몬 스티커북 열기">
+    <span class="kk-poke__art"><img src="pokemon-sticker/pokeball.jpg" alt="" width="74" height="74"></span>
+    <span class="kk-poke__text">
+      <span class="kk-poke__kicker">🍚 밥 다 먹으면</span>
+      <span class="kk-poke__title">포켓몬 스티커북</span>
+      <span class="kk-poke__sub" id="kkPokeSub">몬스터볼 던져서 포켓몬 뽑기 · 1,055마리</span>
+    </span>
+    <span class="kk-poke__go" aria-hidden="true">→</span>
+  </a>
 
   <section class="kk-explore" aria-labelledby="kkExploreTitle">
     <div class="kk-explore__head">
@@ -136,6 +197,21 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
     <div class="kk-pd" id="kkParentBody"></div>
   </div>
 </div>
+
+<script>
+/* 포켓몬 스티커북에서 뽑은 마릿수를 그대로 보여 준다 (같은 사이트의 localStorage 를 읽기만 함). */
+(function () {
+  try {
+    var n = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && /^pk_\d+$/.test(k) && localStorage.getItem(k) === '1') n++;
+    }
+    var el = document.getElementById('kkPokeSub');
+    if (el && n > 0) el.textContent = n + '마리 모았어요 · 총 1,055마리';
+  } catch (e) { /* 기록을 못 읽어도 입구는 그대로 둔다 */ }
+})();
+</script>
 
 </body>
 </html>
