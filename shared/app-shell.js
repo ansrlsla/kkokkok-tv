@@ -1722,7 +1722,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=16';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=17';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1803,7 +1803,7 @@
       try {
         if (!document.querySelector('script[data-kk-voice]')) {
           var s = document.createElement('script');
-          s.src = SCRIPT_BASE + 'voice.js?v=16';
+          s.src = SCRIPT_BASE + 'voice.js?v=17';
           s.setAttribute('data-kk-voice', '');
           s.onload = function () { if (window.KkokkokVoice) window.KkokkokVoice.speak(text, opt); };
           document.head.appendChild(s);

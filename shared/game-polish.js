@@ -336,7 +336,7 @@
 
   /* --------------------------------------------------------------- feedback */
 
-  var combo = 0, best = 0, right = 0, wrong = 0, hinted = 0;
+  var combo = 0, best = 0, right = 0, wrong = 0, hinted = 0, lastRightAt = 0;
 
   var burstBox = null;
   // 정답 순간의 작은 터짐: 영역별 파티클(꽃잎·동전·다이아몬드·도형·전구·물감)이
@@ -420,11 +420,17 @@
     if (combo > best) best = combo;
     var area = areaOf(o);
     var S = window.KkokkokShell;
+    // 색칠처럼 손가락으로 쓱 지나가며 칸마다 맞히는 놀이는 터짐이 너무 자주 나면
+    // 화면이 시끄러워진다. 빠르게 이어지는 정답은 작게만 터뜨린다.
+    var now = performance.now();
+    var rapid = now - lastRightAt < 260;
+    lastRightAt = now;
     mood('happy', combo >= 3 ? 1100 : 800);
     burst(area, {
-      el: o.el, label: itemLabel(o),
-      emblem: combo >= 3 ? glyphOf(o) : '',
-      count: combo >= 4 ? 15 : 11
+      el: o.el, label: rapid ? '' : itemLabel(o),
+      emblem: (!rapid && combo >= 3) ? glyphOf(o) : '',
+      count: rapid ? 5 : (combo >= 4 ? 15 : 11),
+      ring: !rapid
     });
     if (o.el && o.el.classList) {
       o.el.classList.add('kkp-hit');
@@ -436,7 +442,7 @@
       if (combo === 2) say('좋아, 연속!', 1200);
       else if (combo === 3) say('연속으로 최고!', 1300);
       else if (combo === 5) say('최고야!', 1400);
-      if (combo >= 3 && combo % 3 === 0) {
+      if (!rapid && combo >= 3 && combo % 3 === 0) {
         sfx('sparkle');
         // 연속으로 맞힐수록 가운데에 한 겹 더 큰 고리가 퍼진다
         if (S && S.fx && typeof S.fx.ring === 'function') S.fx.ring(window.innerWidth / 2, window.innerHeight * 0.44, null, 34 + Math.min(30, combo * 2));
@@ -525,7 +531,7 @@
     if (document.querySelector('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = BASE + 'app-shell.css?v=16';
+    l.href = BASE + 'app-shell.css?v=17';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
