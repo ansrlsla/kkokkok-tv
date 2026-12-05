@@ -129,6 +129,10 @@
   });
   document.getElementById('start').addEventListener('click', async function () {
     sync();
+    // 전체 화면으로 들어가면 하네스 단추가 가려지므로 미리 막는다
+    try { DOC.documentElement.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+    try { DOC.documentElement.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+    try { if (DOC.fullscreenElement && DOC.exitFullscreen) DOC.exitFullscreen(); } catch (e) { /* ignore */ }
     try { DOC.getElementById('startBtn').click(); } catch (e) { show({ error: String(e) }); return; }
     await sleep(300);
     show({ note: '보기 단계' });
