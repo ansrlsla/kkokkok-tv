@@ -149,7 +149,13 @@
   });
   document.getElementById('peek').addEventListener('click', function () { sync(); kk().peek(.55); show(); });
   document.getElementById('finish').addEventListener('click', function () { sync(); kk().finish(); show(); });
-  frame.addEventListener('load', function () { sync(); show(); });
+  frame.addEventListener('load', function () {
+    sync();
+    // 하네스 단추가 가려지지 않게 게임 쪽 전체 화면 요청은 막아 둔다
+    try { DOC.documentElement.requestFullscreen = function () { return Promise.reject(new Error('qa')); }; } catch (e) { /* ignore */ }
+    try { DOC.documentElement.webkitRequestFullscreen = function () {}; } catch (e) { /* ignore */ }
+    show();
+  });
   window.__sim = { state: state, drawTo: drawTo, at: at, freezeSeal: freezeSeal, unfreeze: unfreeze, sync: sync };
 })();
 </script>
