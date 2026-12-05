@@ -173,9 +173,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       <button type="button" class="tool" id="tEraser" aria-label="지우개"><svg viewBox="0 0 24 24"><path d="M4 16 12 8l6 6-4 4H7z"/><path d="M9 13l6 6"/></svg>지우개</button>
       <button type="button" class="tool" id="tBucket" aria-label="한 번에 칠하기"><svg viewBox="0 0 24 24"><path d="M4 13 11 6l7 7-7 7z"/><path d="M18 15c1.5 2 2 3 2 4a2 2 0 1 1-4 0c0-1 .5-2 2-4z"/></svg>한 번에</button>
       <div class="sizes" id="sizes">
-        <button type="button" class="size" data-sz="12" aria-label="가는 선"><i style="width:7px;height:7px"></i></button>
-        <button type="button" class="size on" data-sz="24" aria-label="보통"><i style="width:14px;height:14px"></i></button>
-        <button type="button" class="size" data-sz="46" aria-label="굵은 선"><i style="width:24px;height:24px"></i></button>
+        <button type="button" class="size" data-sz="26" aria-label="가는 선"><i style="width:8px;height:8px"></i></button>
+        <button type="button" class="size on" data-sz="52" aria-label="보통"><i style="width:16px;height:16px"></i></button>
+        <button type="button" class="size" data-sz="96" aria-label="굵은 선"><i style="width:26px;height:26px"></i></button>
       </div>
       <button type="button" class="donebtn" id="doneBtn">✨ 다 칠했어! 살아나라!</button>
     </div>
@@ -262,7 +262,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   var W = 900, H = 900, G = null;
   var paint = document.createElement('canvas'), pctx = paint.getContext('2d', { willReadFrequently: true });
   var ink = document.createElement('canvas'), ictx = ink.getContext('2d'), inkData = null;
-  var tool = 'crayon', color = '#F0524A', size = 24, drawing = false, lastPt = null, dirty = true, undoStack = [], strokeAlpha = 0;
+  var tool = 'crayon', color = '#F0524A', size = 52, drawing = false, lastPt = null, dirty = true, undoStack = [], strokeAlpha = 0;
   var COLORS = ['#F0524A', '#FF7A3C', '#FFC93C', '#FFE95A', '#8BD450', '#2FB57C', '#5BD1C7', '#4FA8E8', '#2F6FD0', '#6F5BD6',
     '#A965D8', '#F06BB0', '#FF9EC4', '#9A6236', '#C98A4E', '#F2C89A', '#FFFFFF', '#4A3F6B', '#8C93A8', '#2E2A3A'];
 
@@ -309,11 +309,11 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     g.beginPath(); g.arc(mid, mid, r, 0, 7); g.fill();
     if (kind === 'crayon') {                    // 크레파스 알갱이: 군데군데 뚫어 질감을 낸다
       g.globalCompositeOperation = 'destination-out';
-      var specks = Math.round(sz * sz * .5);
+      var specks = Math.round(sz * sz * .9);
       for (var i = 0; i < specks; i++) {
         var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r * 1.02;
-        g.globalAlpha = Math.random() * .55;
-        g.beginPath(); g.arc(mid + Math.cos(a) * rr, mid + Math.sin(a) * rr, .4 + Math.random() * 1.5, 0, 7); g.fill();
+        g.globalAlpha = Math.random() * .7;
+        g.beginPath(); g.arc(mid + Math.cos(a) * rr, mid + Math.sin(a) * rr, .6 + Math.random() * 2.2, 0, 7); g.fill();
       }
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
@@ -325,7 +325,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     var sz = size * (kind === 'eraser' ? 1.6 : 1);
     var spr = stampFor(kind === 'eraser' ? '#000' : color, sz, kind);
     pctx.globalCompositeOperation = kind === 'eraser' ? 'destination-out' : 'source-over';
-    pctx.globalAlpha = kind === 'crayon' ? .5 : kind === 'brush' ? .34 : 1;
+    pctx.globalAlpha = kind === 'crayon' ? .42 : kind === 'brush' ? .26 : 1;
     pctx.drawImage(spr, x - spr.width / 2, y - spr.height / 2);
     pctx.globalAlpha = 1; pctx.globalCompositeOperation = 'source-over';
   }
