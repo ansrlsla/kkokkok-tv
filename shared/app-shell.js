@@ -725,13 +725,27 @@
     if (host) host.appendChild(b);
     else { b.classList.add('kk-music--float'); document.body.appendChild(b); }
     paintMusic();
-    // 게임의 시작(지도) 화면이 헤더를 덮는 경우가 있어, 그 화면에도 같이 둔다
-    var cover = qs('.cover');
-    if (cover) {
-      var b2 = musicToggleBtn('kk-music--cover');
-      if (forHome) b2.classList.add('kk-pill', 'kk-pill--action');
-      cover.appendChild(b2);
-      paintMusic();
+    // 게임의 시작(지도) 화면이 헤더를 덮으면, 헤더 단추가 가려졌는지 확인해 화면 구석에 같은 단추를 띄운다
+    var floatBtn = null, mb = M.btns;
+    function checkHeader() {
+      if (!host || !b.isConnected) return;
+      var r = b.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      var top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      var covered = !top || !(top === b || b.contains(top));
+      if (covered && !floatBtn) {
+        floatBtn = musicToggleBtn('kk-music--float');
+        document.body.appendChild(floatBtn);
+        paintMusic();
+      } else if (!covered && floatBtn) {
+        var gone = floatBtn; floatBtn = null;
+        gone.remove();
+        M.btns = M.btns.filter(function (x) { return x !== gone; });
+      }
+    }
+    if (host) {
+      setInterval(checkHeader, 900);
+      later(checkHeader, 400);
     }
 
     function kick() { if (M.on) musicStart(track); }
