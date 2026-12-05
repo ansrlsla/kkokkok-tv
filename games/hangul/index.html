@@ -334,7 +334,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   function chime() { [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, .35, .1); }, i * 120); }); }
 
   // ================= levels =================
-  var DIFF = { easy: { tol: .13, hintAfter: 9000 }, normal: { tol: .105, hintAfter: 12000 }, hard: { tol: .085, hintAfter: 16000 } };
+  var DIFF = { easy: { tol: .155, hintAfter: 9000 }, normal: { tol: .13, hintAfter: 12000 }, hard: { tol: .105, hintAfter: 16000 } };
   var state = { diff: store.get('diff', 'easy'), stars: store.get('stars', 0) };
   function D() { return DIFF[state.diff] || DIFF.normal; }
   function seqFor(diff) {
@@ -379,7 +379,9 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
 
   // ================= tracing =================
   var cv = $('cv'), ctx = cv.getContext('2d'), dpr = 1, G = null;
-  var cur = null;        // { idx, strokes: [{pts, cum, len}], s, p, done }
+  var cur = null;        // { idx, strokes: [{pts, cum, len}], s, p, done, raw: [[x,y],…], seals: [{i,t0,raw}] }
+                         // raw  = 이번 획에서 손가락이 실제로 지나간 길 (삐뚤빼뚤 그대로)
+                         // seals = 방금 다 그은 획을 깔끔한 획으로 덮어 칠하는 연출
   var tracing = false, lastAct = 0, autoHints = 0, hintAnim = null, nudgeAt = 0, strayAt = 0, confetti = [], hintedLetter = false;
   function build() {
     var it = ITEMS[itemAt(pos)], chars = Array.from(it.t);
@@ -402,6 +404,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     cur = { idx: itemAt(pos), strokes: strokes, s: 0, p: 0, done: false, it: it };
     if (solved[it.t] || keepDone) { cur.done = true; cur.s = strokes.length; }
     cur.phase = cur.done ? 'done' : 'watch'; cur.demo = performance.now(); cur.strays = 0;
+    cur.raw = []; cur.rawGap = false; cur.seals = []; cur.finishing = false;
     var pic = $('pic'); pic.replaceChildren(); var ex = exampleFor(it), w = ex !== null ? ITEMS[ex] : (it.e ? it : null); cur.ex = ex;
     if (w) { var pe = document.createElement('div'); pe.className = 'pe'; pe.textContent = w.e; var pw = document.createElement('div'); pw.className = 'pw';
       var hb = document.createElement('b'); hb.textContent = w.t.charAt(0); pw.appendChild(hb); pw.appendChild(document.createTextNode(w.t.slice(1))); pic.appendChild(pe); pic.appendChild(pw); }
@@ -429,38 +432,63 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     var order = ['watch', 'trace', 'free'], at = cur ? (cur.phase === 'done' ? 3 : order.indexOf(cur.phase)) : 0;
     Array.prototype.forEach.call($('steps').children, function (el, i) { el.hidden = i === 2 && !freeOn(); el.classList.toggle('on', i === at); el.classList.toggle('ok', i < at); });
   }
-  function startTrace() { if (!cur || cur.phase !== 'watch') return; cur.phase = 'trace'; cur.s = 0; cur.p = 0; lastAct = performance.now(); renderSteps(); speak(['trace']); }
+  function startTrace() { if (!cur || cur.phase !== 'watch') return; cur.phase = 'trace'; cur.s = 0; cur.p = 0; cur.raw = []; cur.rawGap = false; cur.finishing = false; lastAct = performance.now(); renderSteps(); speak(['trace']); }
   function stepDone() {
+    if (!cur) return;
+    cur.finishing = false; cur.raw = []; cur.rawGap = false;
     if (cur.phase === 'trace' && freeOn()) { cur.phase = 'free'; cur.s = 0; cur.p = 0; tracing = false; lastAct = performance.now(); autoHints = 0; renderSteps(); chime(); speak(['free']); return; }
     win();
   }
   function down(e) {
-    if (!cur || cur.done) return;
+    if (!cur || cur.done || cur.s >= cur.strokes.length) return;
     if (cur.phase === 'watch') { e.preventDefault(); startTrace(); return; }
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ }
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, st = cur.strokes[cur.s];
     var here = pointAt(st, cur.p);
-    if (Math.hypot(x - here[0], y - here[1]) <= tol() * 1.8) { tracing = true; move(e); }
+    if (Math.hypot(x - here[0], y - here[1]) <= tol() * 1.8) { tracing = true; cur.rawGap = true; move(e); }
     else if (performance.now() - nudgeAt > 3500) { nudgeAt = performance.now(); speak(['start']); }
   }
+  // 손가락이 지나간 자리를 그대로 모아 둔다 (획마다 따로, 손을 떼면 끊어서)
+  function addRaw(x, y) {
+    if (!cur) return;
+    if (cur.rawGap || !cur.raw.length) { cur.raw.push([]); cur.rawGap = false; }
+    var piece = cur.raw[cur.raw.length - 1], last = piece[piece.length - 1];
+    if (last && Math.hypot(x - last[0], y - last[1]) < 1.1) return;
+    piece.push([x, y]);
+    if (piece.length > 900) piece.shift();
+  }
   function move(e) {
-    if (!tracing || !cur || cur.done) return;
+    if (!tracing || !cur || cur.done || cur.s >= cur.strokes.length) return;
     var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, st = cur.strokes[cur.s], T = tol();
-    var pr = project(st, x, y, Math.max(0, cur.p - T), Math.min(st.len, cur.p + T * 2.5));
+    addRaw(x, y);                      // 삐뚤빼뚤해도 그은 그대로 화면에 남긴다
+    var pr = project(st, x, y, Math.max(0, cur.p - T), Math.min(st.len, cur.p + Math.min(T * 2.5, G.size * .3)));
     if (pr.d <= T * 1.5) { if (pr.at > cur.p) { cur.p = pr.at; lastAct = performance.now(); autoHints = 0; } }
     else if (pr.d > T * 2.6) {
-      tracing = false; if (cur.phase === 'free') cur.strays++;
+      tracing = false; cur.rawGap = true; if (cur.phase === 'free') cur.strays++;
       if (performance.now() - strayAt > 3500) { strayAt = performance.now(); speak(['follow']); }
       return;
     }
     if (cur.p >= st.len - T * .6) {
-      cur.p = 0; cur.s++; tracing = false; tone(660 + cur.s * 40, .12, .07);
-      if (cur.s >= cur.strokes.length) stepDone();
+      cur.p = st.len; sealStroke(); tone(660 + cur.s * 40, .12, .07);
+      if (cur.s >= cur.strokes.length) finishSoon();
     }
+  }
+  // 방금 그은 획: 삐뚤빼뚤한 선을 잠깐 남겨 두고, 그 위로 깔끔한 획이 색칠되며 덮인다
+  function sealStroke() {
+    if (!cur) return;
+    cur.seals.push({ i: cur.s, t0: performance.now(), raw: cur.raw });
+    if (cur.seals.length > 6) cur.seals.shift();
+    cur.s++; cur.p = 0; cur.raw = []; cur.rawGap = false; tracing = false;
+  }
+  // 마지막 획이 예쁘게 칠해지는 걸 보고 나서 다음 단계로
+  function finishSoon() {
+    var mine = cur; if (!mine || mine.finishing) return;
+    mine.finishing = true;
+    setTimeout(function () { if (cur === mine && !mine.done && mine.phase !== 'done') stepDone(); }, 470);
   }
   cv.addEventListener('pointerdown', down);
   cv.addEventListener('pointermove', move);
-  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { tracing = false; }); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { cv.addEventListener(ev, function () { tracing = false; if (cur) cur.rawGap = true; }); });
 
   function win() {
     cur.done = true; cur.phase = 'done'; renderSteps(); solved[cur.it.t] = 1; store.set('solved', solved);
@@ -587,6 +615,61 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     segs.forEach(function (s) { ctx.beginPath(); ctx.moveTo(s[0], s[1] - width * .17); ctx.lineTo(s[2], s[3] - width * .17); ctx.stroke(); });
     ctx.restore();
   }
+  // 손가락이 실제로 지나간 선을 그대로 (삐뚤빼뚤해도 그 모양대로) 주홍 크레파스로
+  function paintRaw(polys, width, alpha) {
+    if (!polys || !polys.length) return;
+    ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : Math.max(0, Math.min(1, alpha));
+    ctx.strokeStyle = '#FF7A3D'; ctx.fillStyle = '#FF7A3D'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgb(255 120 60 / .45)'; ctx.shadowBlur = width * .45;
+    polys.forEach(function (piece) {
+      if (!piece.length) return;
+      if (piece.length === 1) { ctx.beginPath(); ctx.arc(piece[0][0], piece[0][1], width * .48, 0, 7); ctx.fill(); return; }
+      ctx.beginPath(); ctx.moveTo(piece[0][0], piece[0][1]);
+      for (var i = 1; i < piece.length; i++) ctx.lineTo(piece[i][0], piece[i][1]);
+      ctx.stroke();
+    });
+    ctx.restore();
+    // 위쪽에 살짝 하이라이트 (크레파스 자국 느낌)
+    ctx.save(); ctx.globalAlpha = .30 * (alpha === undefined ? 1 : Math.max(0, Math.min(1, alpha)));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = width * .26; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    polys.forEach(function (piece) {
+      if (piece.length < 2) return;
+      ctx.beginPath(); ctx.moveTo(piece[0][0], piece[0][1] - width * .17);
+      for (var i = 1; i < piece.length; i++) ctx.lineTo(piece[i][0], piece[i][1] - width * .17);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  // 깔끔한 획을 시작점부터 `upto`까지만 (색칠되듯 자라나는 연출용)
+  function tracePart(st, upto) {
+    var segs = segsOf(st, upto);
+    if (!segs.length) return false;
+    ctx.beginPath(); ctx.moveTo(segs[0][0], segs[0][1]);
+    for (var i = 0; i < segs.length; i++) ctx.lineTo(segs[i][2], segs[i][3]);
+    return true;
+  }
+  function inkTo(st, upto, width) {
+    if (!tracePart(st, upto)) return;
+    ctx.save(); ctx.strokeStyle = '#3D8FD6'; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgb(61 143 214 / .32)'; ctx.shadowBlur = width * .55; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgb(255 255 255 / .45)'; ctx.lineWidth = width * .26; ctx.lineCap = 'round';
+    ctx.translate(0, -width * .17); tracePart(st, upto); ctx.stroke(); ctx.restore();
+  }
+  // 획 하나를 다 그었을 때: 삐뚤빼뚤한 선이 서서히 사라지고, 그 위로 정자 획이 색칠되며 완성된다
+  function drawSeal(s, width, t) {
+    var age = performance.now() - s.t0, dur = 380;
+    var f = Math.max(0, Math.min(1, age / dur));
+    var e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;      // easeInOut
+    if (s.raw && s.raw.length) paintRaw(s.raw, width * .98, 1 - e * 1.25);
+    var st = cur.strokes[s.i];
+    if (!st) return;
+    inkTo(st, st.len * Math.max(.0001, e), width * (.72 + .28 * e));
+    if (e < 1) {                                    // 칠해지는 끝에서 반짝
+      var tip = pointAt(st, st.len * e);
+      sparkle(tip[0] + width * .38, tip[1] - width * .5, width * .58, t);
+      sparkle(tip[0] - width * .4, tip[1] + width * .28, width * .34, t + 260);
+    }
+  }
   function sparkle(x, y, size, t) {     // a little four-point star that turns as time goes by
     ctx.save(); ctx.translate(x, y); ctx.rotate(t / 420);
     ctx.fillStyle = 'rgb(255 255 255 / .95)'; ctx.strokeStyle = 'rgb(255 200 90 / .9)'; ctx.lineWidth = Math.max(1, size * .12);
@@ -623,13 +706,23 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
       if (el > cur.strokes.length * per + .6) startTrace();
     } else {
       if (ph === 'free' && state.diff !== 'hard') cur.strokes.forEach(function (st) { ctx.save(); ctx.strokeStyle = 'rgb(160 140 120 / .16)'; ctx.lineWidth = W * 1.05; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; trace(st); ctx.stroke(); ctx.restore(); });
+      var sealing = {};
+      (cur.seals || []).forEach(function (s) { sealing[s.i] = 1; });
       cur.strokes.forEach(function (st, i) {
-        if (i < cur.s || cur.done) ink(st, W);
-        else if (ph === 'free') { if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
-        else { guide(st, W); if (i === cur.s && cur.p > 0) crayon(st, cur.p, W, t, (cur.s / Math.max(1, cur.strokes.length)) * 260); }
+        if (cur.done) { ink(st, W); return; }
+        if (i < cur.s) { if (!sealing[i]) ink(st, W); return; }   // 방금 그은 획은 아래에서 색칠 연출로
+        if (ph === 'free') return;            // 혼자 쓸 때는 가이드 없이
+        guide(st, W);
       });
+      // 지금 그리고 있는 획: 손가락이 지나간 길 그대로
+      paintRaw(cur.raw, W, 1);
+      // 다 그은 획: 삐뚤빼뚤한 선이 깔끔한 획으로 덮이며 완성
+      if (cur.seals && cur.seals.length) {
+        cur.seals = cur.seals.filter(function (s) { return performance.now() - s.t0 < 900; });
+        cur.seals.forEach(function (s) { drawSeal(s, W, t); });
+      }
     }
-    if (!cur.done && ph !== 'watch') {
+    if (!cur.done && ph !== 'watch' && cur.s < cur.strokes.length) {
       var st = cur.strokes[cur.s], here = pointAt(st, cur.p), ahead = pointAt(st, Math.min(st.len, cur.p + S * .18));
       // arrow showing which way to go
       var ang = Math.atan2(ahead[1] - here[1], ahead[0] - here[0]);
@@ -706,7 +799,9 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   if (/[?&]test\b/.test(location.search)) window.__kk = { get cur() { return cur; }, get pos() { return pos; }, charStrokes: charStrokes, items: ITEMS,
     // QA 전용: 손으로 다 따라 쓰지 않고도 다 쓴 화면·스티커 카드를 확인할 수 있게
     finish: function () { if (cur && !cur.done) { cur.done = true; cur.s = cur.strokes.length; win(); } }, skipDemo: function () { startTrace(); }, get phase() { return cur && cur.phase; },
-    peek: function (k) { if (cur && !cur.done) { tracing = true; cur.p = cur.strokes[cur.s].len * (k || .55); } } };
+    peek: function (k) { if (cur && !cur.done && cur.s < cur.strokes.length) { var st = cur.strokes[cur.s], n = 28, pts = []; tracing = true; cur.p = st.len * (k || .55);
+      for (var i = 0; i <= n; i++) { var pt = pointAt(st, cur.p * i / n); pts.push([pt[0] + Math.sin(i * 1.9) * 3.2, pt[1] + Math.cos(i * 2.3) * 3.2]); }
+      cur.raw = [pts]; } } };
   open(pos, false); renderMap(chapOf(pos));
 })();
 </script>
