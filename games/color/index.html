@@ -647,9 +647,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   /* ---------------------------------------------------------------- 시작 */
   fetchManifest().then(function (m) {
     MANIFEST = m; GROUPS = m.groups; TPLS = m.templates;
-    var lastId = store.get('cur', null), idx = 0;
-    TPLS.forEach(function (t, i) { if (t.id === lastId) idx = i; });
-    if (!lastId) { var u = (location.search.match(/[?&]t=([^&]+)/) || [])[1]; if (u) TPLS.forEach(function (t, i) { if (t.id === decodeURIComponent(u)) idx = i; }); }
+    var lastId = store.get('cur', null), idx = 0, u = (location.search.match(/[?&]t=([^&]+)/) || [])[1];
+    if (u) { var want = decodeURIComponent(u); TPLS.forEach(function (t, i) { if (t.id === want) idx = i; }); }
+    else TPLS.forEach(function (t, i) { if (t.id === lastId) idx = i; });
     cur = idx; group = TPLS[idx].group;
     renderPal(); setTool('crayon'); buildPick();
     $('levelText').replaceChildren(); var b = document.createElement('b'); b.textContent = TPLS[idx].name; $('levelText').appendChild(b);
