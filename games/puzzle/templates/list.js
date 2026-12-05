@@ -72,6 +72,18 @@ window.KK_PUZZLE = {
    "file": "metal-megatrucker.png?v=19"
   },
   {
+   "id": "metal-shadowx",
+   "group": "metal",
+   "name": "셰도우X",
+   "file": "metal-shadowx.png?v=19"
+  },
+  {
+   "id": "metal-redblitz",
+   "group": "metal",
+   "name": "레드블리츠",
+   "file": "metal-redblitz.png?v=19"
+  },
+  {
    "id": "sw-jett",
    "group": "sw",
    "name": "호기",
@@ -94,6 +106,18 @@ window.KK_PUZZLE = {
    "group": "sw",
    "name": "미라",
    "file": "sw-mira.png?v=19"
+  },
+  {
+   "id": "sw-paul",
+   "group": "sw",
+   "name": "봉반장",
+   "file": "sw-paul.png?v=19"
+  },
+  {
+   "id": "sw-grandalbert",
+   "group": "sw",
+   "name": "그랜드앨버트",
+   "file": "sw-grandalbert.png?v=19"
   }
  ]
 };
