@@ -544,7 +544,7 @@
 
   var MUSIC_KEY = 'kkokkok.music';
   var M = { on: true, ctx: null, master: null, timer: 0, track: '', step: 0, next: 0,
-            running: false, duckUntil: 0, ducked: false, btn: null };
+            running: false, duckUntil: 0, ducked: false, btn: null, btns: [] };
 
   // 16보짜리 짧은 멜로디들 (0 = 쉼표, 숫자는 MIDI 음)
   var TR = {
@@ -686,39 +686,53 @@
     var g = detectGame();
     return g && TR[g.area] ? g.area : '';
   }
-  function paintMusic(b) {
-    if (!b) return;
-    b.textContent = M.on ? '🔊 음악' : '🔇 끄기';
-    b.setAttribute('aria-pressed', M.on ? 'true' : 'false');
-    b.title = M.on ? '배경음악 끄기' : '배경음악 켜기';
+  function paintMusic() {
+    (M.btns || []).forEach(function (b) {
+      b.textContent = M.on ? '🔊 음악' : '🔇 끄기';
+      b.setAttribute('aria-pressed', M.on ? 'true' : 'false');
+      b.title = M.on ? '배경음악 끄기' : '배경음악 켜기';
+    });
   }
   function setMusic(on) {
     M.on = !!on;
     musicSave(M.on);
     if (M.on) musicStart(M.track || trackForPage());
     else musicStop();
-    paintMusic(M.btn);
+    paintMusic();
   }
-  function mountMusic(forHome) {
-    M.on = musicPref();
-    var track = trackForPage();
-    if (!track) return;                 // 자기 노래가 따로 있는 화면(포켓몬 스티커북)은 그대로 둔다
-    M.track = track;
+  function musicToggleBtn(extraClass) {
     var b = h('button', {
-      type: 'button', class: 'kk-music' + (forHome ? ' kk-pill kk-pill--action' : ''),
+      type: 'button', class: 'kk-music' + (extraClass ? ' ' + extraClass : ''),
       'aria-label': '배경음악 켜기/끄기'
     });
-    paintMusic(b);
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
       setMusic(!M.on);
       sfx('tap');
     });
-    M.btn = b;
+    M.btns.push(b);
+    return b;
+  }
+  function mountMusic(forHome) {
+    M.on = musicPref();
+    M.btns = [];
+    var track = trackForPage();
+    if (!track) return;                 // 자기 노래가 따로 있는 화면(포켓몬 스티커북)은 그대로 둔다
+    M.track = track;
     var host = forHome ? qs('.kk-top .kk-stats') : qs('header.bar .tools');
+    var b = musicToggleBtn(forHome ? 'kk-pill kk-pill--action' : '');
     if (host) host.appendChild(b);
     else { b.classList.add('kk-music--float'); document.body.appendChild(b); }
+    paintMusic();
+    // 게임의 시작(지도) 화면이 헤더를 덮는 경우가 있어, 그 화면에도 같이 둔다
+    var cover = qs('.cover');
+    if (cover) {
+      var b2 = musicToggleBtn('kk-music--cover');
+      if (forHome) b2.classList.add('kk-pill', 'kk-pill--action');
+      cover.appendChild(b2);
+      paintMusic();
+    }
 
     function kick() { if (M.on) musicStart(track); }
     // 모바일 정책상 첫 터치 전에는 막힐 수 있으니, 첫 터치·키 입력에서 바로 시작
@@ -1513,7 +1527,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=12';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=13';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }

@@ -502,6 +502,13 @@
   top: max(8px, env(safe-area-inset-top, 0px));
   z-index: 2147482000;
 }
+/* 게임의 시작 화면(지도) 위에 놓이는 사본 */
+.kk-music--cover {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  top: max(12px, env(safe-area-inset-top, 0px));
+  z-index: 9;
+}
 @media (max-width: 520px) {
   .kk-music { min-height: 38px; padding: 5px 10px; font-size: .82rem; }
 }
