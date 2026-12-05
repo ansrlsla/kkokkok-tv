@@ -221,7 +221,7 @@ button, select { font: inherit; color: inherit; }
       var im = document.createElement('img'); im.src = 'templates/' + t.file; im.alt = t.name; im.loading = 'lazy';
       var sp = document.createElement('span'); sp.textContent = t.name + (solved[i] ? ' ✓' : ''); if (solved[i]) sp.className = 'ok';
       b.appendChild(im); b.appendChild(sp);
-      b.addEventListener('click', function () { unlock(); goFull(); open(i, true); });
+      b.addEventListener('click', function () { unlock(); goFull(); $('startCover').hidden = true; open(i, true); });
       grid.appendChild(b);
     });
   }
