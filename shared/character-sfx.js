@@ -134,7 +134,17 @@
     playing = [];
   }
 
+  /* 앱의 '효과음 끄기' 를 따라간다 (shared/app-shell.js 의 설정) */
+  function soundAllowed() {
+    try {
+      var s = window.KkokkokShell;
+      if (s && typeof s.soundOn === 'function') return !!s.soundOn();
+    } catch (e) { /* 무시 */ }
+    return true;
+  }
+
   function play(id, ctx) {
+    if (!soundAllowed()) return false;
     var c = ctxOf(ctx);
     if (!c) return false;
     stop();
