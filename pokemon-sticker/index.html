@@ -761,6 +761,10 @@
   window.addEventListener('load', tryStartBgm);
   document.addEventListener('pointerdown', tryStartBgm, { passive: true });
   document.addEventListener('touchstart', tryStartBgm, { passive: true });
+  // 홈에서 눌러 들어왔을 때 바로 이어지도록: 준비되는 시점마다 한 번씩 더 시도
+  document.addEventListener('DOMContentLoaded', tryStartBgm);
+  window.addEventListener('pageshow', tryStartBgm);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tryStartBgm(); });
   tryStartBgm();
   updateBgmBtn();
 

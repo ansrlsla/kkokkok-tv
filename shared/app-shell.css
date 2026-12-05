@@ -420,6 +420,38 @@
 }
 .kk-sound:hover, .kk-sound:focus-visible, .kk-sound:active { opacity: 1; }
 
+/* 배경음악 단추: 홈·모든 게임의 위쪽 단추 줄에 들어간다 */
+.kk-music {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 42px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(.86rem, 2.1vw, 1rem);
+  white-space: nowrap;
+  color: #5A4A3A;
+  background: linear-gradient(180deg, #FFFDF7, #FFEFD8);
+  box-shadow: 0 3px 0 rgba(150, 95, 50, .26), inset 0 0 0 2px rgba(255, 255, 255, .7);
+  transition: transform .06s ease-out, filter .15s ease, opacity .15s ease;
+}
+.kk-music:hover { filter: brightness(1.03); }
+.kk-music:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(150, 95, 50, .26); }
+.kk-music[aria-pressed="false"] { filter: grayscale(.65); opacity: .78; }
+.kk-music--float {
+  position: fixed;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: max(8px, env(safe-area-inset-top, 0px));
+  z-index: 2147482000;
+}
+@media (max-width: 520px) {
+  .kk-music { min-height: 38px; padding: 5px 10px; font-size: .82rem; }
+}
+
 /* ------------------------------------------------------------- shared bits */
 
 .kk-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

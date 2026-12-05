@@ -470,6 +470,7 @@
     var ctx = audio();
     if (!ctx) return;
     if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () {});
+    duck(700);                       // 효과음 위에서는 배경음악을 살짝 낮춘다
     var t = ctx.currentTime + 0.02;
     if (name === 'tap') {
       tone(ctx, 660, t, 0.07, 'sine', 0.05);
@@ -502,6 +503,202 @@
     st.settings.sound = !!on;
     saveState();
     if (on) sfx('chime');
+  }
+
+  /* ------------------------------------------------------------------ music */
+  /* 배경음악: 파일도 네트워크도 없이 WebAudio로 바로 만드는 짧은 멜로디 루프.
+     놀이 영역마다 멜로디·악기·빠르기가 다르고, 음성이나 효과음이 나면 잠깐 작아진다. */
+
+  var MUSIC_KEY = 'kkokkok.music';
+  var M = { on: true, ctx: null, master: null, timer: 0, track: '', step: 0, next: 0,
+            running: false, duckUntil: 0, ducked: false, btn: null };
+
+  // 16보짜리 짧은 멜로디들 (0 = 쉼표, 숫자는 MIDI 음)
+  var TR = {
+    // 첫 화면: 밝고 신나는 놀이터 마림바
+    home:   { bpm: 128, wave: 'triangle', vol: .052, shine: .018, hat: true,
+              lead: [72, 76, 79, 76, 81, 79, 76, 74, 72, 76, 79, 81, 79, 76, 74, 72],
+              bass: [48, 0, 0, 0, 55, 0, 0, 0, 53, 0, 0, 0, 55, 0, 0, 0] },
+    // 한글: 맑고 통통 튀는 실로폰/피아노
+    hangul: { bpm: 120, wave: 'triangle', vol: .05, shine: .02, hat: false,
+              lead: [81, 84, 81, 77, 79, 81, 84, 81, 77, 79, 81, 79, 77, 0, 84, 0],
+              bass: [53, 0, 0, 0, 48, 0, 0, 0, 53, 0, 0, 0, 55, 0, 0, 0] },
+    // 숫자·셈: 리드미컬한 8비트 장난감 행진
+    number: { bpm: 144, wave: 'square', vol: .03, shine: .012, hat: true,
+              lead: [72, 72, 67, 72, 74, 74, 69, 74, 76, 76, 71, 76, 74, 72, 0, 0],
+              bass: [48, 48, 43, 43, 50, 50, 45, 45, 52, 52, 47, 47, 50, 50, 48, 48] },
+    // 기억·집중: 부드럽고 몽글몽글한 긴 음
+    memory: { bpm: 76, wave: 'sine', vol: .048, shine: .014, hat: false, legato: 3.2,
+              lead: [72, 0, 76, 0, 79, 0, 74, 0, 72, 0, 77, 0, 76, 0, 0, 0],
+              bass: [48, 0, 0, 0, 45, 0, 0, 0, 41, 0, 0, 0, 43, 0, 0, 0] },
+    // 모양·공간: 경쾌한 퍼즐/블록
+    space:  { bpm: 116, wave: 'triangle', vol: .048, shine: .018, hat: true,
+              lead: [76, 79, 76, 72, 74, 76, 79, 76, 72, 74, 76, 79, 76, 72, 0, 0],
+              bass: [52, 0, 0, 0, 59, 0, 0, 0, 48, 0, 0, 0, 55, 0, 0, 0] },
+    // 생각하기: 호기심 넘치는 탐험
+    think:  { bpm: 108, wave: 'triangle', vol: .048, shine: .016, hat: false,
+              lead: [69, 72, 74, 76, 77, 76, 74, 72, 69, 71, 72, 74, 76, 0, 74, 0],
+              bass: [45, 0, 0, 0, 52, 0, 0, 0, 47, 0, 0, 0, 50, 0, 0, 0] },
+    // 그리기·생활: 포근하고 아기자기한
+    art:    { bpm: 92, wave: 'sine', vol: .05, shine: .016, hat: false, legato: 2,
+              lead: [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 84, 76, 0, 0, 0],
+              bass: [48, 0, 0, 0, 50, 0, 0, 0, 53, 0, 0, 0, 48, 0, 0, 0] }
+  };
+
+  function nf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function musicPref() { try { var v = localStorage.getItem(MUSIC_KEY); return v === null ? true : v === '1'; } catch (e) { return true; } }
+  function musicSave(on) { try { localStorage.setItem(MUSIC_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ } }
+
+  function musicCtx() {
+    if (M.ctx) return M.ctx;
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return null;
+    try { M.ctx = new C(); } catch (e) { M.ctx = null; return null; }
+    try {
+      M.master = M.ctx.createGain();
+      M.master.gain.value = 0.0001;
+      M.master.connect(M.ctx.destination);
+    } catch (e) { M.master = null; return null; }
+    return M.ctx;
+  }
+  function note(freq, at, dur, type, vol) {
+    if (!M.ctx || !M.master) return;
+    try {
+      var o = M.ctx.createOscillator(), g = M.ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, at);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), at + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.08, dur));
+      o.connect(g); g.connect(M.master);
+      o.start(at); o.stop(at + Math.max(0.08, dur) + 0.03);
+    } catch (e) { /* ignore */ }
+  }
+  function musicSchedule() {
+    if (!M.running || !M.ctx || !M.on) return;
+    var tr = TR[M.track];
+    if (!tr) return;
+    var now = M.ctx.currentTime, stepDur = 60 / tr.bpm / 2;
+    if (!M.next) M.next = now + 0.12;
+    while (M.next < now + 0.32) {
+      var i = M.step % tr.lead.length, ln = tr.lead[i], bn = tr.bass[i % tr.bass.length];
+      var dur = stepDur * (tr.legato || 0.92);
+      if (ln) {
+        note(nf(ln), M.next, dur, tr.wave, tr.vol);
+        if (tr.shine) note(nf(ln + 12), M.next, dur * 0.62, 'sine', tr.shine);
+      }
+      if (bn) note(nf(bn), M.next, stepDur * 2.6, 'sine', 0.04);
+      if (tr.hat && (i % 2)) note(1760, M.next, 0.045, 'square', 0.007);
+      M.step++; M.next += stepDur;
+    }
+    var ducked = now < M.duckUntil;
+    if (ducked !== M.ducked) {
+      M.ducked = ducked;
+      try { M.master.gain.setTargetAtTime(ducked ? 0.3 : 1, now, 0.1); } catch (e) { /* ignore */ }
+    }
+  }
+  function musicStart(track) {
+    if (track) M.track = track;
+    if (!M.on || !M.track) return;
+    var ctx = musicCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume().catch(function () {}); } catch (e) { /* ignore */ } }
+    if (M.running) return;
+    M.running = true; M.next = 0; M.step = 0; M.ducked = false;
+    try {
+      var t = ctx.currentTime;
+      M.master.gain.cancelScheduledValues(t);
+      M.master.gain.setValueAtTime(0.0001, t);
+      M.master.gain.setTargetAtTime(1, t, 0.45);
+    } catch (e) { /* ignore */ }
+    M.timer = setInterval(musicSchedule, 100);
+    musicSchedule();
+  }
+  function musicStop() {
+    if (!M.running) return;
+    M.running = false;
+    if (M.timer) { clearInterval(M.timer); M.timer = 0; }
+    if (M.ctx && M.master) {
+      try { var t = M.ctx.currentTime; M.master.gain.cancelScheduledValues(t); M.master.gain.setTargetAtTime(0.0001, t, 0.12); } catch (e) { /* ignore */ }
+    }
+  }
+  // 음성·효과음이 나는 동안 배경음악을 살짝 낮춘다
+  function duck(ms) {
+    if (!M.running || !M.ctx) return;
+    var until = M.ctx.currentTime + Math.max(0.25, (Number(ms) || 800) / 1000);
+    if (until > M.duckUntil) M.duckUntil = until;
+  }
+  // 게임들이 직접 트는 녹음 목소리(오디오 버퍼)도 알아서 감지해 낮춘다
+  function watchClipVoices() {
+    var C = window.AudioContext;
+    if (!C || !C.prototype || C.prototype.__kkClipDuck || !C.prototype.createBufferSource) return;
+    var orig = C.prototype.createBufferSource;
+    C.prototype.__kkClipDuck = true;
+    C.prototype.createBufferSource = function () {
+      var src = orig.apply(this, arguments);
+      try {
+        var start = src.start;
+        src.start = function () {
+          var d = 0;
+          try { d = src.buffer ? src.buffer.duration : 0; } catch (e) { /* ignore */ }
+          if (d > 0.35) duck(200 + d * 1000);
+          return start.apply(this, arguments);
+        };
+      } catch (e) { /* ignore */ }
+      return src;
+    };
+  }
+  function trackForPage() {
+    if (document.body && document.body.getAttribute('data-kk-page') === 'home') return 'home';
+    var g = detectGame();
+    return g && TR[g.area] ? g.area : '';
+  }
+  function paintMusic(b) {
+    if (!b) return;
+    b.textContent = M.on ? '🔊 음악' : '🔇 끄기';
+    b.setAttribute('aria-pressed', M.on ? 'true' : 'false');
+    b.title = M.on ? '배경음악 끄기' : '배경음악 켜기';
+  }
+  function setMusic(on) {
+    M.on = !!on;
+    musicSave(M.on);
+    if (M.on) musicStart(M.track || trackForPage());
+    else musicStop();
+    paintMusic(M.btn);
+  }
+  function mountMusic(forHome) {
+    M.on = musicPref();
+    var track = trackForPage();
+    if (!track) return;                 // 자기 노래가 따로 있는 화면(포켓몬 스티커북)은 그대로 둔다
+    M.track = track;
+    var b = h('button', {
+      type: 'button', class: 'kk-music' + (forHome ? ' kk-pill kk-pill--action' : ''),
+      'aria-label': '배경음악 켜기/끄기'
+    });
+    paintMusic(b);
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMusic(!M.on);
+      sfx('tap');
+    });
+    M.btn = b;
+    var host = forHome ? qs('.kk-top .kk-stats') : qs('header.bar .tools');
+    if (host) host.appendChild(b);
+    else { b.classList.add('kk-music--float'); document.body.appendChild(b); }
+
+    function kick() { if (M.on) musicStart(track); }
+    // 모바일 정책상 첫 터치 전에는 막힐 수 있으니, 첫 터치·키 입력에서 바로 시작
+    document.addEventListener('pointerdown', kick, { passive: true });
+    document.addEventListener('touchstart', kick, { passive: true });
+    document.addEventListener('keydown', kick);
+    window.addEventListener('pageshow', kick);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') musicStop();
+      else kick();
+    });
+    watchClipVoices();
+    musicStart(track);
   }
 
   /* --------------------------------------------------------------- mascots */
@@ -669,6 +866,7 @@
     }, st.settings.sound ? '🔊' : '🔇');
     inGame.setAttribute('aria-pressed', st.settings.sound ? 'true' : 'false');
     document.body.appendChild(inGame);
+    mountMusic(false);
   }
 
   /* --------------------------------------------------------------- home page */
@@ -1153,6 +1351,7 @@
       renderHome();
     });
 
+    mountMusic(true);
     renderHome();
   }
 
@@ -1160,7 +1359,7 @@
     if (qs('link[href*="app-shell.css"]')) return;
     var l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = SCRIPT_BASE + 'app-shell.css?v=10';
+    l.href = SCRIPT_BASE + 'app-shell.css?v=11';
     l.setAttribute('data-kk-shell-css', '');
     document.head.appendChild(l);
   }
@@ -1210,6 +1409,15 @@
     toggleSound: function () { setSound(!st.settings.sound); return st.settings.sound; },
     soundOn: function () { return !!(st && st.settings.sound); },
     sfx: function (name, opt) { sfx(name, opt); },
+    music: {
+      toggle: function () { setMusic(!M.on); return M.on; },
+      set: function (on) { setMusic(on); return M.on; },
+      on: function () { return M.on; },
+      duck: duck,
+      track: function () { return M.track; },
+      playing: function () { return M.running; },
+      state: function () { return { on: M.on, running: M.running, track: M.track, ctx: M.ctx ? M.ctx.state : '' }; }
+    },
     stickerCredits: stickerCredits,
     unlockSticker: function () { return unlockSticker(); },
     weak: {
