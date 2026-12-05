@@ -341,9 +341,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   var label = null, labelN = 0;
   function buildLabels() {
     var d = inkData.data, N = W * H, lab = new Int32Array(N).fill(-1), q = new Int32Array(N), n = 0;
-    for (var s = 0; s < N; s++) {
-      if (lab[s] >= 0) continue;
-      if (d[s * 4 + 3] > 45) { lab[s] = -2; continue; }      // 검은 선
+    for (var s = 0; s < N; s++) if (d[s * 4 + 3] > 45) lab[s] = -2;   // 검은 선을 먼저 막아 둔다
+    for (s = 0; s < N; s++) {
+      if (lab[s] !== -1) continue;
       var head = 0, tail = 0; q[tail++] = s; lab[s] = n;
       while (head < tail) {
         var k = q[head++], x = k % W;
