@@ -693,7 +693,7 @@
   </div>
 </div>
 
-<script src="../shared/voice.js?v=21"></script>
+<script src="../shared/voice.js?v=22"></script>
 <script src="dex.js"></script>
 <script>
 (function() {
@@ -891,9 +891,10 @@
     return String((it && it.k) || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
   }
 
-  function speakName(it) {
+  function speakName(it, opt) {
     const name = pokeName(it);
     if (!name || !ttsReady) return false;
+    const allowCry = !(opt && opt.noCry);   // 잠긴 카드는 울음소리 없이 이름만
     const synth = window.speechSynthesis;
     const text = name + '!';
     const seq = ++speakNameSeq;
@@ -907,7 +908,7 @@
       if (seq !== speakNameSeq) return;   // 그사이 다른 카드를 눌러 새 읽기가 이어받았다
       restoreBgm();
       // 두 번 다 실패해 소리가 하나도 안 나면, 이름 대신 익숙한 울음소리로 (놀이가 끊기지 않게)
-      if (!ok) playCry(it);
+      if (!ok && allowCry) playCry(it);
     }
 
     // withVoice=false 는 골라 둔 음성 객체가 오류를 낼 때의 2차 시도(기기 기본 한국어 음성)
@@ -1235,14 +1236,27 @@
     card.classList.add('tapped');
   }
 
-  // tapping a collected Pokémon: cry first, name next, then alternating
+  // 아직 모으지 않은(잠긴) 카드: 울음소리·교대 없이 이름만 읽어 준다 — 어떤 포켓몬인지 귀로 익히게
+  function tapLocked(card, it) {
+    const name = pokeName(it);
+    if (name) {
+      speakName(it, { noCry: true });
+      showSay(card, name + '!');
+    }
+    card.classList.remove('tapped');
+    void card.offsetWidth;
+    card.classList.add('tapped');
+  }
+
+  // 모은 카드는 울음소리 → 이름 말하기를 번갈아, 아직 못 모은 카드는 이름만 읽어 줘요.
   document.getElementById('dexBody').addEventListener('click', (e) => {
-    const card = e.target && e.target.closest ? e.target.closest('.pk-card.unlocked') : null;
+    const card = e.target && e.target.closest ? e.target.closest('.pk-card') : null;
     if (!card) return;
     const idx = parseInt(card.dataset.idx, 10);
     const it = DEX[idx];
     if (!it) return;
-    tapPokemon(card, it, idx);
+    if (localStorage.getItem('pk_' + idx) === '1') tapPokemon(card, it, idx);
+    else tapLocked(card, it);
   });
   document.getElementById('resetBtn').addEventListener('click', () => openGate('reset'));
   document.getElementById('gateCancel').addEventListener('click', closeGate);
