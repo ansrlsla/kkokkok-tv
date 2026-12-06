@@ -693,7 +693,7 @@
   </div>
 </div>
 
-<script src="../shared/voice.js?v=17"></script>
+<script src="../shared/voice.js?v=21"></script>
 <script src="dex.js"></script>
 <script>
 (function() {
@@ -877,6 +877,7 @@
 
   /* ---- 이름 말하기: 게임 안내 목소리처럼 밝고 또렷한 한국어 톤 ---- */
   const ttsReady = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+  let speakNameSeq = 0;   // 늦게 도착한 이전 발화 콜백이 새 읽기를 덮지 않게
   // 어떤 목소리로 읽어 줄지는 shared/voice.js 가 한 번만 고른다 (놀이 안내 목소리와 같은 결의
   // 한국어 여성 음성). 기기 음성 목록이 늦게 채워져도 그쪽이 알아서 다시 고른다.
   function koreanVoice() {
@@ -893,30 +894,59 @@
   function speakName(it) {
     const name = pokeName(it);
     if (!name || !ttsReady) return false;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(name + '!');
+    const synth = window.speechSynthesis;
+    const text = name + '!';
+    const seq = ++speakNameSeq;
+    let finished = false;
+    let guard = 0;
+
+    function done(ok) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      if (seq !== speakNameSeq) return;   // 그사이 다른 카드를 눌러 새 읽기가 이어받았다
+      restoreBgm();
+      // 두 번 다 실패해 소리가 하나도 안 나면, 이름 대신 익숙한 울음소리로 (놀이가 끊기지 않게)
+      if (!ok) playCry(it);
+    }
+
+    // withVoice=false 는 골라 둔 음성 객체가 오류를 낼 때의 2차 시도(기기 기본 한국어 음성)
+    function utter(withVoice) {
+      if (finished || seq !== speakNameSeq) return;   // 그사이 다른 카드를 눌렀으면 이건 버린다
+      clearTimeout(guard);
+      const u = new SpeechSynthesisUtterance(text);
       u.lang = 'ko-KR';
       u.rate = 0.96;
       u.pitch = 1.08;
       u.volume = 1;
-      const v = koreanVoice();
-      if (v) u.voice = v;
-      let finished = false;
-      let guard = 0;
-      function done() {
-        if (finished) return;
-        finished = true;
-        clearTimeout(guard);
-        restoreBgm();
+      if (withVoice) {
+        const v = koreanVoice();
+        if (v) u.voice = v;
       }
-      u.onend = done;
-      u.onerror = done;
-      guard = setTimeout(done, 4000);   // 끝났다는 신호가 안 오는 브라우저 대비
+      u.onend = function () { done(true); };
+      u.onerror = function () {
+        if (withVoice) { utter(false); return; }
+        done(false);
+      };
+      guard = setTimeout(function () { done(true); }, 4000);   // 끝났다는 신호가 안 오는 브라우저 대비
+      try { synth.speak(u); }
+      catch (_) {
+        if (withVoice) { utter(false); return; }
+        done(false);
+      }
+    }
+
+    try {
+      const busy = !!(synth.speaking || synth.pending);
+      // 안드로이드 크롬·태블릿 웹뷰는 cancel() 직후 같은 틱에 speak() 하면 방금 넣은 발화까지
+      // 취소되거나 TTS 큐가 멈춰 무음이 된다 — 읽을 것이 있을 때만 취소하고 한 박자 쉬어 말한다.
+      if (busy) { try { synth.cancel(); } catch (_) { /* ignore */ } }
+      if (synth.paused) { try { synth.resume(); } catch (_) { /* ignore */ } }
       duckBgm(4000);
-      window.speechSynthesis.speak(u);
+      if (busy) setTimeout(function () { utter(true); }, 60);
+      else utter(true);
       return true;
-    } catch (_) { restoreBgm(); return false; }
+    } catch (_) { done(false); return false; }
   }
 
   function playWinSound() {
