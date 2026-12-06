@@ -693,8 +693,9 @@
   </div>
 </div>
 
-<script src="../shared/voice.js?v=22"></script>
+<script src="../shared/voice.js?v=23"></script>
 <script src="dex.js"></script>
+<script src="voice/map.js?v=23"></script>
 <script>
 (function() {
   const DEX = window.DEX || [];
@@ -875,7 +876,20 @@
     } catch (_) { /* sound is a bonus: never break the book */ }
   }
 
-  /* ---- 이름 말하기: 게임 안내 목소리처럼 밝고 또렷한 한국어 톤 ---- */
+  /* ---- 이름 말하기: 미리 만들어 둔 한국어 여성 목소리 mp3 → 안 되면 기기 TTS ---- */
+  // 989개 이름의 mp3(voice/map.js + voice/*.mp3)를 먼저 틀고, 로드·재생이 실패할 때만
+  // 기기 음성으로 넘어가요. 태블릿 TTS 가 없는 브라우저에서도 소리가 나게.
+  const nameAudio = new Audio();
+  nameAudio.preload = 'none';
+  nameAudio.addEventListener('error', function () {});
+  const VOICE_DIR = 'voice/';
+  let nameVoiceToken = 0;   // 겹쳐 누를 때 예전 소리의 타이머가 새 소리를 건드리지 않게
+  function nameVoiceFile(name) {
+    const map = window.POKE_VOICE;
+    const f = map && Object.prototype.hasOwnProperty.call(map, name) ? map[name] : '';
+    return f ? VOICE_DIR + f : '';
+  }
+
   const ttsReady = typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
   let speakNameSeq = 0;   // 늦게 도착한 이전 발화 콜백이 새 읽기를 덮지 않게
   // 어떤 목소리로 읽어 줄지는 shared/voice.js 가 한 번만 고른다 (놀이 안내 목소리와 같은 결의
@@ -891,13 +905,61 @@
     return String((it && it.k) || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
   }
 
+  // 1순위: 미리 만든 mp3 (모든 기기에서 같은 목소리, TTS 음성 목록에 기대지 않음)
+  function playNameVoice(src, name, it, allowCry, seq) {
+    const myToken = ++nameVoiceToken;
+    try { cryAudio.pause(); } catch (_) { /* 울음소리와 겹치지 않게 */ }
+    try {
+      if (ttsReady && window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+    } catch (_) { /* ignore */ }
+    nameAudio.onended = null;
+    nameAudio.onerror = null;
+    try {
+      nameAudio.pause();
+      nameAudio.currentTime = 0;
+      nameAudio.volume = 1;
+      nameAudio.src = src;
+    } catch (_) { return false; }
+
+    let settled = false;
+    let guard = 0;
+    function finish(ok) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(guard);
+      if (myToken !== nameVoiceToken) return;   // 그사이 다른 카드의 소리가 이어받았다
+      nameAudio.onended = null;
+      nameAudio.onerror = null;
+      if (seq !== speakNameSeq) return;
+      restoreBgm();
+      if (!ok) speakNameTts(name, it, allowCry, seq);   // mp3 를 못 틀면 기기 목소리로
+    }
+    nameAudio.onended = function () { finish(true); };
+    nameAudio.onerror = function () { finish(false); };
+    duckBgm(4000);
+    guard = setTimeout(function () { finish(true); }, 5000);   // 재생 신호가 안 와도 풀어 줌
+    let p;
+    try { p = nameAudio.play(); }
+    catch (_) { finish(false); return true; }
+    if (p && typeof p.catch === 'function') p.catch(function () { finish(false); });
+    return true;
+  }
+
   function speakName(it, opt) {
     const name = pokeName(it);
-    if (!name || !ttsReady) return false;
+    if (!name) return false;
     const allowCry = !(opt && opt.noCry);   // 잠긴 카드는 울음소리 없이 이름만
+    const seq = ++speakNameSeq;
+    const src = nameVoiceFile(name);
+    if (src && playNameVoice(src, name, it, allowCry, seq)) return true;
+    return speakNameTts(name, it, allowCry, seq);
+  }
+
+  // 2순위: 기기 TTS (mp3 가 없거나 로드·재생이 실패했을 때만)
+  function speakNameTts(name, it, allowCry, seq) {
+    if (!ttsReady) { if (allowCry) playCry(it); return false; }
     const synth = window.speechSynthesis;
     const text = name + '!';
-    const seq = ++speakNameSeq;
     let finished = false;
     let guard = 0;
 
