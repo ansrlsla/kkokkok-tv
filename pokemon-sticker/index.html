@@ -696,6 +696,7 @@
 <script src="../shared/voice.js?v=23"></script>
 <script src="dex.js"></script>
 <script src="voice/map.js?v=23"></script>
+<script src="../shared/sync.js?v=24" defer></script>
 <script>
 (function() {
   const DEX = window.DEX || [];
@@ -1354,6 +1355,21 @@
     lastIdx = null;
     render();
   });
+
+  // 폰·태블릿이 같은 기록을 쓰도록(shared/sync.js): 다른 기기에서 뽑은 카드가 도착하면 화면을 다시 그린다
+  let remoteBusy = false;
+  function onRemoteSync() {
+    const overlay = document.getElementById('revealOverlay');
+    if (overlay && overlay.classList.contains('show')) {
+      if (!remoteBusy) { remoteBusy = true; setTimeout(function () { remoteBusy = false; onRemoteSync(); }, 1600); }
+      return;
+    }
+    if (document.getElementById('gateModal').classList.contains('show')) return;
+    const raw = localStorage.getItem('last_pk_idx');
+    lastIdx = raw === null ? null : (parseInt(raw, 10) || null);
+    render();
+  }
+  window.addEventListener('kkokkok:sync', onRemoteSync);
 
   render();
 })();

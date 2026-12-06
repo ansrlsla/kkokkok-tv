@@ -14,8 +14,8 @@
 <!-- The whole screen — game shelf, parent dashboard — is rendered by the shared shell, so the
      home screen and the games share one progress store. Every game is laid out
      at once in its own pastel bubble; there is nothing to switch or pick before playing. -->
-<link rel="stylesheet" href="shared/app-shell.css?v=19">
-<script src="shared/app-shell.js?v=19" defer></script>
+<link rel="stylesheet" href="shared/app-shell.css?v=24">
+<script src="shared/app-shell.js?v=24" defer></script>
 <style>
 /* Base page only. Everything inside the app comes from shared/app-shell.css. */
 :root { color-scheme: light; }
@@ -95,7 +95,7 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
     <a class="kk-resume" id="kkResume" hidden href="./"><span>이어서</span> <b id="kkResumeName"></b> →</a>
   </section>
 
-  <a class="kk-poke" id="kkPoke" href="pokemon-sticker/?v=23" aria-label="포켓몬 스티커북 열기">
+  <a class="kk-poke" id="kkPoke" href="pokemon-sticker/?v=24" aria-label="포켓몬 스티커북 열기">
     <span class="kk-poke__art"><img src="pokemon-sticker/pokeball.jpg" alt="" width="74" height="74"></span>
     <span class="kk-poke__text">
       <span class="kk-poke__kicker">🍚 밥 다 먹으면</span>
@@ -154,8 +154,10 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
 </div>
 
 <script>
-/* 포켓몬 스티커북에서 뽑은 마릿수를 그대로 보여 준다 (같은 사이트의 localStorage 를 읽기만 함). */
-(function () {
+/* 포켓몬 스티커북에서 뽑은 마릿수를 그대로 보여 준다 (같은 사이트의 localStorage 를 읽기만 함).
+   다른 기기에서 뽑은 카드가 동기화되어 들어와도 바로 숫자가 바뀌도록 함수로 두고,
+   shared/sync.js 가 쏘는 'kkokkok:sync' 때마다 다시 센다. */
+function renderPokeCount() {
   try {
     var n = 0;
     for (var i = 0; i < localStorage.length; i++) {
@@ -163,9 +165,12 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
       if (k && /^pk_\d+$/.test(k) && localStorage.getItem(k) === '1') n++;
     }
     var el = document.getElementById('kkPokeSub');
-    if (el && n > 0) el.textContent = n + '마리 모았어요 · 총 1,055마리';
+    if (!el) return;
+    el.textContent = n > 0 ? (n + '마리 모았어요 · 총 1,055마리') : '몬스터볼 던져서 포켓몬 뽑기 · 1,055마리';
   } catch (e) { /* 기록을 못 읽어도 입구는 그대로 둔다 */ }
-})();
+}
+renderPokeCount();
+window.addEventListener('kkokkok:sync', renderPokeCount);
 </script>
 
 </body>

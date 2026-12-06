@@ -1063,7 +1063,7 @@
     // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
     var href = game.href;
     if (!href) return href;
-    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=19';
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=24';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }
@@ -1527,6 +1527,11 @@
       syncGames();
       renderHome();
     });
+    // 다른 기기에서 바뀐 기록이 도착하면(shared/sync.js) 화면을 최신으로 다시 그린다
+    window.addEventListener('kkokkok:sync', function () {
+      st = loadState();
+      renderHome();
+    });
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       syncGames();
@@ -1546,12 +1551,25 @@
     document.head.appendChild(l);
   }
 
+  /* 폰·태블릿 동기화(shared/sync.js)는 모든 화면이 같은 방식으로 쓰도록 여기서 붙인다.
+     홈·게임 페이지 어디서든 localStorage 가 바뀌면 클라우드로 올라간다. */
+  function ensureSync() {
+    if (window.KkokkokSync) return;
+    if (qs('script[data-kk-sync]')) return;
+    var s = document.createElement('script');
+    s.src = SCRIPT_BASE + 'sync.js?v=24';
+    s.async = true;
+    s.setAttribute('data-kk-sync', '');
+    document.head.appendChild(s);
+  }
+
   /* ------------------------------------------------------------------- boot */
 
   var st = null;
 
   installStorageHook();
   ensureCss();
+  ensureSync();
 
   function boot() {
     st = loadState();
@@ -1567,6 +1585,8 @@
           if (document.visibilityState !== 'visible') return;
           syncGames();
         });
+        // 놀이 중에는 화면을 건드리지 않고, 기억해 둔 상태만 새로 읽는다
+        window.addEventListener('kkokkok:sync', function () { st = loadState(); });
       }
     }
   }
