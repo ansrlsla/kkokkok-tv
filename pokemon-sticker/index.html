@@ -1357,7 +1357,9 @@
   });
 
   // 폰·태블릿이 같은 기록을 쓰도록(shared/sync.js): 다른 기기에서 뽑은 카드가 도착하면 화면을 다시 그린다
+  // (페이지를 열 때 이미 모아 둔 카드까지 '방금 획득'처럼 보이지 않도록, 첫 동기화는 조용히 넘긴다)
   let remoteBusy = false;
+  let remoteFirst = true;
   function onRemoteSync() {
     const overlay = document.getElementById('revealOverlay');
     if (overlay && overlay.classList.contains('show')) {
@@ -1365,6 +1367,7 @@
       return;
     }
     if (document.getElementById('gateModal').classList.contains('show')) return;
+    if (remoteFirst) { remoteFirst = false; lastIdx = null; render(); return; }
     const raw = localStorage.getItem('last_pk_idx');
     lastIdx = raw === null ? null : (parseInt(raw, 10) || null);
     render();

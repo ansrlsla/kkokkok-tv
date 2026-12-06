@@ -25,6 +25,7 @@
   var APP_KEY = 'kkokkok_app_v1';        // 공용 진행 상태(별 합계·놀이 기록) — 맨 마지막에 적용
   var DEBOUNCE_MS = 320;
   var RETRY_MS = 4000;
+  var MAX_VALUE = 400000;   // 이보다 큰 값(그림 원본 등)은 한 번에 올리지 않는다
   var VERSION = 'v24';
 
   var LS = null;
@@ -162,6 +163,7 @@
       if (!pathSafe(enc)) return;
       var v = get(k);
       if (v === null) body['items/' + enc] = null;
+      else if (v.length > MAX_VALUE) { return; }
       else {
         body['items/' + enc] = { v: String(v), t: now, by: CLIENT };
         lastPushAt[k] = now;
@@ -207,7 +209,9 @@
     syncKeys().forEach(function (k) {
       var enc = encKey(k);
       if (!pathSafe(enc)) return;
-      items[enc] = { v: String(get(k)), t: now, by: CLIENT };
+      var v = get(k);
+      if (v === null || v.length > MAX_VALUE) return;
+      items[enc] = { v: String(v), t: now, by: CLIENT };
       lastPushAt[k] = now;
       n++;
     });
