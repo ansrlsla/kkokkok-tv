@@ -1063,7 +1063,7 @@
     // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
     var href = game.href;
     if (!href) return href;
-    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=25';
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=26';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }
@@ -1557,7 +1557,7 @@
     if (window.KkokkokSync) return;
     if (qs('script[data-kk-sync]')) return;
     var s = document.createElement('script');
-    s.src = SCRIPT_BASE + 'sync.js?v=25';
+    s.src = SCRIPT_BASE + 'sync.js?v=26';
     s.async = true;
     s.setAttribute('data-kk-sync', '');
     document.head.appendChild(s);

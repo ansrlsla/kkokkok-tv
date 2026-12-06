@@ -243,9 +243,9 @@ button, select { font: inherit; color: inherit; }
   </div>
 </section>
 
-<script src="../../shared/voice.js?v=25"></script>
-<script src="../../shared/game-polish.js?v=25"></script>
-<script src="../../shared/character-sfx.js?v=25"></script>
+<script src="../../shared/voice.js?v=26"></script>
+<script src="../../shared/game-polish.js?v=26"></script>
+<script src="../../shared/character-sfx.js?v=26"></script>
 <script>
 (function () {
   'use strict';
@@ -548,7 +548,7 @@ button, select { font: inherit; color: inherit; }
   $('resetBtn').addEventListener('click', function () { solved = {}; store.set('solved.' + state.diff, solved); state.stars = 0; store.set('stars', 0); open(0, false); $('resetBtn').textContent = '처음부터 시작해요'; });
   window.addEventListener('resize', function () { if (P) layout(); });
   (window.KK_PUZZLE ? Promise.resolve(window.KK_PUZZLE) : new Promise(function (res, rej) {
-    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=25';
+    var sc = document.createElement('script'); sc.src = 'templates/list.js?v=26';
     sc.onload = function () { window.KK_PUZZLE ? res(window.KK_PUZZLE) : rej(new Error('list')); };
     sc.onerror = function () { rej(new Error('list')); };
     document.head.appendChild(sc);
@@ -564,6 +564,6 @@ button, select { font: inherit; color: inherit; }
   if (/[?&]test\b/.test(location.search)) window.__kk = { get P() { return P; }, place: place, get selected() { return selected; }, tapPiece: tapPiece, get mat() { return $('mat'); } };
 })();
 </script>
-<script src="../../shared/app-shell.js?v=25" defer></script>
+<script src="../../shared/app-shell.js?v=26" defer></script>
 </body>
 </html>
