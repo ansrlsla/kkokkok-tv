@@ -369,6 +369,8 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   // 글자마다 그 글자로 시작하는 그림 낱말 하나 (가 → 가방, ㄱ → 기차, ㅏ → 바나나)
   var LEADS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', VOWS = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
   function parts(ch) { var c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return null; return { l: LEADS[Math.floor(c / 588)], v: VOWS[Math.floor((c % 588) / 28)] }; }
+  // 글자 카드에도 그 글자로 시작하는 낱말 그림을 함께 보여 준다 (ㅛ → 요트 ⛵)
+  function exEmoji(it) { var ex = exampleFor(it); return ex !== null && ITEMS[ex] && ITEMS[ex].e ? ITEMS[ex].e : ''; }
   function exampleFor(it) {
     if (it.k !== 'c' && it.k !== 'v' && it.k !== 's') return null;
     var words = ITEMS.map(function (w, i) { return (w.k === 'w0' || w.k === 'w1') && w.e && w.t !== '예준' ? i : -1; }).filter(function (i) { return i >= 0; });
@@ -528,7 +530,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
     setTimeout(function () {
       if (pos !== mine) return;
       $('sticker').hidden = true;
-      $('winPic').textContent = it.e || it.t; $('winTitle').textContent = pick(['잘했어!', '최고야!', '멋지게 썼네!']);
+      $('winPic').textContent = it.e || exEmoji(it) || it.t; $('winTitle').textContent = pick(['잘했어!', '최고야!', '멋지게 썼네!']);
       var ws = $('winStars'); ws.replaceChildren(); for (var k = 0; k < 3; k++) { var sb = document.createElement(k < cur.earned ? 'b' : 'span'); sb.textContent = '★'; ws.appendChild(sb); }
       var ci = chapOf(cur.idx), c = CHAPTERS[ci], got = c.list.filter(function (i) { return solved[ITEMS[i].t]; }).length;
       $('winText').textContent = '"' + it.t + '" 다 썼어요 · ' + c.i + ' ' + c.n + ' ' + got + '/' + c.list.length; $('winCover').hidden = false;
@@ -538,7 +540,7 @@ canvas#cv { position: relative; z-index: 1; display: block; touch-action: none; 
   // 다 쓴 글자가 스티커 카드로 통통 튀어나온다
   function showSticker(it) {
     $('stickerLetter').textContent = it.t;
-    $('stickerEmoji').textContent = it.e || '';
+    $('stickerEmoji').textContent = it.e || exEmoji(it) || '';
     var box = $('stickerStars'); box.replaceChildren();
     [[10, 12, '✦', '#FFC23C'], [84, 8, '★', '#FF8A3D'], [88, 78, '✦', '#4A9BE0'], [6, 82, '✧', '#E0497A'], [50, 2, '✧', '#2FB57C']].forEach(function (c, i) {
       var s = document.createElement('span'); s.textContent = c[2]; s.style.left = c[0] + '%'; s.style.top = c[1] + '%'; s.style.color = c[3]; s.style.animationDelay = (i * 160) + 'ms'; box.appendChild(s);
