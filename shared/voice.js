@@ -30,6 +30,7 @@
   var SAMSUNG = /samsung/i;
 
   var chosen = null, listed = [], readyOnce = false, waiters = [];
+  var speakSeq = 0;   // 나중에 누른 읽기가 앞의 것을 이어받도록(취소된 발화의 늦은 콜백 무시)
 
   function all() {
     if (!canSpeak) return [];
@@ -44,7 +45,10 @@
     if (NATURAL.test(name)) s += 22;
     if (SAMSUNG.test(name)) s += 8;
     if (/^ko-KR$/i.test(String(v.lang || ''))) s += 6;
-    if (/^ko([-_]|$)/i.test(String(v.lang || '')) && v.localService === false) s += 4;  // 서버 음성(Google)이 더 또렷한 편
+    // 기기 내장 음성을 먼저 고른다. 태블릿·웹뷰에서는 목록에만 있고 실제로는 소리가 나지 않는
+    // 서버(네트워크) 음성이 흔해서, 또렷함보다 '확실히 들리는 쪽'을 앞세운다.
+    if (v.localService === true) s += 8;
+    else if (v.localService === false) s -= 4;
     if (v.default) s += 1;
     return s;
   }
@@ -88,24 +92,55 @@
   function speak(text, opt) {
     if (!canSpeak || !text) return false;
     opt = opt || {};
-    try { synth.cancel(); } catch (e) { /* ignore */ }
-    var u = new Utter(String(text));
-    u.lang = opt.lang || 'ko-KR';
-    u.rate = typeof opt.rate === 'number' ? opt.rate : 0.96;
-    u.pitch = typeof opt.pitch === 'number' ? opt.pitch : 1.08;
-    u.volume = typeof opt.volume === 'number' ? opt.volume : 1;
-    var v = chosen || pick();
-    if (v) u.voice = v;
-    var done = false;
+    var timeout = opt.timeout || Math.max(1800, String(text).length * 260);
+    var done = false, guard = 0, seq = ++speakSeq;
+
     function end() {
       if (done) return; done = true;
       clearTimeout(guard);
       if (typeof opt.onEnd === 'function') { try { opt.onEnd(); } catch (e) { /* ignore */ } }
     }
-    u.onend = end; u.onerror = end;
-    var guard = setTimeout(end, opt.timeout || Math.max(1800, String(text).length * 260));
-    duckMusic(opt.timeout || Math.max(1800, String(text).length * 260));
-    try { synth.speak(u); return true; } catch (e) { end(); return false; }
+
+    // withVoice=false 는 골라 둔 음성 객체가 오류를 낼 때의 2차 시도(기기 기본 한국어 음성)
+    function start(withVoice) {
+      if (done || seq !== speakSeq) return;   // 그사이 더 새 읽기가 들어왔으면 이건 버린다
+      clearTimeout(guard);
+      var u = new Utter(String(text));
+      u.lang = opt.lang || 'ko-KR';
+      u.rate = typeof opt.rate === 'number' ? opt.rate : 0.96;
+      u.pitch = typeof opt.pitch === 'number' ? opt.pitch : 1.08;
+      u.volume = typeof opt.volume === 'number' ? opt.volume : 1;
+      if (withVoice) {
+        var v = chosen || pick();
+        if (v) u.voice = v;
+      }
+      u.onend = function () { end(); };
+      u.onerror = function () {
+        // 기기·브라우저에 따라 골라 둔 음성 객체가 오류를 내며 무음이 된다 — 그때는
+        // 음성을 지정하지 않고 기기 기본 한국어 음성으로 한 번만 더 읽어 본다.
+        if (withVoice) { start(false); return; }
+        end();
+      };
+      guard = setTimeout(end, timeout);
+      try { synth.speak(u); }
+      catch (e) {
+        if (withVoice) { start(false); return; }
+        end();
+      }
+    }
+
+    try {
+      var busy = false;
+      try { busy = !!(synth.speaking || synth.pending); } catch (e) { /* ignore */ }
+      // 안드로이드 크롬·태블릿 웹뷰는 cancel() 직후 같은 틱에 speak() 하면 방금 넣은 발화까지
+      // 취소되거나 TTS 큐가 멈춰 무음이 되므로, 읽을 것이 있을 때만 취소하고 한 박자 쉬어 말한다.
+      if (busy) { try { synth.cancel(); } catch (e) { /* ignore */ } }
+      if (synth.paused) { try { synth.resume(); } catch (e) { /* ignore */ } }
+      duckMusic(timeout);
+      if (busy) setTimeout(function () { start(true); }, 60);
+      else start(true);
+      return true;
+    } catch (e) { end(); return false; }
   }
 
   window.KkokkokVoice = {
