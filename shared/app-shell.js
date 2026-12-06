@@ -1557,7 +1557,7 @@
     if (window.KkokkokSync) return;
     if (qs('script[data-kk-sync]')) return;
     var s = document.createElement('script');
-    s.src = SCRIPT_BASE + 'sync.js?v=24';
+    s.src = SCRIPT_BASE + 'sync.js?v=25';
     s.async = true;
     s.setAttribute('data-kk-sync', '');
     document.head.appendChild(s);
