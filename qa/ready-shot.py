@@ -18,11 +18,15 @@ os.makedirs(OUT, exist_ok=True)
 CHROME = os.environ.get('CHROME_PATH', '/workspace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome')
 
 SHOTS = [
-    ('v29-tablet-portrait', 800, 1280),
-    ('v29-phone', 390, 844),
-    ('v29-phone-landscape', 844, 390),
-    ('v29-tablet-landscape', 1280, 800),
-    ('v29-desktop', 1920, 945),
+    ('v30-tablet-portrait', 800, 1280),
+    ('v30-phone', 390, 844),
+    ('v30-phone-landscape', 844, 390),
+    ('v30-tablet-landscape', 1280, 800),
+    ('v30-desktop', 1920, 945),
+    ('v30-tablet-1024x600', 1024, 600),
+    ('v30-desktop-1366x768', 1366, 768),
+    ('v30-ipad-portrait-768x1024', 768, 1024),
+    ('v30-phone-small-360x640', 360, 640),
 ]
 
 with sync_playwright() as p:
@@ -35,7 +39,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: errs.append('pageerror: %s' % e))
         pg.on('response', lambda r: errs.append('HTTP %d %s' % (r.status, r.url)) if r.status >= 400 else None)
         pg.on('requestfailed', lambda r: errs.append('REQFAIL %s %s' % (r.url, r.failure)))
-        pg.goto(BASE + '/pokemon-sticker/?v=29', wait_until='networkidle')
+        pg.goto(BASE + '/pokemon-sticker/?v=30', wait_until='networkidle')
         pg.wait_for_timeout(700)
         pg.click('#doneBtn')
         pg.wait_for_selector('#gateModal.show', timeout=5000)
@@ -53,7 +57,9 @@ with sync_playwright() as p:
             const sp = document.querySelector('.ready-btn span');
             return {card:[Math.round(c.width),Math.round(c.height)], photo:[Math.round(ph.width),Math.round(ph.height)],
                     btn:[Math.round(bt.width),Math.round(bt.height)], vw:innerWidth, vh:innerHeight,
-                    text:[sp.clientWidth, sp.scrollWidth, Math.round(parseFloat(getComputedStyle(sp).fontSize))]};
+                    text:[sp.clientWidth, sp.scrollWidth, Math.round(parseFloat(getComputedStyle(sp).fontSize))],
+                    fits: (c.height <= innerHeight - 30), belowPhoto: (bt.top >= ph.bottom - 1),
+                    scroll: document.querySelector('.ready-backdrop').scrollHeight};
         }''')
         pg.screenshot(path=os.path.join(OUT, name + '.png'))
         # 닫기만 한다. '포켓몬 뽑기'(#readyGo)는 절대 누르지 않는다.
@@ -62,6 +68,7 @@ with sync_playwright() as p:
         print(name, 'card=%sx%s' % tuple(box['card']), 'photo=%sx%s' % tuple(box['photo']),
               'btn=%sx%s' % tuple(box['btn']), 'text(cw,sw,fs)=%s' % box['text'],
               'card%%=(%.0f,%.0f)' % (100*box['card'][0]/box['vw'], 100*box['card'][1]/box['vh']),
+              'fits=', box['fits'], 'belowPhoto=', box['belowPhoto'], 'scrollH=', box['scroll'],
               'closed=', closed, 'errors=', errs)
         ctx.close()
     b.close()

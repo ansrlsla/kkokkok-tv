@@ -621,7 +621,7 @@
   .ready-backdrop.show { display: flex; }
   .ready-card {
     position: relative;
-    width: min(78vw, 360px);
+    width: min(80vw, 320px);
     margin: auto;
     background: linear-gradient(180deg, #FFF5E3 0%, #FFE3C2 100%);
     border: 4px solid #FFB703;
@@ -649,7 +649,7 @@
   .ready-photo {
     display: block;
     max-width: 100%;
-    max-height: min(44vh, 460px);
+    max-height: min(44vh, 430px);
     width: auto;
     height: auto;
     object-fit: contain;
@@ -728,49 +728,27 @@
     line-height: 1;
     cursor: pointer;
   }
-  /* 가로로 널찍한 태블릿: 사진과 버튼을 나란히 놓아 버튼을 크게 */
-  @media (min-width: 700px) and (min-height: 520px) and (orientation: landscape) {
-    .ready-card {
-      width: min(70vw, 560px);
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 14px;
-      text-align: left;
-    }
-    .ready-frame { flex: 0 0 auto; }
-    .ready-photo { max-height: 50vh; }
-    .ready-side { flex: 1 1 auto; min-width: 0; }
-    .ready-kicker { margin-top: 0; }
-    .ready-title { font-size: 22px; }
-  }
-  /* 세로로 긴 태블릿: 사진을 키우고 그 아래 큰 버튼 */
+  /* 세로로 긴 태블릿: 창을 조금 넓혀 사진만 살짝 키워요(사진 위·버튼 아래는 모든 화면에서 같아요) */
   @media (min-width: 700px) and (orientation: portrait) {
-    .ready-card { width: min(72vw, 440px); }
-    .ready-photo { max-height: min(46vh, 560px); }
+    .ready-card { width: min(84vw, 360px); }
+    .ready-photo { max-height: min(40vh, 470px); }
   }
-  /* 세로가 짧은 화면(가로 폰 등)은 사진을 줄여 버튼이 한눈에 들어오게 */
+  /* 세로가 짧은 화면(가로 폰 등)은 여백과 위 문구를 덜어 버튼까지 한눈에 들어오게 */
   @media (max-height: 560px) {
-    .ready-photo { max-height: 32vh; }
     .ready-kicker { display: none; }
-    .ready-card { width: min(74vw, 320px); padding: 10px 12px 12px; }
-    .ready-btn { padding: 12px 10px; }
+    .ready-card { padding: 10px 12px 12px; }
+    .ready-photo { max-height: 36vh; }
+    .ready-btn { margin-top: 8px; padding: 12px 10px; }
   }
-  /* 가로로 짧은 화면(가로 폰): 사진과 버튼을 나란히 두어 사진을 살리고 높이를 줄여요 */
-  @media (max-height: 560px) and (orientation: landscape) {
-    .ready-card {
-      width: min(74vw, 420px);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px 14px;
-      text-align: left;
-    }
-    .ready-frame { flex: 0 0 auto; }
-    .ready-photo { max-height: 56vh; }
-    .ready-side { flex: 1 1 auto; min-width: 0; }
-    .ready-title { font-size: 20px; }
-    .ready-btn { padding: 12px 10px; font-size: clamp(22px, 4.2vw, 28px); }
+  /* 아주 납작한 가로 폰: 문구를 더 덜고 창을 좁혀 사진은 오히려 크게, 화면에 꼭 맞게 */
+  @media (max-height: 460px) and (orientation: landscape) {
+    .ready-card { width: min(84vw, 262px); padding: 8px 10px 10px; border-width: 3px; }
+    .ready-photo { max-height: 52vh; }
+    .ready-title { font-size: 17px; margin-top: 2px; }
+    .ready-btn { margin-top: 6px; padding: 8px; font-size: 22px; gap: 6px; }
+    .ready-ball { width: 28px; height: 28px; }
+    .ready-note { display: none; }
+    .ready-close { width: 26px; height: 26px; top: 4px; right: 4px; }
   }
 
   .confetti-layer {
@@ -851,7 +829,7 @@
   <div class="ready-card" role="dialog" aria-modal="true" aria-labelledby="readyTitle">
     <button class="ready-close" id="readyClose" type="button" aria-label="닫기">✕</button>
     <div class="ready-frame">
-      <img class="ready-photo" src="spiderman-yejun.jpg?v=29" alt="스파이더맨 옷을 입고 거미줄을 쏘는 예준이">
+      <img class="ready-photo" src="spiderman-yejun.jpg?v=30" alt="스파이더맨 옷을 입고 거미줄을 쏘는 예준이">
     </div>
     <div class="ready-side">
       <p class="ready-kicker">🕸️ 예준이 출동 준비 완료!</p>
@@ -879,10 +857,10 @@
   </div>
 </div>
 
-<script src="../shared/voice.js?v=29"></script>
-<script src="dex.js?v=29"></script>
-<script src="voice/map.js?v=29"></script>
-<script src="../shared/sync.js?v=29" defer></script>
+<script src="../shared/voice.js?v=30"></script>
+<script src="dex.js?v=30"></script>
+<script src="voice/map.js?v=30"></script>
+<script src="../shared/sync.js?v=30" defer></script>
 <script>
 (function() {
   const DEX = window.DEX || [];
