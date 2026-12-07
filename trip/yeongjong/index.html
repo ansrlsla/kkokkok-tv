@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBFAF7">
+<meta name="description" content="영종도 구읍뱃터 1박 2일 — 12월 8~9일 먹거리·놀이·빵집 동선 정리">
+<title>영종도 구읍뱃터 1박 2일 · 12.08–12.09</title>
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  :root{
+    --ink:#101A2B;
+    --ink-soft:#3D4A5C;
+    --muted:#76808F;
+    --paper:#FBFAF7;
+    --line:#E4E1D9;
+    --day1:#D9552F;
+    --day1-soft:#FCEDE7;
+    --day1-line:#F1D8CE;
+    --day2:#1C6B72;
+    --day2-soft:#E6F1F0;
+    --day2-line:#CDE3E1;
+    --sand:#F2EDE3;
+    --radius:16px;
+  }
+  html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+      "Noto Sans KR", system-ui, "Segoe UI", Roboto, sans-serif;
+    font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    padding:0 0 calc(28px + env(safe-area-inset-bottom));
+    overflow-x:hidden;
+  }
+  .wrap{ max-width:1040px; margin:0 auto; padding:0 16px; }
+  a{ color:inherit; }
+
+  /* ---------- hero ---------- */
+  .hero{ padding:26px 0 0; }
+  .kicker{ font-size:11.5px; font-weight:800; letter-spacing:.16em; color:var(--muted); }
+  h1{
+    margin-top:8px; font-size:32px; line-height:1.16; letter-spacing:-.03em; font-weight:900;
+    word-break:keep-all;
+  }
+  h1 em{ font-style:normal; color:var(--day1); }
+  .lead{ margin-top:10px; font-size:15px; color:var(--ink-soft); word-break:keep-all; }
+  .lead b{ color:var(--ink); font-weight:800; }
+  .route{
+    margin-top:12px; padding:13px 15px; background:#fff; border:1px solid var(--line);
+    border-radius:var(--radius); font-size:14px; line-height:1.62; color:var(--ink-soft);
+    word-break:keep-all;
+  }
+  .route b{ color:var(--ink); font-weight:800; }
+  .route .r{ display:block; }
+  .route .r + .r{ margin-top:7px; padding-top:7px; border-top:1px dashed var(--line); }
+  .wx{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .wx > div{
+    background:var(--sand); border-radius:14px; padding:11px 13px;
+  }
+  .wx .d{ font-size:11.5px; font-weight:800; letter-spacing:.03em; color:var(--muted); }
+  .wx .t{ font-size:14px; font-weight:800; margin-top:3px; line-height:1.42; }
+  .wx .t em{ font-style:normal; font-weight:700; color:var(--ink-soft); }
+  .wx .pack{ grid-column:1 / -1; }
+
+  /* ---------- day section ---------- */
+  .day{ margin-top:34px; }
+  .dayhead{ border-bottom:2px solid var(--ink); padding-bottom:10px; }
+  .dayhead .top{ display:flex; align-items:center; gap:9px; }
+  .badge{
+    font-size:12px; font-weight:900; letter-spacing:.09em; color:#fff;
+    padding:5px 10px; border-radius:8px; white-space:nowrap;
+  }
+  .d1 .badge{ background:var(--day1); }
+  .d2 .badge{ background:var(--day2); }
+  .dayhead h2{ font-size:20px; font-weight:900; letter-spacing:-.02em; }
+  .dayhead .sub{ margin-top:4px; font-size:13.5px; color:var(--muted); font-weight:700; }
+
+  /* ---------- step ---------- */
+  .step{ margin-top:22px; }
+  .sh{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+  .num{
+    flex:0 0 26px; width:26px; height:26px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:900; border:1.6px solid var(--day1); color:var(--day1);
+  }
+  .d2 .num{ border-color:var(--day2); color:var(--day2); }
+  .tm{
+    font-size:12.5px; font-weight:900; color:var(--day1); background:var(--day1-soft);
+    border-radius:7px; padding:3px 8px; white-space:nowrap;
+  }
+  .d2 .tm{ color:var(--day2); background:var(--day2-soft); }
+  .nm{ font-size:19px; font-weight:900; letter-spacing:-.025em; line-height:1.28; word-break:keep-all; }
+  .nm span{ display:block; font-size:13px; font-weight:700; color:var(--muted); letter-spacing:0; margin-top:2px; }
+
+  /* ---------- place card ---------- */
+  .place{
+    background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden; box-shadow:0 1px 2px rgba(16,26,43,.035);
+  }
+  .place + .place{ margin-top:12px; }
+  .ph{ position:relative; background:var(--sand); aspect-ratio:4/3; overflow:hidden; }
+  .ph img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .pd{ padding:14px 16px 16px; }
+  .addr{ font-size:13.5px; line-height:1.52; color:var(--ink-soft); word-break:keep-all; }
+  .addr b{ color:var(--ink); font-weight:800; }
+  .pts{ margin-top:8px; }
+  .pts li{
+    list-style:none; position:relative; padding-left:13px;
+    font-size:14px; line-height:1.55; color:var(--ink-soft); margin-top:5px; word-break:keep-all;
+  }
+  .pts li::before{
+    content:""; position:absolute; left:2px; top:8.5px; width:5px; height:5px;
+    border-radius:50%; background:#C9CFD8;
+  }
+  .pts b{ color:var(--ink); font-weight:800; }
+
+  .meta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:6px; }
+  .meta .lbl{ font-size:12.5px; font-weight:800; color:var(--ink-soft); }
+  .tag{
+    display:inline-block; font-size:11px; font-weight:900; color:#fff; background:var(--day1);
+    border-radius:5px; padding:2px 7px; letter-spacing:.01em;
+  }
+  .tag.mute{ background:#AFB6C1; }
+  .tag.teal{ background:var(--day2); }
+
+  /* map button */
+  .map{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    margin-top:13px; min-height:48px; padding:0 16px;
+    background:var(--ink); color:#fff; text-decoration:none;
+    border-radius:12px; font-size:15.5px; font-weight:800; letter-spacing:-.01em;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .map svg{ width:17px; height:17px; flex:0 0 17px; }
+  .map:active{ transform:scale(.99); opacity:.9; }
+  .d2 .map{ background:var(--day2); }
+  .map.inline{ min-height:44px; margin-top:11px; font-size:14.5px; background:var(--day1-soft);
+    color:var(--day1); border:1px solid var(--day1-line); }
+  .d2 .map.inline{ background:var(--day2-soft); color:var(--day2); border-color:var(--day2-line); }
+
+  /* ---------- compact row ---------- */
+  .compact .crow{ display:flex; gap:0; align-items:stretch; }
+  .compact .ph{ flex:0 0 108px; width:108px; aspect-ratio:1/1; }
+  .compact .pd{ padding:12px 14px 4px; min-width:0; flex:1; }
+  .compact .pd .nm{ font-size:16.5px; }
+  .compact .addr{ font-size:12.8px; }
+  .compact .pts li{ font-size:13.2px; margin-top:3px; }
+  .compact .map{ margin:9px 14px 14px; }
+
+  /* ---------- continuation ---------- */
+  .cont{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:20px 0 10px; }
+  .cont .ck{
+    font-size:11.5px; font-weight:900; color:var(--day1); background:var(--day1-soft);
+    border-radius:6px; padding:3px 8px; white-space:nowrap;
+  }
+  .cont .ct{ font-size:17px; font-weight:900; letter-spacing:-.02em; }
+  .cont .cm{ font-size:12.5px; font-weight:800; color:var(--muted); }
+  .sub-list{ margin-left:0; }
+
+  /* ---------- note ---------- */
+  .note{
+    margin-top:11px; font-size:13px; line-height:1.6; color:var(--muted); word-break:keep-all;
+  }
+  .note b{ color:var(--ink-soft); font-weight:800; }
+
+  /* ---------- firework shop ---------- */
+  .buy{
+    margin-top:12px; background:var(--day1-soft); border:1px solid var(--day1-line);
+    border-radius:14px; padding:13px 15px;
+  }
+  .buy .bh{ font-size:14px; font-weight:900; color:var(--day1); display:flex; align-items:center; gap:7px; }
+  .buy .bh svg{ width:16px; height:16px; flex:0 0 16px; }
+  .buy .bd{ margin-top:6px; font-size:13.5px; line-height:1.58; color:var(--ink-soft); word-break:keep-all; }
+  .buy .bd b{ color:var(--ink); font-weight:800; }
+  .buy .bd span{ color:var(--muted); }
+  .buy .map.inline{ margin-top:10px; background:#fff; border-color:var(--day1-line); color:var(--day1); }
+
+  /* ---------- play strip ---------- */
+  .play{ background:var(--sand); border-radius:var(--radius); padding:14px 15px 15px; margin-top:12px; }
+  .play .ph-h{ font-size:16px; font-weight:900; letter-spacing:-.02em; display:flex; align-items:center; gap:7px; }
+  .play .ph-h em{
+    font-style:normal; font-size:11px; font-weight:900; letter-spacing:.04em; color:#fff;
+    background:var(--day1); border-radius:5px; padding:2px 7px;
+  }
+  .play .pg{ display:grid; grid-template-columns:1fr; gap:9px; margin-top:11px; }
+  .play .pg > div{ background:#fff; border:1px solid #E9E3D6; border-radius:12px; padding:11px 12px; }
+  .play .pg b{ display:block; font-size:14px; font-weight:900; line-height:1.32; word-break:keep-all; }
+  .play .pg i{ display:block; font-style:normal; font-size:12.5px; color:var(--ink-soft); margin-top:4px; line-height:1.4; word-break:keep-all; }
+
+  /* ---------- options ---------- */
+  .opt{ margin-top:12px; }
+  .opt .k{
+    display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px;
+    border-radius:50%; background:var(--day2); color:#fff; font-size:12.5px; font-weight:900;
+    margin-right:8px; vertical-align:2.5px; flex:0 0 22px;
+  }
+  .opt h3{ font-size:17px; font-weight:900; letter-spacing:-.025em; line-height:1.3; word-break:keep-all; }
+  .opt .mt{ font-size:12.8px; font-weight:800; color:var(--day2); margin-top:4px; }
+
+  /* ---------- bakery schedule ---------- */
+  .times-label{ display:flex; align-items:center; gap:7px; margin-top:11px; }
+  .times-label .lb{ font-size:12.5px; font-weight:900; color:var(--day2); }
+  .times{ display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+  .times span{
+    font-size:13.5px; font-weight:800; font-variant-numeric:tabular-nums;
+    color:var(--day2); background:var(--day2-soft); border:1px solid var(--day2-line);
+    border-radius:8px; padding:4px 9px;
+  }
+
+  /* ---------- tip / closing ---------- */
+  .tip{
+    margin-top:14px; background:#fff; border:1px solid var(--day2-line);
+    border-radius:var(--radius); padding:14px 16px; font-size:13.5px; line-height:1.62;
+    color:var(--ink-soft); word-break:keep-all;
+  }
+  .tip .h{ display:block; font-size:14px; font-weight:900; color:var(--day2); margin-bottom:4px; }
+  .tip b{ color:var(--ink); font-weight:800; }
+  .closing{ margin-top:14px; background:var(--sand); border-radius:var(--radius); padding:15px 16px; }
+  .closing .h{ font-size:15px; font-weight:900; }
+  .closing p{ font-size:13.5px; color:var(--ink-soft); line-height:1.65; margin-top:7px; word-break:keep-all; }
+  .closing b{ color:var(--ink); font-weight:800; }
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:28px; padding-top:15px; border-top:1px solid var(--line);
+    font-size:12px; line-height:1.6; color:var(--muted); word-break:keep-all;
+  }
+  .foot .tagline{ margin-top:6px; font-weight:800; }
+
+  /* ---------- desktop ---------- */
+  @media (min-width:769px){
+    body{ font-size:16px; padding-bottom:44px; }
+    .wrap{ padding:0 28px; }
+    .hero{ padding-top:40px; }
+    h1{ font-size:44px; }
+    .lead{ font-size:16px; }
+    .route{ font-size:15px; }
+    .wx{ grid-template-columns:repeat(3,1fr); }
+    .wx .pack{ grid-column:auto; }
+    .board{ display:grid; grid-template-columns:1fr 1fr; gap:34px; align-items:start; }
+    .day{ margin-top:30px; }
+    .ph{ aspect-ratio:16/10; }
+    .compact .ph{ flex:0 0 124px; width:124px; }
+    .map{ max-width:340px; }
+    .map.inline{ max-width:none; }
+    .compact .map{ max-width:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">FAMILY TRIP · 2026. 12. 08 – 12. 09</p>
+    <h1>영종도 <em>구읍뱃터</em><br>1박 2일</h1>
+    <p class="lead"><b>에어스카이 호텔</b> 기준 · 부부 + 아이(5세)</p>
+
+    <div class="route">
+      <span class="r"><b>12/8(화)</b> 17:30 도착 → 감성조개 → 폭죽·놀이 → 호떡·쫀드기 → 포장 안주</span>
+      <span class="r"><b>12/9(수)</b> 황해 점심 → 실내 놀거리 → 빵 픽업 → 귀가</span>
+    </div>
+
+    <div class="wx">
+      <div>
+        <div class="d">12.08 화 · 저녁</div>
+        <div class="t">비 그친 뒤 흐림<br><em>7~9°C</em></div>
+      </div>
+      <div>
+        <div class="d">12.09 수 · 하루</div>
+        <div class="t">종일 비<br><em>4~7°C</em></div>
+      </div>
+      <div class="pack">
+        <div class="d">챙길 것</div>
+        <div class="t">우산·방수 겉옷 · 아이 여벌 양말</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<div class="board">
+
+  <!-- ================= DAY 1 ================= -->
+  <section class="day d1" id="day1">
+    <div class="dayhead">
+      <div class="top">
+        <span class="badge">DAY 1</span>
+        <h2>12월 8일 화요일</h2>
+      </div>
+      <p class="sub">저녁부터 밤까지 · 도보 3~5분 생활권</p>
+    </div>
+
+    <!-- 1 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">1</span>
+        <span class="tm">17:40 · 1차 저녁</span>
+      </div>
+      <h3 class="nm">감성조개 <span>조개구이 · 1층</span></h3>
+      <article class="place">
+        <div class="ph">
+          <img src="img/01_gamseongjoge-880.webp"
+               srcset="img/01_gamseongjoge-440.webp 440w, img/01_gamseongjoge-880.webp 880w"
+               sizes="(max-width:768px) 92vw, 460px" width="880" height="660"
+               alt="감성조개 조개구이 상차림" loading="eager" decoding="async">
+        </div>
+        <div class="pd">
+          <p class="addr"><b>은하수로 12</b>, 구읍뱃터프라자 1층 117호 · 10:00~22:00</p>
+          <ul class="pts">
+            <li><b>조개구이 小 60,000원</b>(2인) + 해물칼국수 12,000원</li>
+            <li>호텔서 도보 3~5분 · 비 온 뒤라 <b>실내 자리</b>로</li>
+          </ul>
+          <a class="map" href="https://maps.google.com/?cid=6619261965600129049&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <!-- 2 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">2</span>
+        <span class="tm">19:30 · 밤바다 산책</span>
+      </div>
+      <h3 class="nm">구읍뱃터 선착장 · 은하수광장 <span>폭죽</span></h3>
+      <article class="place">
+        <div class="ph">
+          <img src="img/alt_eunhasu-880.webp"
+               srcset="img/alt_eunhasu-440.webp 440w, img/alt_eunhasu-880.webp 880w"
+               sizes="(max-width:768px) 92vw, 460px" width="880" height="660"
+               alt="은하수광장 밤바다" loading="lazy" decoding="async">
+        </div>
+        <div class="pd">
+          <p class="addr"><b>중산동 1947-4</b> · 24시간 · 폭죽은 은하수로 10</p>
+          <ul class="pts">
+            <li>오른쪽 방파제 난간에서 · 아이는 <b>스파클러만</b></li>
+            <li>손장갑·모자 하나 더 챙기기</li>
+          </ul>
+          <a class="map" href="http://place.map.kakao.com/757648324" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </div>
+      </article>
+
+      <div class="buy">
+        <div class="bh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+          폭죽 사는 곳
+        </div>
+        <p class="bd">
+          <b>바다앞라면집 앞</b> · 은하수로 10<br>
+          <span>주변 편의점에서도 살 수 있어요</span>
+        </p>
+        <a class="map inline" href="https://maps.google.com/?cid=7799302087829712899&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">지도 열기 →</a>
+      </div>
+
+      <div class="play">
+        <div class="ph-h">폭죽 전후 한 판 <em>아이랑</em></div>
+        <div class="pg">
+          <div>
+            <b>풍선터뜨리기 다트 · 사격</b>
+            <i>깡왕새우튀김 옆 골목 놀이장</i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 이어서 -->
+    <div class="cont">
+      <span class="ck">② 이어서</span>
+      <span class="ct">폭죽 보며 들고 먹기</span>
+      <span class="cm">걸어서 3~5분</span>
+    </div>
+
+    <div class="sub-list">
+      <article class="place compact">
+        <div class="crow">
+          <div class="ph">
+            <img src="img/10_hotteok-440.webp"
+                 srcset="img/10_hotteok-440.webp 440w, img/10_hotteok-880.webp 880w"
+                 sizes="108px" width="440" height="349"
+                 alt="서울호떡 영종도점 호떡과 아이스크림" loading="lazy" decoding="async">
+          </div>
+          <div class="pd">
+            <div class="meta"><span class="tag">먼저 · 21:00 마감</span></div>
+            <h3 class="nm">서울호떡 영종도점</h3>
+            <p class="addr"><b>은하수로 3</b>, 1층 108~110호 · 화 11:30~21:00</p>
+            <ul class="pts">
+              <li><b>종이컵에 담아 줘서</b> 들고 먹기 좋아요</li>
+              <li>1차 끝나고 바로 들르면 21시 전에 여유</li>
+            </ul>
+          </div>
+        </div>
+        <a class="map" href="https://maps.google.com/?cid=13536510640220435646&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          지도 열기
+        </a>
+      </article>
+
+      <article class="place compact">
+        <div class="crow">
+          <div class="ph">
+            <img src="img/11_jjonddegi-440.webp"
+                 srcset="img/11_jjonddegi-440.webp 440w, img/11_jjonddegi-880.webp 880w"
+                 sizes="108px" width="440" height="349"
+                 alt="인천쫀드기 쫀드기와 상하목장 아이스크림" loading="lazy" decoding="async">
+          </div>
+          <div class="pd">
+            <div class="meta"><span class="tag">폭죽 끝나고 · 22:30</span></div>
+            <h3 class="nm">인천쫀드기</h3>
+            <p class="addr"><b>영종진광장로 5</b>, 다영프라자 106호 · 화 10:00~22:30</p>
+            <ul class="pts">
+              <li><b>쫀드기 + 상하목장 아이스크림 8,800원</b></li>
+              <li>포장 위주(앉을 자리 없음) · 2개 8,000원부터</li>
+            </ul>
+          </div>
+        </div>
+        <a class="map" href="http://place.map.kakao.com/1667537736" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          지도 열기
+        </a>
+      </article>
+
+      <p class="note"><b>호떡 21:00 마감 · 쫀드기 22:30</b> — 호떡 먼저, 쫀드기는 폭죽 끝나고.</p>
+    </div>
+
+    <!-- 3 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">3</span>
+        <span class="tm">숙소에서 마무리</span>
+      </div>
+      <h3 class="nm">2차 포장 안주</h3>
+
+      <div class="sub-list">
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/alt_kkang2-440.webp"
+                   srcset="img/alt_kkang2-440.webp 440w, img/alt_kkang2-880.webp 880w"
+                   sizes="108px" width="440" height="211"
+                   alt="깡왕새우튀김" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag">추천</span></div>
+              <h3 class="nm">깡왕새우튀김전문점</h3>
+              <p class="addr">은하수로29번길 48 · 화 11:00~23:00</p>
+              <ul class="pts">
+                <li>모둠튀김 18,000원 · 떡볶이 5,000원</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map inline" href="https://maps.google.com/?cid=754035261105704359&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">지도 열기 →</a>
+        </article>
+
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/04_dokdo-440.webp"
+                   srcset="img/04_dokdo-440.webp 440w, img/04_dokdo-880.webp 880w"
+                   sizes="108px" width="440" height="330"
+                   alt="독도왕새우튀김" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag mute">심야 대안</span></div>
+              <h3 class="nm">독도왕새우튀김</h3>
+              <p class="addr">은하수로29번길 47 · ~00:30</p>
+              <ul class="pts">
+                <li>30cm 롱치즈스틱</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map inline" href="https://maps.google.com/?cid=722728313754079988&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">지도 열기 →</a>
+        </article>
+
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/05_chicks-440.webp"
+                   srcset="img/05_chicks-440.webp 440w, img/05_chicks-880.webp 880w"
+                   sizes="108px" width="440" height="587"
+                   alt="칙스 레몬크림닭강정" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag mute">이번엔 패스</span></div>
+              <h3 class="nm">칙스 Chicks</h3>
+              <p class="addr">영종진광장로 32 · 레몬크림닭강정</p>
+              <ul class="pts">
+                <li><b>화·수 휴무</b>(12/8 휴무)</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map inline" href="https://maps.google.com/?cid=15831417858800802180&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">지도 열기 →</a>
+        </article>
+      </div>
+
+      <p class="note">깡왕·독도는 같은 골목 양쪽 — <b>한 번에 포장</b>(도보 1분).</p>
+    </div>
+  </section>
+
+  <!-- ================= DAY 2 ================= -->
+  <section class="day d2" id="day2">
+    <div class="dayhead">
+      <div class="top">
+        <span class="badge">DAY 2</span>
+        <h2>12월 9일 수요일</h2>
+      </div>
+      <p class="sub">점심부터 귀가 · 차량 15~30분</p>
+    </div>
+
+    <!-- 4 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">4</span>
+        <span class="tm">11:30 · 해장 점심</span>
+      </div>
+      <h3 class="nm">황해해물칼국수 2호점 <span>영종도 1등 핫플</span></h3>
+      <article class="place">
+        <div class="ph">
+          <img src="img/alt_hwanghae2-880.webp"
+               srcset="img/alt_hwanghae2-440.webp 440w, img/alt_hwanghae2-880.webp 880w"
+               sizes="(max-width:768px) 92vw, 460px" width="880" height="880"
+               alt="황해해물칼국수 해물칼국수" loading="lazy" decoding="async">
+        </div>
+        <div class="pd">
+          <p class="addr"><b>마시란로 37</b> · 매일 09:00~19:00 · 구읍뱃터에서 차로 15~20분</p>
+          <ul class="pts">
+            <li><b>황태 육수 해물칼국수 13,000원</b> — 아이도 먹기 좋아요</li>
+            <li>12시 전 입장이 여유 · 1호점은 평일 휴무</li>
+          </ul>
+          <a class="map" href="https://maps.google.com/?cid=7815019928513944432&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <!-- 5 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">5</span>
+        <span class="tm">비 오는 날 · 하나만 고르기</span>
+      </div>
+      <h3 class="nm">실내 놀거리</h3>
+
+      <article class="place opt">
+        <div class="ph">
+          <img src="img/12_vaunce-880.webp"
+               srcset="img/12_vaunce-440.webp 440w, img/12_vaunce-880.webp 880w"
+               sizes="(max-width:768px) 92vw, 460px" width="880" height="704"
+               alt="바운스 더퍼스트 인스파이어 트램폴린" loading="lazy" decoding="async">
+        </div>
+        <div class="pd">
+          <h3><span class="k">A</span>바운스 더퍼스트 · 인스파이어</h3>
+          <p class="mt">수 10:00~22:00 · 황해 2호점에서 차로 15분</p>
+          <ul class="pts">
+            <li><b>대형 트램폴린·슬라이드</b> 놀이터 · 인스파이어몰 내</li>
+            <li>같은 몰에서 <b>오로라·고래쇼</b>도 함께 구경</li>
+          </ul>
+          <a class="map" href="https://maps.google.com/?cid=10889800379786045455&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </div>
+      </article>
+
+      <article class="place opt">
+        <div class="ph">
+          <img src="img/13_science-880.webp"
+               srcset="img/13_science-440.webp 440w, img/13_science-880.webp 880w"
+               sizes="(max-width:768px) 92vw, 460px" width="880" height="704"
+               alt="인천어린이과학관 전시" loading="lazy" decoding="async">
+        </div>
+        <div class="pd">
+          <h3><span class="k">B</span>인천어린이과학관</h3>
+          <p class="mt">수 09:00~18:00 (월 휴무) · 계양구 방축로 21</p>
+          <ul class="pts">
+            <li><b>체험형 전시</b>라 5세도 손으로 만지며 놀아요</li>
+            <li><b>예약 권장</b> · 평일 오전이 가장 여유</li>
+          </ul>
+          <a class="map" href="https://maps.google.com/?cid=5638824355289381995&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </div>
+      </article>
+
+      <p class="note"><b>A면</b> 놀고 나와 구읍뱃터 빵 픽업 → 귀가 · <b>B면</b> 나가기 전에 빵 먼저 픽업 → 과학관 → 귀가</p>
+    </div>
+
+    <!-- 6 -->
+    <div class="step">
+      <div class="sh">
+        <span class="num">6</span>
+        <span class="tm">은하수로 · 3곳 모두 포장</span>
+      </div>
+      <h3 class="nm">유명 빵집</h3>
+
+      <div class="sub-list">
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/07_jayeondo-440.webp"
+                   srcset="img/07_jayeondo-440.webp 440w, img/07_jayeondo-880.webp 880w"
+                   sizes="108px" width="440" height="293"
+                   alt="자연도소금빵 소금빵" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag teal">첫 번째</span></div>
+              <h3 class="nm">자연도소금빵 본점</h3>
+              <p class="addr">은하수로 10 · 09:00~22:00 · 4개입 12,000원 · 포장 전용</p>
+              <div class="times-label"><span class="lb">갓빵 하루 6회</span></div>
+              <div class="times">
+                <span>09:00</span><span>12:30</span><span>14:00</span>
+                <span>15:30</span><span>17:00</span><span>18:30</span>
+              </div>
+              <ul class="pts">
+                <li>발효·굽기에 따라 ±10분 차이</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map" href="https://maps.google.com/?cid=14958917557072846459&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </article>
+
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/08_dalim-440.webp"
+                   srcset="img/08_dalim-440.webp 440w, img/08_dalim-880.webp 880w"
+                   sizes="108px" width="440" height="330"
+                   alt="달임빵 곰돌이빵" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag teal">두 번째</span></div>
+              <h3 class="nm">달임빵</h3>
+              <p class="addr">은하수로 10 더테라스프라자 · 09:00~21:00</p>
+              <ul class="pts">
+                <li><b>시간표 없이 수시로 구움</b> · 곰돌이빵 + 카이막·꿀</li>
+                <li><b>'달임막' 12,000원</b> — 아이 간식</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map" href="https://maps.google.com/?cid=13994337390056524350&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </article>
+
+        <article class="place compact">
+          <div class="crow">
+            <div class="ph">
+              <img src="img/09_baetgodong-440.webp"
+                   srcset="img/09_baetgodong-440.webp 440w, img/09_baetgodong-880.webp 880w"
+                   sizes="108px" width="440" height="440"
+                   alt="뱃고동소라빵 소라빵" loading="lazy" decoding="async">
+            </div>
+            <div class="pd">
+              <div class="meta"><span class="tag teal">세 번째</span></div>
+              <h3 class="nm">뱃고동소라빵</h3>
+              <p class="addr">은하수로29번길 48, 108호 · 10:00~22:00</p>
+              <ul class="pts">
+                <li><b>포장 전용</b> · <b>오픈 10:00부터 수시로 구움</b></li>
+                <li>요거트크림 · 초코 · 플레인 — 크림 든 건 당일 섭취</li>
+              </ul>
+            </div>
+          </div>
+          <a class="map" href="https://maps.google.com/?cid=8399228803643837821&amp;g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            지도 열기
+          </a>
+        </article>
+      </div>
+
+      <p class="note">세 곳 모두 은하수로 10~29번길 — <b>주차 한 번, 걸어서 5분</b>. 소금빵만 정해진 6회, 나머지 둘은 오픈부터 수시로 구워지고 <b>마감 1~2시간 전엔 소진</b>될 수 있어요. 남은 빵은 <b>에어프라이어 170~180°C 2~3분</b>, 크림 든 빵은 냉장 보관.</p>
+    </div>
+
+    <div class="tip">
+      <span class="h">9일 시간 맞추기</span>
+      11:30 점심 → 12:40쯤 은하수로 도착이면 <b>12:30에 갓 나온 소금빵</b>이 딱이에요. 그 뒤 갓빵은 <b>14:00 · 15:30 · 17:00 · 18:30</b> — 빵은 구읍뱃터에서 마지막으로 챙기고 바로 귀가.
+    </div>
+
+    <div class="closing">
+      <div class="h">이렇게만 기억하면 끝</div>
+      <p>· 8일 밤 <b>감성조개 → 폭죽·놀이 → 호떡·쫀드기 → 포장 안주</b>, 전부 걸어서.<br>
+         · 9일 <b>황해 2호점 → 실내 놀거리 → 빵 3곳 → 귀가</b>. 비 오는 날이라 실내 위주.</p>
+    </div>
+  </section>
+
+</div>
+
+<div class="foot">
+  영업시간·메뉴는 2026. 12. 08 조회 기준(구글 지도 · 카카오맵 · 다이닝코드). 칙스는 화·수 휴무로 확인되어 이번 일정에서 제외했어요.
+  <div class="tagline">2026. 12. 08 – 09 · 영종도 구읍뱃터 1박 2일</div>
+</div>
+</main>
+
+</body>
+</html>
