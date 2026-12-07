@@ -636,7 +636,7 @@
     100% { transform: scale(1); opacity: 1; }
   }
   .ready-frame {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     background: #FFFFFF;
@@ -703,6 +703,12 @@
     border: 2px solid rgba(255, 255, 255, 0.92);
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
   }
+  .ready-note {
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #8A5A34;
+  }
   .ready-close {
     position: absolute;
     top: 7px;
@@ -721,8 +727,8 @@
     line-height: 1;
     cursor: pointer;
   }
-  /* 가로로 넓은 태블릿: 사진과 버튼을 나란히 놓아 버튼을 크게 */
-  @media (min-width: 700px) and (min-height: 520px) {
+  /* 가로로 널찍한 태블릿: 사진과 버튼을 나란히 놓아 버튼을 크게 */
+  @media (min-width: 700px) and (min-height: 520px) and (orientation: landscape) {
     .ready-card {
       width: min(90vw, 760px);
       display: flex;
@@ -737,9 +743,14 @@
     .ready-kicker { margin-top: 0; }
     .ready-title { font-size: 24px; }
   }
+  /* 세로로 긴 태블릿: 사진을 키우고 그 아래 큰 버튼 */
+  @media (min-width: 700px) and (orientation: portrait) {
+    .ready-card { width: min(86vw, 560px); }
+    .ready-photo { max-height: min(62vh, 800px); }
+  }
   /* 세로가 짧은 화면(가로 폰 등)은 사진을 줄여 버튼이 한눈에 들어오게 */
   @media (max-height: 560px) {
-    .ready-photo { max-height: 46vh; }
+    .ready-photo { max-height: 44vh; }
     .ready-kicker { display: none; }
     .ready-card { padding: 10px 12px 12px; }
   }
@@ -831,6 +842,7 @@
         <img class="ready-ball" src="pokeball.jpg" alt="">
         <span>포켓몬 뽑기</span>
       </button>
+      <p class="ready-note">누르면 포켓몬이 짠! 하고 나와요</p>
     </div>
   </div>
 </div>
@@ -1286,7 +1298,7 @@
     document.getElementById('gateTitle').textContent = action === 'reset' ? '🔒 전체 초기화 확인' : '🔒 엄마·아빠 확인';
     document.getElementById('gateDesc').textContent = action === 'reset'
       ? '모든 스티커 기록이 지워져요. 곱하기를 풀면 초기화됩니다.'
-      : '밥 다 먹었나요? 곱하기를 풀면 포켓몬을 뽑아요!';
+      : '밥 다 먹었나요? 곱하기를 풀면 예준이 뽑기 화면이 나와요!';
     document.getElementById('mathQ').textContent = `${a} × ${b} = ?`;
     document.getElementById('mathErr').textContent = '';
     const inp = document.getElementById('mathInput');
