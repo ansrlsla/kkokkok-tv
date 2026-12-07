@@ -33,6 +33,8 @@ with sync_playwright() as p:
         pg = ctx.new_page()
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
         pg.on('pageerror', lambda e: errs.append('pageerror: %s' % e))
+        pg.on('response', lambda r: errs.append('HTTP %d %s' % (r.status, r.url)) if r.status >= 400 else None)
+        pg.on('requestfailed', lambda r: errs.append('REQFAIL %s %s' % (r.url, r.failure)))
         pg.goto(BASE + '/pokemon-sticker/?v=29', wait_until='networkidle')
         pg.wait_for_timeout(700)
         pg.click('#doneBtn')
