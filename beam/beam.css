@@ -472,6 +472,141 @@ button { font-family: inherit; }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* 영상 캔버스에 그릴 <video> — 화면엔 안 보이지만 재생은 계속되어야 하므로
+   display:none 대신 2px 로 줄여 둔다 */
+.maplayer__vid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ------------------------------------------------------------------ 링크 입력 모달 */
+/* window.prompt() 는 인앱웹뷰·크롬 탭·일부 태블릿에서 막혀서 직접 만든다.
+   어떤 화면 위에서도 반드시 뜨게 z-index 를 가장 높게, 클릭은 모달 안에서만 받는다. */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  -webkit-user-select: text;
+  user-select: text;
+}
+.modal__back {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, .66);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.modal__card {
+  position: relative;
+  width: min(94vw, 460px);
+  max-height: 86vh;
+  overflow: auto;
+  padding: 16px 16px 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(20, 27, 44, .98), rgba(10, 14, 24, .98));
+  border: 1px solid rgba(126, 200, 255, .28);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .72), 0 0 0 1px rgba(0, 0, 0, .4) inset;
+  color: #e8f2ff;
+  animation: modalIn .22s ease;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+.modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 17px;
+  color: #cfeaff;
+}
+.modal__x {
+  border: 0;
+  background: rgba(255, 255, 255, .08);
+  color: #cfe6ff;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.modal__sub { margin: 6px 0 12px; font-size: 13px; color: #9db6d2; line-height: 1.5; }
+.modal__row { display: flex; align-items: stretch; gap: 8px; }
+#ytModalInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: #060a12;
+  color: #eaf4ff;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 16px;           /* 16px 미만이면 iOS 가 화면을 확대한다 */
+  -webkit-user-select: text;
+  user-select: text;
+  outline: none;
+}
+#ytModalInput:focus { border-color: rgba(126, 214, 255, .8); box-shadow: 0 0 0 3px rgba(90, 200, 255, .16); }
+#ytModalInput::placeholder { color: #5c718a; }
+.modal__paste {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(126, 214, 255, .34);
+  background: rgba(90, 200, 255, .12);
+  color: #bfe9ff;
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.modal__note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #94b0cc;
+}
+.modal__note b { color: #ffd98a; font-weight: 600; }
+.modal__err { margin: 8px 0 0; font-size: 12.5px; color: #ff9b9b; }
+.modal__acts { display: flex; gap: 8px; margin-top: 14px; }
+.modal__btn {
+  flex: 1 1 0;
+  padding: 14px 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .06);
+  color: #dbe9ff;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.modal__btn--ok {
+  flex: 1.35 1 0;
+  border-color: rgba(110, 220, 255, .6);
+  background: linear-gradient(180deg, #3fc9ff, #1a8fd8);
+  color: #04121d;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(40, 170, 240, .34);
+}
+.modal__btn:active { transform: translateY(1px); }
+@media (max-height: 460px) {
+  .modal__card { padding: 12px 12px 10px; border-radius: 16px; }
+  .modal__sub { margin: 4px 0 8px; }
+  .modal__acts { margin-top: 10px; }
+  .modal__btn { padding: 11px 8px; }
+}
+
 /* ------------------------------------------------------------------ QR 안내 화면 */
 .qrbox {
   position: absolute;

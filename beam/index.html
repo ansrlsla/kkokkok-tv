@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="beam.css?v=13">
+<link rel="stylesheet" href="beam.css?v=14">
 </head>
 <body>
 
@@ -50,6 +50,8 @@
       <button class="tbtn" data-mapc="wave">🌊 <span>물결</span></button>
       <button class="tbtn" data-mapc="yt">📺 <span>유튜브</span></button>
       <button class="tbtn" id="btnYtLink" title="유튜브 링크">🔗</button>
+      <button class="tbtn" data-mapc="video" id="btnVidPick" title="내 동영상 파일">🎬 <span>내 영상</span></button>
+      <button class="tbtn tbtn--mini hidden" id="btnVidSound" title="영상 소리">🔇</button>
     </div>
     <span class="toolsbar__sep"></span>
     <div class="tgroup">
@@ -60,6 +62,9 @@
     </div>
   </div>
   <div class="toast" id="mapToast"></div>
+
+  <!-- 내 동영상 파일 고르기 (화면에는 안 보이는 input) -->
+  <input type="file" id="vidFile" class="hidden" accept="video/*,.mp4,.mov,.webm,.m4v" aria-hidden="true" tabindex="-1">
 </section>
 
 <!-- ======================= 빔 화면: 모션 놀이 ======================= -->
@@ -251,7 +256,30 @@
   <button class="mbtn mbtn--icon" id="btnFull" title="전체화면">⛶</button>
 </nav>
 
+<!-- ======================= 유튜브 링크 입력 모달 ======================= -->
+<div class="modal hidden" id="ytModal" role="dialog" aria-modal="true" aria-labelledby="ytModalTitle">
+  <div class="modal__back" id="ytModalBack"></div>
+  <div class="modal__card">
+    <div class="modal__head">
+      <b id="ytModalTitle">📺 유튜브 링크</b>
+      <button class="modal__x" id="ytModalX" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="modal__sub">주소를 붙여넣으면 고른 면 안에 그대로 재생돼요.</p>
+    <div class="modal__row">
+      <input type="url" id="ytModalInput" inputmode="url" autocomplete="off" autocapitalize="off"
+        spellcheck="false" enterkeyhint="go" placeholder="https://youtu.be/…">
+      <button class="modal__paste" id="ytModalPaste" type="button">붙여넣기</button>
+    </div>
+    <p class="modal__note">🔒 다른 웹사이트에서 재생이 <b>허용된 영상만</b> 재생됩니다. 막힌 영상은 검게 보여요.</p>
+    <p class="modal__err hidden" id="ytModalErr">유튜브 주소를 찾지 못했어요. 예: https://youtu.be/abcd1234XYZ</p>
+    <div class="modal__acts">
+      <button class="modal__btn" id="ytModalCancel" type="button">취소</button>
+      <button class="modal__btn modal__btn--ok" id="ytModalOk" type="button">적용</button>
+    </div>
+  </div>
+</div>
+
 <script src="vendor/qrcode.js?v=7"></script>
-<script src="beam.js?v=13"></script>
+<script src="beam.js?v=14"></script>
 </body>
 </html>

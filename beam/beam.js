@@ -1583,9 +1583,9 @@
     var DEF = [[0.10, 0.15], [0.90, 0.15], [0.90, 0.85], [0.10, 0.85]];
     var CN = ['TL', 'TR', 'BR', 'BL'];
     var CUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
-    var CONTENTS = ['tree', 'space', 'eye', 'fire', 'wave', 'yt'];
-    var EMOJI = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺' };
-    var NAME = { tree: '트리', space: '우주', eye: '눈알', fire: '벽난로', wave: '물결', yt: '유튜브' };
+    var CONTENTS = ['tree', 'space', 'eye', 'fire', 'wave', 'yt', 'video'];
+    var EMOJI = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺', video: '🎬' };
+    var NAME = { tree: '트리', space: '우주', eye: '눈알', fire: '벽난로', wave: '물결', yt: '유튜브', video: '내 영상' };
 
     var layers = [], active = null;
     var edit = LS.get('mapEdit', true) !== false;
@@ -1680,7 +1680,9 @@
         corners: normCorners(seed.corners),
         poly: normPoly(seed.poly),
         ytId: typeof seed.ytId === 'string' ? seed.ytId : '',
-        ytUrl: typeof seed.ytUrl === 'string' ? seed.ytUrl : ''
+        ytUrl: typeof seed.ytUrl === 'string' ? seed.ytUrl : '',
+        /* 🎬 내 영상 — 파일은 저장이 안 되므로 새로 열면 자리만 남긴다 */
+        vid: null, vidUrl: '', vidName: '', vidMuted: true
       };
       if (L.content === 'yt' && !L.ytId) L.content = 'eye';
       buildEl(L);
@@ -2494,6 +2496,7 @@
         else if (L.content === 'wave') drawWave(g, now, dt);
         else if (L.content === 'tree') CaneScene.draw(g, w, h, s, tNow, true, true);
         else if (L.content === 'space') Space.renderTo(g, w, h, now, dt);
+        else if (L.content === 'video') drawVid(g, L, w, h);
         else drawEyes(g, dt);
       } finally { W = oW; H = oH; S = oS; }
     }
@@ -2687,6 +2690,7 @@
       active.content = c;
       refreshAll();
       syncYt();
+      syncVid();
       updateTools();
       saveLayers();
       if (!silent) publish(true);
@@ -2713,6 +2717,121 @@
         }
       } catch (e) { }
     }
+
+    /* ===================== 🎬 내 영상 (로컬 파일) ===================== */
+    /* 파일은 localStorage 에 담을 수 없어서 새로 고치면 자리만 남는다.
+       그리는 것은 언제나 캔버스 drawImage 라서, 점을 더해 삼각 메시가 되면
+       트리·우주와 똑같이 꼭짓점 모양대로 늘어나고 휘어진다. */
+    function ensureVid() {
+      if (!active) return null;
+      if (active.vid) return active.vid;
+      var v = document.createElement('video');
+      v.className = 'maplayer__vid';
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.setAttribute('disablepictureinpicture', '');
+      v.setAttribute('aria-hidden', 'true');
+      v.setAttribute('tabindex', '-1');
+      v.loop = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.muted = true;
+      v.preload = 'auto';
+      root.appendChild(v);
+      active.vid = v;
+      return v;
+    }
+
+    function vidPlaceholder(g, w, h) {
+      var s = Math.min(w, h);
+      g.fillStyle = '#04070d';
+      g.fillRect(0, 0, w, h);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(120, 200, 255, .14)';
+      g.beginPath();
+      g.arc(w / 2, h / 2 - s * 0.07, s * 0.17, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(210, 238, 255, .82)';
+      g.font = Math.round(clamp(s * 0.1, 18, 64)) + 'px "Jua", sans-serif';
+      g.fillText('🎬', w / 2, h / 2 - s * 0.075);
+      g.font = Math.round(clamp(s * 0.045, 11, 26)) + 'px "Jua", sans-serif';
+      g.fillStyle = 'rgba(180, 214, 240, .78)';
+      g.fillText('🎬 내 영상 버튼으로 동영상을 골라 주세요', w / 2, h / 2 + s * 0.13);
+    }
+
+    /* <video> 를 면에 꽉 차게(cover) 그린다 — 세로 릴스도 찌그러지지 않는다 */
+    function drawVid(g, L, w, h) {
+      var v = L.vid;
+      if (!v || !v.videoWidth || v.readyState < 2) { vidPlaceholder(g, w, h); return; }
+      var vw = v.videoWidth, vh = v.videoHeight;
+      var k = Math.max(w / vw, h / vh);
+      var dw = vw * k, dh = vh * k;
+      try {
+        g.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } catch (e) { vidPlaceholder(g, w, h); }
+    }
+
+    function setVideoFile(file) {
+      if (!active || !file) return false;
+      var name = file.name || '동영상';
+      var type = String(file.type || '');
+      if (type && type.indexOf('video/') !== 0 && !/\.(mp4|m4v|mov|webm|ogv|ogg|avi|mkv)$/i.test(name)) {
+        toastMap('동영상 파일만 고를 수 있어요');
+        return false;
+      }
+      var v = ensureVid();
+      if (!v) return false;
+      if (active.vidUrl) { try { URL.revokeObjectURL(active.vidUrl); } catch (e) { } }
+      active.vidUrl = '';
+      var url = '';
+      try { url = URL.createObjectURL(file); } catch (e) { url = ''; }
+      if (!url) { toastMap('이 기기에서는 영상 파일을 열 수 없어요'); return false; }
+      active.vidUrl = url;
+      active.vidName = name;
+      active.vidMuted = true;
+      v.muted = true;
+      v.src = url;
+      try { v.load(); } catch (e) { }
+      active.content = 'video';
+      active.visible = true;
+      try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      syncVid();
+      refreshAll();
+      updateTools();
+      saveLayers();
+      publish(true);
+      toastMap('🎬 ' + name + ' 붙임');
+      return true;
+    }
+
+    /* 보이는 동안만 재생 — 매 프레임 불러도 상태가 같으면 아무 일도 안 한다 */
+    function syncVid() {
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        if (!L.vid) continue;
+        var on = L.content === 'video' && !!L.vidUrl && !!L.visible && st.mode === 'map';
+        if (on) {
+          if (L.vid.paused) { try { var pr = L.vid.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } }
+        } else if (!L.vid.paused) {
+          try { L.vid.pause(); } catch (e) { }
+        }
+      }
+    }
+
+    function toggleVidSound() {
+      if (!active || !active.vid) return false;
+      active.vidMuted = !active.vidMuted;
+      active.vid.muted = active.vidMuted;
+      if (!active.vidMuted) {
+        try { var p = active.vid.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      }
+      updateTools();
+      toastMap(active.vidMuted ? '🔇 영상 소리 꺼짐' : '🔊 영상 소리 켜짐');
+      return !active.vidMuted;
+    }
+
+    function hasVideo() { return !!(active && active.vidUrl); }
 
     /* 화면에 보이는 면의 콘텐츠가 yt 일 때만 재생 — 아니면 멈춘다 */
     function syncYt() {
@@ -2764,6 +2883,15 @@
       });
       var b = $('#btnMapEdit');
       if (b) b.textContent = edit ? '✅ 맞춤 완료' : '✏️ 맞추기';
+      var sb = $('#btnVidSound');
+      if (sb) {
+        var sv = !!(active && active.content === 'video' && active.vid && active.vidUrl);
+        sb.classList.toggle('hidden', !sv);
+        sb.textContent = (active && active.vidMuted) ? '🔇' : '🔊';
+        sb.setAttribute('title', (active && active.vidMuted) ? '영상 소리 켜기' : '영상 소리 끄기');
+      }
+      var pb = $('#btnVidPick');
+      if (pb) pb.classList.toggle('on', !!(active && active.content === 'video'));
       var eye = $('#btnLayerEye');
       if (eye) eye.textContent = (active && !active.visible) ? '🙈' : '👁';
       renderChips();
@@ -2809,6 +2937,12 @@
       var i = layers.indexOf(active);
       var L = layers[i];
       if (L.ytf) { try { L.ytf.src = 'about:blank'; } catch (e) { } }
+      if (L.vid) {
+        try { L.vid.pause(); L.vid.removeAttribute('src'); L.vid.load(); } catch (e) { }
+        if (L.vid.parentNode) L.vid.parentNode.removeChild(L.vid);
+        L.vid = null;
+      }
+      if (L.vidUrl) { try { URL.revokeObjectURL(L.vidUrl); } catch (e) { } L.vidUrl = ''; }
       if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el);
       layers.splice(i, 1);
       active = layers[Math.min(i, layers.length - 1)];
@@ -3132,6 +3266,7 @@
 
       var ldpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (layers.length > 3) ldpr = Math.min(ldpr, 1);
+      syncVid();      /* 🎬 내 영상 — 보이는 면만 재생, 아니면 멈춤 */
 
       for (var i = 0; i < layers.length; i++) {
         var L = layers[i];
@@ -3190,11 +3325,13 @@
         setEdit(edit, true);
         refreshAll();
         syncYt();
+        syncVid();
       },
       leave: function () {
         drag = null; hover = null; press = null;
         clearTimeout(pressTimer);
         syncYt();
+        syncVid();
       },
       setContent: setContent,
       setEdit: setEdit,
@@ -3206,6 +3343,11 @@
       setYouTube: setYouTube,
       ytUrl: function () { return active ? active.ytUrl : ''; },
       ytId: function () { return active ? active.ytId : ''; },
+      setVideoFile: setVideoFile,
+      hasVideo: hasVideo,
+      vidName: function () { return active ? active.vidName : ''; },
+      toggleVidSound: toggleVidSound,
+      syncVid: syncVid,
       syncYt: syncYt,
       /* 멀티 레이어 손잡이 */
       layers: function () { return layers; },
@@ -3796,7 +3938,7 @@
     var lastLocal = {};
     var seq = Date.now() % 1000000000;
     var dragKey = null, dragUntil = 0;
-    var CEMO = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺' };
+    var CEMO = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺', video: '🎬' };
 
     function sendPatch(obj) {
       Object.keys(obj).forEach(function (k) { lastLocal[k] = Date.now(); });
@@ -4006,8 +4148,15 @@
       $('#rmCopy').addEventListener('click', function () {
         var url = location.href;
         var done = function () { $('#rmCopy').textContent = '복사됨!'; setTimeout(function () { $('#rmCopy').textContent = '링크 복사'; }, 1600); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('주소를 복사하세요', url); });
-        else prompt('주소를 복사하세요', url);
+        var fail = function () {
+          /* prompt 는 차단되는 경우가 있어 주소를 화면에 그대로 보여 준다 */
+          var foot = $('#rmFoot');
+          if (foot) { foot.textContent = '주소: ' + url; }
+          $('#rmCopy').textContent = '주소 보임';
+          setTimeout(function () { $('#rmCopy').textContent = '링크 복사'; }, 2200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fail);
+        else fail();
       });
     }
 
@@ -4123,8 +4272,15 @@
       $$('#mapTools [data-mapc]').forEach(function (b) {
         b.addEventListener('click', function () {
           var key = b.getAttribute('data-mapc');
-          if (key === 'yt' && !Map.ytId()) {
-            askYt();
+          /* 📺 유튜브·🔗 는 언제나 링크 모달 — 이미 유튜브여도 다시 뜬다 */
+          if (key === 'yt') {
+            openYtModal();
+            showMenu();
+            return;
+          }
+          /* 🎬 내 영상 — 누를 때마다 파일 고르기창을 다시 연다 */
+          if (key === 'video') {
+            pickVideoFile();
             showMenu();
             return;
           }
@@ -4132,7 +4288,11 @@
           showMenu();
         });
       });
-      if ($('#btnYtLink')) $('#btnYtLink').addEventListener('click', function () { askYt(); showMenu(); });
+      if ($('#btnYtLink')) $('#btnYtLink').addEventListener('click', function () { openYtModal(); showMenu(); });
+      if ($('#btnVidSound')) $('#btnVidSound').addEventListener('click', function () {
+        Map.toggleVidSound();
+        showMenu();
+      });
       $('#btnMapReset').addEventListener('click', function () {
         Map.resetCorners();
         showMenu();
@@ -4156,18 +4316,129 @@
       location.href = beamUrl();
     });
 
+    /* 유튜브 링크 모달 · 내 영상 파일 고르기 */
+    bindYtModal();
+    bindVideoPick();
+
     /* 화면 크기 바뀌면 다시 그리기 */
     window.addEventListener('resize', function () {
       if (st.mode === 'tree') Tree.refresh();
     });
   }
 
-  function askYt() {
-    var u = window.prompt('유튜브 영상 링크를 붙여넣어 주세요', Map.ytUrl() || '');
-    if (!u) return;
-    if (!Map.setYouTube(u)) {
-      window.alert('유튜브 주소를 찾지 못했어요.\n예: https://www.youtube.com/watch?v=...');
+  /* ---- 🎬 내 영상 파일 고르기 ---- */
+  function pickVideoFile() {
+    var f = $('#vidFile');
+    if (!f) return;
+    try { f.value = ''; } catch (e) { }
+    try { f.click(); } catch (e) {
+      toastMap('파일 고르기창을 열 수 없어요 — 🎬 내 영상을 다시 눌러 주세요');
     }
+  }
+
+  /* ---- 📺 유튜브 링크 모달 ----
+     window.prompt() 는 크롬 탭·인앱웹뷰·일부 태블릿에서 차단되어 아무것도 안 뜨는 일이 있다.
+     그래서 DOM 으로 직접 만든 모달을 쓴다 — 입력창은 <input type="url">, 버튼은 적용/취소. */
+  function openYtModal() {
+    var m = $('#ytModal');
+    if (!m) return;
+    var inp = $('#ytModalInput');
+    var er = $('#ytModalErr');
+    if (inp) inp.value = Map.ytUrl() || '';
+    if (er) er.classList.add('hidden');
+    m.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    showMenu();
+    setTimeout(function () {
+      if (!inp) return;
+      try { inp.focus(); inp.select(); } catch (e) { }
+    }, 50);
+  }
+
+  function closeYtModal() {
+    var m = $('#ytModal');
+    if (!m) return;
+    var inp = $('#ytModalInput');
+    if (inp) { try { inp.blur(); } catch (e) { } }
+    m.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+  }
+
+  function ytModalOpen() {
+    var m = $('#ytModal');
+    return !!(m && !m.classList.contains('hidden'));
+  }
+
+  function applyYtModal() {
+    var inp = $('#ytModalInput');
+    var v = inp ? String(inp.value || '').trim() : '';
+    if (!v) { if (inp) { try { inp.focus(); } catch (e) { } } return; }
+    if (!Map.setYouTube(v)) {
+      var er = $('#ytModalErr');
+      if (er) er.classList.remove('hidden');
+      if (inp) { try { inp.focus(); } catch (e) { } }
+      return;
+    }
+    closeYtModal();
+    toastMap('📺 유튜브 영상 연결됨');
+    showMenu();
+  }
+
+  function pasteIntoYtModal() {
+    var inp = $('#ytModalInput');
+    if (!inp) return;
+    function done(t) {
+      if (!t) return;
+      inp.value = String(t).trim();
+      try { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { }
+      var er = $('#ytModalErr');
+      if (er) er.classList.add('hidden');
+    }
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(done, function () {
+        try { inp.focus(); } catch (e) { }
+        toastMap('입력창을 길게 눌러 붙여넣어 주세요');
+      });
+    } else {
+      try { inp.focus(); } catch (e) { }
+      toastMap('입력창을 길게 눌러 붙여넣어 주세요');
+    }
+  }
+
+  function bindYtModal() {
+    if (!$('#ytModal')) return;
+    if ($('#ytModalOk')) $('#ytModalOk').addEventListener('click', function (e) { e.preventDefault(); applyYtModal(); });
+    if ($('#ytModalCancel')) $('#ytModalCancel').addEventListener('click', function (e) { e.preventDefault(); closeYtModal(); });
+    if ($('#ytModalX')) $('#ytModalX').addEventListener('click', function (e) { e.preventDefault(); closeYtModal(); });
+    if ($('#ytModalBack')) $('#ytModalBack').addEventListener('click', function () { closeYtModal(); });
+    if ($('#ytModalPaste')) $('#ytModalPaste').addEventListener('click', function (e) { e.preventDefault(); pasteIntoYtModal(); });
+    var inp = $('#ytModalInput');
+    if (inp) {
+      inp.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); applyYtModal(); }
+        else if (e.key === 'Escape' || e.keyCode === 27) { e.preventDefault(); closeYtModal(); }
+      });
+      inp.addEventListener('input', function () {
+        var er = $('#ytModalErr');
+        if (er) er.classList.add('hidden');
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && ytModalOpen()) closeYtModal();
+    });
+    /* 모달을 연 채로 툴바 자동 숨김 시간이 지나도 모달은 그대로 둔다 */
+    var m = $('#ytModal');
+    m.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  }
+
+  function bindVideoPick() {
+    var f = $('#vidFile');
+    if (!f) return;
+    f.addEventListener('change', function () {
+      var file = (f.files && f.files[0]) || null;
+      if (file) Map.setVideoFile(file);
+      try { f.value = ''; } catch (e) { }
+    });
   }
 
   function toastAt(sel, msg) {
