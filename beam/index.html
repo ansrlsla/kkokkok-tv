@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>빔테리어 · 우주 · 모션놀이</title>
+<title>빔테리어 · 우주 · 모션놀이 · 매핑</title>
 <meta name="theme-color" content="#000000">
-<meta name="description" content="문·벽에 쏘는 크리스마스 트리와 은하수, 그리고 움직임으로 노는 카메라 놀이. 뷰소닉 M1+ G2 빔프로젝터용.">
+<meta name="description" content="문·벽에 쏘는 크리스마스 트리와 은하수, 움직임으로 노는 카메라 놀이, 소파·액자에 맞추는 네 모서리 매핑. 뷰소닉 M1+ G2 빔프로젝터용.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="beam.css?v=10">
+<link rel="stylesheet" href="beam.css?v=11">
 </head>
 <body>
 
@@ -22,6 +22,22 @@
 <!-- ======================= 빔 화면: 우주 ======================= -->
 <section class="stage" id="stageSpace" aria-label="우주 은하수">
   <canvas id="cSpace"></canvas>
+</section>
+
+<!-- ======================= 빔 화면: 네 모서리 매핑 ======================= -->
+<section class="stage" id="stageMap" aria-label="네 모서리 매핑">
+  <canvas id="cMapContent" class="mapcast"></canvas>
+  <canvas id="cMapGui"></canvas>
+
+  <div class="toolsbar" id="mapTools">
+    <button class="tbtn on" id="btnMapEdit">✅ 맞춤 완료</button>
+    <span class="toolsbar__sep"></span>
+    <button class="tbtn on" data-mapc="eye">👾 몬스터 눈알</button>
+    <button class="tbtn" data-mapc="fire">🔥 벽난로</button>
+    <button class="tbtn" data-mapc="wave">🌊 네온 물결</button>
+    <span class="toolsbar__sep"></span>
+    <button class="tbtn" id="btnMapReset">↩️ 네 모서리</button>
+  </div>
 </section>
 
 <!-- ======================= 빔 화면: 모션 놀이 ======================= -->
@@ -102,6 +118,7 @@
     <button class="rm-mode on" data-mode="tree"><b>🎄</b><span>트리</span></button>
     <button class="rm-mode" data-mode="space"><b>🌌</b><span>우주</span></button>
     <button class="rm-mode" data-mode="game"><b>🎮</b><span>놀이</span></button>
+    <button class="rm-mode" data-mode="map"><b>🎃</b><span>매핑</span></button>
   </div>
 
   <!-- 트리 -->
@@ -151,6 +168,22 @@
     </div>
   </div>
 
+  <!-- 매핑 -->
+  <div class="rm-card" id="cardMap">
+    <div class="rm-card__title">네 모서리 매핑</div>
+    <div class="rm-seg" id="mapSeg">
+      <button data-mapc="eye" class="on">👾 눈알</button>
+      <button data-mapc="fire">🔥 벽난로</button>
+      <button data-mapc="wave">🌊 물결</button>
+    </div>
+    <div class="rm-toggles">
+      <button class="tog on" id="tgMapEdit"><b>🎯 모서리 맞추기</b><span>빔 화면 모서리를 직접 끌어도 돼요</span></button>
+    </div>
+    <div class="rm-actions">
+      <button class="act act--wide" id="rmMapReset">↩️ 네 모서리 처음으로</button>
+    </div>
+  </div>
+
   <!-- 공통 변형 -->
   <div class="rm-card">
     <div class="rm-card__title">크기 · 위치</div>
@@ -173,11 +206,12 @@
   <button class="mbtn on" data-go="tree">🎄 트리</button>
   <button class="mbtn" data-go="space">🌌 우주</button>
   <button class="mbtn" data-go="game">🎮 놀이</button>
+  <button class="mbtn" data-go="map">🎃 매핑</button>
   <button class="mbtn" data-go="qr">📱 리모컨</button>
   <button class="mbtn mbtn--icon" id="btnFull" title="전체화면">⛶</button>
 </nav>
 
 <script src="vendor/qrcode.js?v=7"></script>
-<script src="beam.js?v=10"></script>
+<script src="beam.js?v=11"></script>
 </body>
 </html>
