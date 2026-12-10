@@ -5,8 +5,11 @@
 #    다른 사이트에서 온 가짜 신호에는 반응하지 않는지
 #  · 🎬 내 영상: loop 속성이 있고, loop 를 무시하는 브라우저처럼 되어도(loop=false)
 #    끝나면 스스로 처음부터 다시 재생하는지
-# Run: python3 qa/beam-loop.py
+# Run: python3 qa/beam-loop.py [base_url] [out_dir]
+#   예) 로컬 /workspace 안 저장소:  python3 qa/beam-loop.py
+#       배포본:  python3 qa/beam-loop.py https://ansrlsla.github.io/kkokkok-tv/beam/
 import os, re, sys, json, time, threading, functools
+from urllib.parse import urlsplit, quote
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 
 EXTRA = '/workspace/.cache/libdeps/usr/lib/x86_64-linux-gnu'
@@ -17,10 +20,15 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8839
-srv = ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(SimpleHTTPRequestHandler, directory=ROOT))
-threading.Thread(target=srv.serve_forever, daemon=True).start()
-BASE = 'http://127.0.0.1:%d/beam/' % PORT
-OUT = '/workspace/drafts/beam-loop-2026-12-11'
+LIVE = bool(len(sys.argv) > 1 and re.match(r'https?://', sys.argv[1]))
+if not LIVE:
+    srv = ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(SimpleHTTPRequestHandler, directory=ROOT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:%d/beam/' % PORT)
+if not BASE.endswith('/'):
+    BASE += '/'
+ORIGIN_PARAM = 'origin=' + quote(urlsplit(BASE).scheme + '://' + urlsplit(BASE).netloc, safe='')
+OUT = sys.argv[2] if len(sys.argv) > 2 else '/workspace/drafts/beam-loop-2026-12-11'
 os.makedirs(OUT, exist_ok=True)
 CHROME = os.environ.get('CHROME_PATH', '/workspace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome')
 VID = 'aqz-KE-bpKQ'
@@ -66,11 +74,12 @@ with sync_playwright() as p:
           const src = L.ytf.getAttribute('src') || '';
           return { id: M.ytId(), src: src };
         }""", url)
+        exp_origin = (ORIGIN_PARAM if LIVE else 'origin=http%3A%2F%2F127.0.0.1%3A' + str(PORT))
         good = (r['id'] == VID
                 and 'loop=1' in r['src']
                 and ('playlist=' + VID) in r['src']
                 and 'enablejsapi=1' in r['src']
-                and ('origin=http%3A%2F%2F127.0.0.1%3A' + str(PORT)) in r['src'])
+                and exp_origin in r['src'])
         ok('임베드 파라미터 · ' + label, good, r['src'])
         pg.wait_for_timeout(120)
 
