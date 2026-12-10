@@ -1869,6 +1869,14 @@
       return 'polygon(' + s.join(', ') + ')';
     }
 
+    /* 추가 꼭짓점이 있을 때 다각형 윤곽으로 잘라 낸다 (아직 호모그래피 위에 있을 때) */
+    function polyCss(L) {
+      var s = uvList(L).map(function (uv) {
+        return (clamp(uv[0], -6, 7) * 100).toFixed(3) + '% ' + (clamp(uv[1], -6, 7) * 100).toFixed(3) + '%';
+      }).join(', ');
+      return 'polygon(' + s + ')';
+    }
+
     /* ===================== 삼각 메시 워프 ===================== */
     /* 다각형 삼각분할 — Ear-clipping. 어디서 막히면(자기 교차 등) 중심점 팬으로
        떨어뜨린다. 팬일 때는 pts/uvs 끝에 중심점을 하나 붙인다. */
@@ -2042,17 +2050,32 @@
           L.poly[pi] = [q0[0], q0[1], pit[0], pit[1]];
         }
 
-        /* 자유 꼭짓점이 있으면 코너 원근 대신 삼각 메시 워프로 그린다 */
-        L._mesh = L.poly.length > 4;
+        /* 자유 꼭짓점이 생기면 삼각 메시 워프. 단, 모든 점이 아직 코너 호모그래피 위에
+           있으면(점만 추가하고 안 움직인 상태) 예전처럼 원근 그대로 그린다. */
+        L._flat = false;
+        if (L.poly.length > 4) {
+          var vv = verts(L), flat = true;
+          for (var vi = 0; vi < vv.length; vi++) {
+            if (typeof L.poly[vi] === 'number') continue;
+            var pj = project(L._m, vv[vi].uv[0], vv[vi].uv[1]);
+            if (Math.hypot(pj[0] - vv[vi].p[0], pj[1] - vv[vi].p[1]) > 0.75) { flat = false; break; }
+          }
+          L._flat = flat;
+        }
+        L._mesh = L.poly.length > 4 && !L._flat;
         L._mesh3 = L._mesh ? meshOf(L) : null;
 
         var cp = 'none', tf = 'none', ytf = 'none', ycp = 'none';
-        if (!L._mesh) {
+        if (L._mesh) {
+          if (L.content === 'yt') {
+            /* iframe 은 못 휘니 기준 사각형을 점까지 넓혀 그 부분을 잘라 낸다 */
+            var box = ytBox(L);
+            if (box) { ytf = matrixCss(L._m, box); ycp = clipCss(box, L); }
+          }
+          /* 캔버스 면은 워프한 결과를 화면 좌표에 바로 그리므로 요소 변환이 없다 */
+        } else {
           tf = matrixCss(L._m);
-        } else if (L.content === 'yt') {
-          /* iframe 은 못 휘니 기준 사각형을 점까지 넓혀 그 부분을 잘라 낸다 */
-          var box = ytBox(L);
-          if (box) { ytf = matrixCss(L._m, box); ycp = clipCss(box, L); }
+          if (L.poly.length > 4) cp = polyCss(L);   /* 호모그래피 위 다각형 — 윤곽만 잘라 낸다 */
         }
         L.el.style.transform = tf;
         L.el.style.clipPath = cp;
@@ -2828,7 +2851,9 @@
       return Math.hypot(a[0] - b[0], a[1] - b[1]);
     }
 
-    /* at: 새 점을 놓을 화면 좌표(없으면 긴 변 가운데). uv 는 양옆 점의 중점을 물려받는다 */
+    /* at: 새 점을 놓을 화면 좌표(없으면 긴 변 가운데). uv 는 그 자리의 텍스처 좌표를
+       그대로 물려받는다 — 변 위에 놓으면 양옆 점 사이 값이 되고, 나중에 그 점을
+       끌어당기면 uv 가 고정된 채라 영상이 그 점을 따라 늘어난다. */
     function addPoint(at, edgeIdx, silent) {
       var L = active;
       if (!L || L.poly.length >= MAX_PTS) return false;
@@ -2844,9 +2869,10 @@
         e = best < 0 ? 0 : best;
       }
       var va = v[e], vb = v[(e + 1) % v.length];
-      var uv = [(va.uv[0] + vb.uv[0]) / 2, (va.uv[1] + vb.uv[1]) / 2];
       var p = (at && isFinite(at[0]) && isFinite(at[1])) ? at
         : [(va.p[0] + vb.p[0]) / 2, (va.p[1] + vb.p[1]) / 2];
+      var uvm = invProject(L._m, p[0], p[1]);
+      var uv = uvm ? [uvm[0], uvm[1]] : [(va.uv[0] + vb.uv[0]) / 2, (va.uv[1] + vb.uv[1]) / 2];
       var q = baseXY(p[0], p[1], L);
       L.poly.splice(e + 1, 0, [
         clamp(q[0], -0.5, 1.5), clamp(q[1], -0.5, 1.5),
@@ -3113,10 +3139,13 @@
         var lf, g;
         /* 유튜브 면은 iframe 이 직접 그린다 — 캔버스는 비워 두어 아래 면이 비치지 않게 */
         if (L.content === 'yt') {
-          if (L._mesh) {
-            var yof = fitPx(L.cv, ldpr);
-            L.ctx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
-            L.ctx.clearRect(0, 0, yof.w, yof.h);
+          var yof = fitPx(L.cv, ldpr);
+          L.ctx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+          L.ctx.clearRect(0, 0, yof.w, yof.h);
+          /* 메시 모드에서는 요소가 화면 전체라 검정을 깔면 안 된다(아래 면이 가려진다) */
+          if (!L._mesh) {
+            L.ctx.fillStyle = '#000';
+            L.ctx.fillRect(0, 0, yof.w, yof.h);
           }
           continue;
         }
