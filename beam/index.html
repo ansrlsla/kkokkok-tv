@@ -27,16 +27,22 @@
 <!-- ======================= 빔 화면: 네 모서리 매핑 ======================= -->
 <section class="stage" id="stageMap" aria-label="네 모서리 매핑">
   <canvas id="cMapContent" class="mapcast"></canvas>
+  <div class="ytwrap" id="ytWrap">
+    <iframe id="ytFrame" title="유튜브 영상" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  </div>
   <canvas id="cMapGui"></canvas>
 
   <div class="toolsbar" id="mapTools">
-    <button class="tbtn on" id="btnMapEdit">✅ 맞춤 완료</button>
+    <button class="tbtn on" id="btnMapEdit">✅ 맞춤</button>
     <span class="toolsbar__sep"></span>
-    <button class="tbtn on" data-mapc="eye">👾 몬스터 눈알</button>
+    <button class="tbtn" data-mapc="tree">🎄 트리</button>
+    <button class="tbtn" data-mapc="eye">👾 눈알</button>
     <button class="tbtn" data-mapc="fire">🔥 벽난로</button>
-    <button class="tbtn" data-mapc="wave">🌊 네온 물결</button>
+    <button class="tbtn" data-mapc="wave">🌊 물결</button>
     <span class="toolsbar__sep"></span>
-    <button class="tbtn" id="btnMapReset">↩️ 네 모서리</button>
+    <button class="tbtn" data-mapc="yt">📺 유튜브</button>
+    <button class="tbtn" id="btnYtLink">🔗 링크</button>
+    <button class="tbtn" id="btnMapReset">↩️ 모서리</button>
   </div>
 </section>
 
@@ -100,7 +106,7 @@
     <div class="qrbox__url" id="qrUrl"></div>
     <ol class="qrbox__steps">
       <li>폰 카메라로 위 QR을 비춰 주세요</li>
-      <li>열린 화면에서 트리·우주·놀이를 조종해요</li>
+      <li>열린 화면에서 트리·우주·놀이·매핑을 조종해요</li>
       <li>빔 화면은 그대로 두면 됩니다</li>
     </ol>
     <button class="bigbtn" id="btnQrSelf">이 기기에서 리모컨 열기</button>
@@ -125,7 +131,8 @@
   <div class="rm-card" id="cardTree">
     <div class="rm-card__title">트리 꾸미기</div>
     <div class="rm-seg" id="themeSeg">
-      <button data-theme="classic" class="on">클래식 골드</button>
+      <button data-theme="cane" class="on">🍬 캔디케인</button>
+      <button data-theme="classic">클래식 골드</button>
       <button data-theme="snow">화이트 스노우</button>
       <button data-theme="rainbow">레인보우</button>
     </div>
@@ -146,7 +153,7 @@
     <div class="rm-card__title">우주 은하수</div>
     <div class="rm-toggles">
       <button class="tog" id="tgSleep"><b>🌙 잠자리 모드</b><span>움직임·밝기를 잔잔하게</span></button>
-      <button class="tog on" id="tgLabels"><b>🪐 행성 이름</b><span>지구·달·토성·목성·화성</span></button>
+      <button class="tog on" id="tgLabels"><b>🪐 이름 표시</b><span>달 이름을 작게</span></button>
     </div>
     <div class="rm-actions">
       <button class="act" data-fx="rocket">🚀 로켓 발사</button>
@@ -172,10 +179,17 @@
   <div class="rm-card" id="cardMap">
     <div class="rm-card__title">네 모서리 매핑</div>
     <div class="rm-seg" id="mapSeg">
-      <button data-mapc="eye" class="on">👾 눈알</button>
+      <button data-mapc="tree" class="on">🎄 트리</button>
+      <button data-mapc="eye">👾 눈알</button>
       <button data-mapc="fire">🔥 벽난로</button>
       <button data-mapc="wave">🌊 물결</button>
+      <button data-mapc="yt">📺 유튜브</button>
     </div>
+    <div class="rm-yt">
+      <input type="url" id="ytUrl" inputmode="url" autocomplete="off" placeholder="유튜브 링크 (youtu.be/…)">
+      <button class="act" id="rmYtGo">▶ 열기</button>
+    </div>
+    <div class="rm-note" id="rmYtNow">유튜브 링크를 넣으면 빔 화면 틀 안에 그대로 재생돼요.</div>
     <div class="rm-toggles">
       <button class="tog on" id="tgMapEdit"><b>🎯 모서리 맞추기</b><span>빔 화면 모서리를 직접 끌어도 돼요</span></button>
     </div>

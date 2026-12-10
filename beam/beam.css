@@ -48,8 +48,29 @@ button { font-family: inherit; }
 }
 #stageMap.editing #cMapContent { opacity: .48; }
 
-#cMapGui { pointer-events: none; }
+#cMapGui { pointer-events: none; z-index: 3; }
 #stageMap.editing #cMapGui { pointer-events: auto; cursor: crosshair; }
+
+/* 📺 유튜브 임베드 — 네 모서리 틀에 그대로 얹힌다 */
+.ytwrap {
+  position: absolute;
+  inset: 0;
+  display: none;
+  transform-origin: 0 0 !important;
+  will-change: transform;
+  background: #000;
+  z-index: 2;
+  transition: opacity .4s ease;
+}
+.ytwrap.on { display: block; }
+#stageMap.editing .ytwrap { pointer-events: none; opacity: .45; }
+#ytFrame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #000;
+}
 
 /* 모드 도구 막대 (매핑·놀이 공통 모양) */
 .toolsbar {
@@ -454,9 +475,10 @@ button { font-family: inherit; }
 }
 .rm-card__title { font-size: 15px; color: #9fb3d4; margin-bottom: 11px; letter-spacing: -.2px; }
 
-.rm-seg { display: flex; gap: 7px; margin-bottom: 12px; flex-wrap: wrap; }
+.rm-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 12px; }
+#themeSeg { grid-template-columns: 1fr 1fr; }
 .rm-seg button {
-  flex: 1 1 30%;
+  min-width: 0;
   appearance: none; border: 1px solid rgba(255, 255, 255, .12);
   background: rgba(255, 255, 255, .06); color: #c7d5ee;
   padding: 11px 8px; border-radius: 14px; font-size: 13px;
@@ -511,6 +533,25 @@ input[type="range"]::-moz-range-thumb {
   background: radial-gradient(circle at 35% 30%, #fff, #9fe0ff 45%, #4aa8ff 100%);
   border: 2px solid #eaf9ff;
 }
+
+.rm-yt { display: flex; gap: 6px; align-items: stretch; margin-top: 10px; }
+.rm-yt input {
+  flex: 1 1 auto;
+  min-width: 0;
+  appearance: none;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 13px;
+  color: #e8f0ff;
+  font-size: 13px;
+  padding: 12px 13px;
+  font-family: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.rm-yt input::placeholder { color: #7f92b0; }
+.rm-yt .act { flex: 0 0 auto; padding: 12px 15px; }
+.rm-note { font-size: 12px; color: #7f92b0; line-height: 1.5; margin-top: 8px; }
 
 .rm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .act {
