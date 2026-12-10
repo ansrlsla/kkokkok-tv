@@ -139,7 +139,7 @@ def use_pattern(pg):
     """유튜브 대신 같은 방식으로 16:9 를 레터박스하는 로컬 페이지를 물린다"""
     pg.evaluate("() => { const L = window.__beam.Map.layers()[0];"
                 " L.ytf.setAttribute('data-id', 'pattern');"
-                " L.ytf.src = '/qa/yt-cover-src.html'; }")
+                " L.ytf.src = '../qa/yt-cover-src.html'; }")
     pg.wait_for_timeout(900)
 
 
