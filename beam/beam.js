@@ -900,6 +900,9 @@
     var ctx = cv.getContext('2d');
     var W = 0, H = 0, S = 0;
     var stars = [], band = [], nebula = [], planets = [];
+    var nebCv = document.createElement('canvas');
+    var nebBuilt = false;
+    function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
     var meteors = [], rocketFx = null, showerUntil = 0, nextMeteor = 0;
     var built = false;
 
@@ -943,7 +946,85 @@
         { x: 0.62, y: 0.86, r: 0.30, c: '#1f5fbf', a: 0.26, sp: 0.12 }
       ];
       planets = PLANETS.map(function (p) { return Object.assign({}, p, { ang: p.ph }); });
+      buildNebLayer();
       built = true;
+    }
+
+    /* 성운은 매 프레임 새로 그리면 느리다 → 화면 크기가 바뀔 때 한 번만 그려 두고 매 프레임 복사한다 */
+    function buildNebLayer() {
+      var s = 0.45;
+      var cw = Math.max(2, Math.round(W * s)), ch = Math.max(2, Math.round(H * s));
+      nebCv.width = cw; nebCv.height = ch;
+      var g = nebCv.getContext('2d');
+      g.clearRect(0, 0, cw, ch);
+      g.globalCompositeOperation = 'lighter';
+      var ang = Math.atan2(ch * 0.86, cw * 0.9);
+      var cos = Math.cos(ang), sin = Math.sin(ang);
+      var mx = cw * 0.5, my = ch * 0.5;
+      var i, x, y, r, a, grd, c;
+
+      /* 1) 큰 색 덩어리 — 띠를 따라 보라·파랑·분홍 */
+      var blobs = ['#6b3fd4', '#2a6fd4', '#9b2fb0', '#148aa8', '#3f5fd0', '#c05fd8'];
+      for (i = 0; i < 9; i++) {
+        var t = rnd(-0.9, 0.9);
+        var off = gauss() * ch * 0.18;
+        x = mx + cos * t * cw * 0.62 - sin * off;
+        y = my + sin * t * cw * 0.62 + cos * off;
+        r = Math.min(cw, ch) * rnd(0.16, 0.34);
+        c = blobs[i % blobs.length];
+        grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, rgba(c, 0.30));
+        grd.addColorStop(0.4, rgba(c, 0.13));
+        grd.addColorStop(1, rgba(c, 0));
+        g.fillStyle = grd;
+        g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+
+      /* 2) 은하수 띠 — 흐린 빛줄기 */
+      var hh = ch * 0.11;
+      g.save();
+      g.translate(mx, my);
+      g.rotate(ang);
+      var lg = g.createLinearGradient(0, -hh, 0, hh);
+      lg.addColorStop(0, 'rgba(120,150,255,0)');
+      lg.addColorStop(0.42, 'rgba(160,185,255,0.07)');
+      lg.addColorStop(0.5, 'rgba(230,238,255,0.16)');
+      lg.addColorStop(0.58, 'rgba(160,185,255,0.07)');
+      lg.addColorStop(1, 'rgba(120,150,255,0)');
+      g.fillStyle = lg;
+      g.fillRect(-cw, -hh, cw * 2, hh * 2);
+      g.restore();
+
+      /* 3) 띠를 따라 흐트러진 작은 성운 알갱이 — 구름 같은 결 */
+      var pal = ['#7a44ff', '#3d6fff', '#c04fd8', '#2fa8d8', '#8f5cff', '#ff8ad8'];
+      for (i = 0; i < 1000; i++) {
+        var u = rnd(-1, 1);
+        var d = gauss() * ch * 0.15;
+        x = mx + cos * u * cw * 0.78 - sin * d;
+        y = my + sin * u * cw * 0.78 + cos * d;
+        r = Math.min(cw, ch) * rnd(0.015, 0.075) * (1 - Math.abs(u) * 0.45);
+        a = rnd(0.02, 0.085) * (1 - Math.abs(u) * 0.55);
+        c = pal[(Math.random() * pal.length) | 0];
+        grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, rgba(c, a));
+        grd.addColorStop(1, rgba(c, 0));
+        g.fillStyle = grd;
+        g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+      }
+      nebBuilt = true;
+    }
+
+    function drawNebLayer(t, dim) {
+      if (!nebBuilt) buildNebLayer();
+      if (!nebCv.width) return;
+      ctx.save();
+      ctx.globalAlpha = 0.95 * dim;
+      var k = 1 + 0.012 * Math.sin(t * 0.16);
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(k, k);
+      ctx.translate(-W / 2, -H / 2);
+      ctx.drawImage(nebCv, 0, 0, W, H);
+      ctx.restore();
     }
 
     function drawStars(t, dim) {
@@ -1229,8 +1310,7 @@
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, W, H);
 
-      drawHaze(t * slow, dim);
-      drawNebula(t * slow, dim);
+      drawNebLayer(t, dim);
       drawStars(t * (st.sleep ? 0.4 : 1), dim);
 
       /* 행성들 */
