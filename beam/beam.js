@@ -973,8 +973,8 @@
         r = Math.min(cw, ch) * rnd(0.16, 0.34);
         c = blobs[i % blobs.length];
         grd = g.createRadialGradient(x, y, 0, x, y, r);
-        grd.addColorStop(0, rgba(c, 0.30));
-        grd.addColorStop(0.4, rgba(c, 0.13));
+        grd.addColorStop(0, rgba(c, 0.38));
+        grd.addColorStop(0.4, rgba(c, 0.16));
         grd.addColorStop(1, rgba(c, 0));
         g.fillStyle = grd;
         g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
@@ -1003,7 +1003,7 @@
         x = mx + cos * u * cw * 0.78 - sin * d;
         y = my + sin * u * cw * 0.78 + cos * d;
         r = Math.min(cw, ch) * rnd(0.015, 0.075) * (1 - Math.abs(u) * 0.45);
-        a = rnd(0.02, 0.085) * (1 - Math.abs(u) * 0.55);
+        a = rnd(0.025, 0.10) * (1 - Math.abs(u) * 0.55);
         c = pal[(Math.random() * pal.length) | 0];
         grd = g.createRadialGradient(x, y, 0, x, y, r);
         grd.addColorStop(0, rgba(c, a));
