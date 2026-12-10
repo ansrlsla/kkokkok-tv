@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="beam.css?v=16">
+<link rel="stylesheet" href="beam.css?v=17">
 </head>
 <body>
 
@@ -55,6 +55,7 @@
     </div>
     <span class="toolsbar__sep"></span>
     <div class="tgroup">
+      <button class="tbtn" id="btnWholeRot" title="틀(모든 꼭짓점)과 안의 영상을 통째로 90° 돌리기">🔁 통째로 90°</button>
       <button class="tbtn" id="btnContentRot" title="면 안의 내용만 90° 돌리기">🔄 0°</button>
       <button class="tbtn hidden" id="btnFit" title="유튜브 영상 채움/원본">🖼 채움</button>
     </div>
@@ -223,6 +224,7 @@
     </div>
     <div class="rm-note" id="rmYtNow">유튜브 링크를 넣으면 고른 면 안에 그대로 재생돼요.</div>
     <div class="rm-actions">
+      <button class="act" id="rmFaceWhole">🔁 틀+영상 90°</button>
       <button class="act" id="rmFaceRot">🔄 면 내용 0°</button>
       <button class="act" id="rmFaceFit">🖼 채움</button>
     </div>
@@ -289,6 +291,6 @@
 </div>
 
 <script src="vendor/qrcode.js?v=7"></script>
-<script src="beam.js?v=16"></script>
+<script src="beam.js?v=17"></script>
 </body>
 </html>

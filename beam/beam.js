@@ -2874,8 +2874,10 @@
       if (!v || !v.videoWidth || v.readyState < 2) { vidPlaceholder(g, w, h); return; }
       var va = v.videoWidth / v.videoHeight;
       var sc = layerScreenWH(L), rot = layerRot(L), qd = rot === 90 || rot === 270;
-      var sx = sc ? sc.w / w : 1, sy = sc ? sc.h / h : 1;
-      if (qd) { var t0 = sx; sx = sy; sy = t0; }   /* 90°/270° 는 내용 x·y 가 면 y·x 로 */
+      /* 그린 상자(w×h)의 x·y 가 화면에서 늘어나는 정도. 90°/270° 에서는 내용의 x 가
+         면의 **세로**로 가므로 배율도 세로/가로를 맞바꿔야 한다(안 맞바꾸면 영상이 찌그러진다) */
+      var sx = sc ? (qd ? sc.h / w : sc.w / w) : 1;
+      var sy = sc ? (qd ? sc.w / h : sc.h / h) : 1;
       if (!(sx > 1e-4) || !(sy > 1e-4)) { sx = 1; sy = 1; }
       var rap = va * sy / sx;              /* 로컬 px 기준 영상 가로/세로 */
       var cover = L.fit !== 'contain', dw, dh;
@@ -3201,6 +3203,89 @@
       return true;
     }
 
+    /* 🔁 틀 + 내용을 통째로 90° — 고른 면의 **모든 꼭짓점**(코너 4개 + 추가 점)을
+       면 중심 기준으로 90° 시계방향 회전한다. 회전한 꼭짓점에 원래의 texture uv 가
+       그대로 붙어 있으므로 틀과 안의 영상이 한 몸처럼 같이 돈다.
+       · 화면이 직사각형이라 정규화(0~1) 좌표를 그대로 돌리면 직각·비율이 틀어진다.
+         반드시 W·H 를 곱한 **화면 픽셀 좌표**에서 돌린 뒤 다시 정규화한다.
+       · 회전 뒤 꼭짓점이 스테이지 밖으로 나가면 비율 그대로 줄여(2%~98%) 안쪽에 넣는다.
+       · 내용각(rot)은 **일부러 건드리지 않는다** — rot 은 틀에 대한 상대 각도라서,
+         틀이 90° 도는 것과 동시에 rot 까지 +90 하면 내용이 180° 돌아(거꾸로) 버린다.
+         (실측: rot 유지 = 그림이 정확히 90° / rot +90 = 180°) */
+    function rotateWhole(silent) {
+      var L = active;
+      if (!L || !(W > 0) || !(H > 0)) return false;
+      var i, items = [];
+
+      /* 면 중심 = 코너 4개의 평균 (픽셀) */
+      var cx = 0, cy = 0;
+      for (i = 0; i < 4; i++) { cx += L.corners[i][0] * W; cy += L.corners[i][1] * H; }
+      cx /= 4; cy /= 4;
+
+      /* 돌릴 점 목록 — 코너 4개 + 자유 꼭짓점([x,y,u,v] 의 x,y). uv 는 건드리지 않는다 */
+      for (i = 0; i < 4; i++) (function (k) {
+        items.push({
+          x: L.corners[k][0] * W, y: L.corners[k][1] * H,
+          put: function (x, y) { L.corners[k][0] = x / W; L.corners[k][1] = y / H; }
+        });
+      })(i);
+      for (i = 0; i < L.poly.length; i++) (function (it) {
+        if (typeof it === 'number' || it.length < 4) return;
+        items.push({
+          x: it[0] * W, y: it[1] * H,
+          put: function (x, y) { it[0] = x / W; it[1] = y / H; }
+        });
+      })(L.poly[i]);
+      if (!items.length) return false;
+
+      /* 90° 시계방향 (화면은 y 가 아래로 커진다): (dx,dy) → (-dy, dx) */
+      for (i = 0; i < items.length; i++) {
+        var o = items[i], dx = o.x - cx, dy = o.y - cy;
+        o.x = cx - dy;
+        o.y = cy + dx;
+      }
+
+      /* 스테이지 안쪽(2%~98%)으로 비율 유지 축소 + 밀어 넣기 — 꼭짓점 손잡이가 화면 밖으로
+         사라지지 않게 한다. 리모컨의 전체 90° 회전·크기가 걸려 있으면 화면의 안쪽 사각형이
+         기본 좌표에서는 가로·세로가 바뀌고 크기도 달라지므로 그것까지 계산에 넣는다. */
+      var mg = 0.02, rq = (Math.round(st.rot || 0) % 180) !== 0, gsc = (st.scale || 100) / 100 || 1;
+      var inner = 1 - 2 * mg;   /* 화면 가장자리에서 2%씩 띄운 안쪽 */
+      var halfX = inner * (rq ? H : W) / 2 / gsc, halfY = inner * (rq ? W : H) / 2 / gsc;
+      var ax0 = W / 2 - halfX, ax1 = W / 2 + halfX, ay0 = H / 2 - halfY, ay1 = H / 2 + halfY;
+      var x0, x1, y0, y1, j;
+      function bounds() {
+        x0 = 1e9; x1 = -1e9; y0 = 1e9; y1 = -1e9;
+        for (var n = 0; n < items.length; n++) {
+          x0 = Math.min(x0, items[n].x); x1 = Math.max(x1, items[n].x);
+          y0 = Math.min(y0, items[n].y); y1 = Math.max(y1, items[n].y);
+        }
+      }
+      bounds();
+      var bw = Math.max(1, x1 - x0), bh = Math.max(1, y1 - y0);
+      var k = Math.min(1, (ax1 - ax0) / bw, (ay1 - ay0) / bh);
+      if (k < 1) {
+        var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        for (j = 0; j < items.length; j++) {
+          items[j].x = mx + (items[j].x - mx) * k;
+          items[j].y = my + (items[j].y - my) * k;
+        }
+        bounds();
+      }
+      var sx = 0, sy = 0;
+      if (x0 < ax0) sx = ax0 - x0; else if (x1 > ax1) sx = ax1 - x1;
+      if (y0 < ay0) sy = ay0 - y0; else if (y1 > ay1) sy = ay1 - y1;
+      for (j = 0; j < items.length; j++) items[j].put(items[j].x + sx, items[j].y + sy);
+
+      /* 틀을 돌려면 내용도 같은 각도로 돌아간다 — rot 은 그대로 두고, 드래그 상태만 정리 */
+      drag = null; hover = null; press = null;
+      dirty = true;
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) { toastMap('🔁 틀+내용 90° (내용 ' + layerRot(L) + '°)'); publish(true); }
+      return true;
+    }
+
     /* 🖼 채움(여백 0 크롭) ↔ 원본(다 보임) */
     function toggleFit(silent) {
       if (!active) return false;
@@ -3215,6 +3300,7 @@
     function handleMapCmd(d) {
       d = d || {};
       if (d.action === 'rot') rotateContent();
+      else if (d.action === 'turn') rotateWhole();
       else if (d.action === 'fit') toggleFit();
       else if (d.action === 'addLayer') addLayer(true);
       else if (d.action === 'delLayer') removeLayer(true);
@@ -3501,6 +3587,7 @@
       },
       setContent: setContent,
       rotateContent: rotateContent,
+      rotateWhole: rotateWhole,
       toggleFit: toggleFit,
       rotOf: function () { return active ? layerRot(active) : 0; },
       fitOf: function () { return active ? (active.fit === 'contain' ? 'contain' : 'cover') : 'cover'; },
@@ -4314,6 +4401,7 @@
       if ($('#rmPtDel')) $('#rmPtDel').addEventListener('click', function () { sendCmd('map', { action: 'delPt' }); });
       /* 🔄 면 내용 회전 · 🖼 채움/원본 — 빔 화면 툴바와 같은 명령 */
       if ($('#rmFaceRot')) $('#rmFaceRot').addEventListener('click', function () { sendCmd('map', { action: 'rot' }); });
+      if ($('#rmFaceWhole')) $('#rmFaceWhole').addEventListener('click', function () { sendCmd('map', { action: 'turn' }); });
       if ($('#rmFaceFit')) $('#rmFaceFit').addEventListener('click', function () { sendCmd('map', { action: 'fit' }); });
       /* 회전·초기화 */
       $('#rmRot').addEventListener('click', function () {
@@ -4480,6 +4568,10 @@
       if ($('#btnYtLink')) $('#btnYtLink').addEventListener('click', function () { openYtModal(); showMenu(); });
       if ($('#btnVidSound')) $('#btnVidSound').addEventListener('click', function () {
         Map.toggleVidSound();
+        showMenu();
+      });
+      if ($('#btnWholeRot')) $('#btnWholeRot').addEventListener('click', function () {
+        Map.rotateWhole();
         showMenu();
       });
       if ($('#btnContentRot')) $('#btnContentRot').addEventListener('click', function () {
