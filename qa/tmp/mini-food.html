@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F1E6">
+<title>우리 동네 1등 맛집 도감</title>
+<style>
+  :root{
+    --paper:#F6F1E6;
+    --paper2:#EFE6D5;
+    --card:#FFFCF5;
+    --ink:#1D1A15;
+    --ink2:#5B5446;
+    --muted:#8E8676;
+    --line:#E4DCC9;
+    --line2:#D3C8B0;
+    --red:#B63B2A;
+    --red-soft:#F8E8E1;
+    --olive:#4E5B3D;
+    --gold:#96752B;
+    --gold-soft:#F5EEDC;
+    --shadow:rgba(60,42,18,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#14120F;
+      --paper2:#1A1713;
+      --card:#1E1B16;
+      --ink:#F1EADD;
+      --ink2:#C0B6A4;
+      --muted:#8B8271;
+      --line:#302B23;
+      --line2:#3E382E;
+      --red:#E2765F;
+      --red-soft:#3A251F;
+      --olive:#A8BB88;
+      --gold:#D9B96C;
+      --gold-soft:#2B2519;
+      --shadow:rgba(0,0,0,.45);
+    }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,system-ui,"Malgun Gothic",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(760px 360px at 50% -140px, rgba(182,59,42,.07), transparent 72%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.010) 0 1px, transparent 1px 3px),
+      var(--paper);
+    font-size:16px; line-height:1.5;
+    padding-bottom:calc(34px + env(safe-area-inset-bottom));
+    overflow-x:hidden;
+  }
+  .wrap{ max-width:900px; margin:0 auto; padding:0 15px; }
+  a{ color:inherit; }
+
+  /* ---------- head ---------- */
+  header.pp{ padding:calc(20px + env(safe-area-inset-top)) 0 0; }
+  .kick{
+    display:flex; align-items:center; gap:8px;
+    font-size:10px; font-weight:800; letter-spacing:.16em; color:var(--muted);
+  }
+  .kick::after{ content:""; flex:1; height:1px; background:var(--line2); }
+  h1{
+    margin:13px 0 0; font-family:"Hahmlet",Georgia,serif; font-weight:700;
+    font-size:31px; line-height:1.15; letter-spacing:-.03em; word-break:keep-all;
+  }
+  h1 em{ font-style:normal; color:var(--red); }
+  .lead{
+    margin:9px 0 0; font-size:13.5px; line-height:1.62; color:var(--ink2); word-break:keep-all;
+  }
+  .lead b{ color:var(--ink); font-weight:800; }
+
+  /* ---------- stamp board ---------- */
+  .board{
+    margin-top:15px; padding:13px 13px 12px; border:1px solid var(--line);
+    background:var(--card); border-radius:13px; box-shadow:0 1px 2px var(--shadow);
+  }
+  .bh{ display:flex; align-items:baseline; gap:8px; }
+  .bh .t{ font-size:12.5px; font-weight:900; letter-spacing:-.01em; }
+  .bh .c{ margin-left:auto; font-size:11.5px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .bh .c b{ color:var(--red); font-size:14px; }
+  .barline{ margin-top:9px; height:5px; border-radius:3px; background:var(--paper2); overflow:hidden; }
+  .barline i{ display:block; height:100%; width:0; background:var(--red); border-radius:3px; transition:width .45s ease; }
+  .cells{ display:flex; flex-wrap:wrap; gap:5px; margin-top:11px; }
+  .cell{
+    width:19px; height:19px; border-radius:50%; border:1px dashed var(--line2);
+    display:flex; align-items:center; justify-content:center;
+    font-size:8.5px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums;
+    background:transparent; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent;
+    transition:transform .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .cell.done{
+    border:1.5px solid var(--red); background:var(--red); color:#fff;
+    transform:rotate(-8deg);
+  }
+
+  /* ---------- toolbar ---------- */
+  .bar{
+    position:sticky; top:0; z-index:20; margin-top:14px;
+    background:linear-gradient(180deg, var(--paper) 72%, rgba(246,241,230,0));
+    padding-bottom:8px;
+  }
+  .bar .in{ max-width:900px; margin:0 auto; padding:9px 15px 4px; }
+  .srch{ display:flex; gap:7px; }
+  .fld{ position:relative; flex:1; min-width:0; }
+  .fld svg{
+    position:absolute; left:11px; top:50%; transform:translateY(-50%);
+    width:15px; height:15px; stroke:var(--muted); fill:none; stroke-width:2.2; stroke-linecap:round;
+  }
+  .fld input{
+    width:100%; height:42px; padding:0 34px 0 33px; font:inherit; font-size:14.5px; color:var(--ink);
+    background:var(--card); border:1px solid var(--line2); border-radius:10px;
+    outline:none; -webkit-appearance:none; appearance:none;
+  }
+  .fld input::placeholder{ color:var(--muted); }
+  .fld input:focus{ border-color:var(--ink); }
+  .fld .x{
+    position:absolute; right:4px; top:50%; transform:translateY(-50%);
+    width:28px; height:28px; border:0; background:transparent; color:var(--muted);
+    font-size:17px; line-height:1; cursor:pointer; display:none; border-radius:50%;
+  }
+  .fld.has .x{ display:block; }
+  .dice{
+    flex:0 0 auto; height:42px; padding:0 13px; border-radius:10px;
+    border:1px solid var(--ink); background:var(--ink); color:var(--paper);
+    font:inherit; font-size:13.5px; font-weight:800; letter-spacing:-.01em;
+    display:flex; align-items:center; gap:5px; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .dice:active{ opacity:.85; }
+  .chips{
+    display:flex; gap:5px; margin-top:8px; overflow-x:auto; padding:1px 0 2px;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex:0 0 auto; height:31px; padding:0 11px; border-radius:999px;
+    border:1px solid var(--line2); background:var(--card); color:var(--ink2);
+    font:inherit; font-size:12.5px; font-weight:800; letter-spacing:-.01em;
+    cursor:pointer; white-space:nowrap; -webkit-tap-highlight-color:transparent;
+  }
+  .chip.on{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+  .chip .n{ opacity:.45; margin-left:3px; font-variant-numeric:tabular-nums; }
+
+  /* ---------- count row ---------- */
+  .crow{
+    display:flex; align-items:center; gap:9px; margin:13px 0 0;
+    font-size:11.5px; font-weight:800; color:var(--muted);
+  }
+  .crow b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  .tog{
+    margin-left:auto; display:flex; align-items:center; gap:6px; cursor:pointer;
+    font-size:11.5px; font-weight:800; color:var(--muted); background:transparent;
+    border:0; padding:2px; font-family:inherit; -webkit-tap-highlight-color:transparent;
+  }
+  .tog .sw{
+    width:30px; height:18px; border-radius:999px; background:var(--line2);
+    position:relative; transition:background .15s ease; flex:0 0 30px;
+  }
+  .tog .sw::after{
+    content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%;
+    background:var(--card); transition:transform .15s ease;
+  }
+  .tog.on{ color:var(--ink); }
+  .tog.on .sw{ background:var(--red); }
+  .tog.on .sw::after{ transform:translateX(12px); }
+
+  /* ---------- section ---------- */
+  .sec{ margin-top:21px; }
+  .sh{ display:flex; align-items:flex-end; gap:8px; padding-bottom:7px; border-bottom:1.5px solid var(--ink); }
+  .sh .no{
+    font-size:10.5px; font-weight:900; letter-spacing:.05em; color:var(--red);
+    padding-bottom:2px; font-variant-numeric:tabular-nums;
+  }
+  .sh h2{
+    font-family:"Hahmlet",Georgia,serif; font-size:18.5px; font-weight:700;
+    letter-spacing:-.02em; margin:0;
+  }
+  .sh .n{ margin-left:auto; font-size:11px; font-weight:800; color:var(--muted); padding-bottom:2px; }
+  .grid{ display:grid; grid-template-columns:1fr; gap:10px; margin-top:10px; }
+  @media (min-width:760px){ .grid{ grid-template-columns:1fr 1fr; gap:12px; } }
+
+  /* ---------- card ---------- */
+  .card{
+    position:relative; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:13px 13px 11px; box-shadow:0 1px 2px var(--shadow);
+    scroll-margin-top:118px;
+  }
+  .card.visited{ border-color:var(--line2); }
+  .top{ display:flex; gap:9px; align-items:flex-start; }
+  .no2{
+    flex:0 0 26px; width:26px; height:26px; border-radius:7px; background:var(--paper2);
+    display:flex; align-items:center; justify-content:center;
+    font-size:10.5px; font-weight:900; color:var(--ink2); font-variant-numeric:tabular-nums;
+    letter-spacing:.01em;
+  }
+  .hd{ flex:1; min-width:0; }
+  .menu{
+    font-size:10.5px; font-weight:900; letter-spacing:.05em; color:var(--red);
+  }
+  .nm{
+    font-family:"Hahmlet",Georgia,serif; font-size:17px; line-height:1.25; letter-spacing:-.02em;
+    font-weight:700; margin:1px 0 0; word-break:keep-all;
+  }
+  .bgs{ display:flex; flex-wrap:wrap; gap:3px; margin-top:6px; }
+  .b{
+    font-size:9.5px; font-weight:900; padding:2px 6px; border-radius:4px; letter-spacing:.01em;
+  }
+  .b.win{ background:var(--red); color:#fff; }
+  .b.old{ background:var(--gold-soft); color:var(--gold); border:1px solid var(--line); }
+  .b.pick{ background:var(--red-soft); color:var(--red); border:1px solid var(--line); }
+  .b.wife{ background:#F7E9EF; color:#9B3F66; border:1px solid #EAD3DC; }
+  .b.day{ background:#EEF1F6; color:#3E5478; border:1px solid #DCE3EE; }
+  @media (prefers-color-scheme: dark){
+    .b.wife{ background:#33222B; color:#E39BB9; border-color:#472F3A; }
+    .b.day{ background:#232A35; color:#A5B7D3; border-color:#323B4A; }
+  }
+
+  .line{ margin:9px 0 0; font-size:13.5px; line-height:1.5; font-weight:700; color:var(--ink); word-break:keep-all; letter-spacing:-.01em; }
+
+  details.why{ margin-top:8px; }
+  details.why summary{
+    list-style:none; display:inline-flex; align-items:center; gap:5px; cursor:pointer;
+    font-size:11.5px; font-weight:800; color:var(--ink2);
+    padding:3px 8px 3px 7px; border:1px solid var(--line2); border-radius:6px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  details.why summary::-webkit-details-marker{ display:none; }
+  details.why summary::before{ content:"+"; font-size:12px; font-weight:900; color:var(--red); line-height:1; }
+  details.why[open] summary::before{ content:"–"; }
+  details.why p{ margin:8px 0 0; font-size:12.8px; line-height:1.62; color:var(--ink2); word-break:keep-all; }
+  details.why p b{ color:var(--ink); font-weight:800; }
+
+  .rows{ margin-top:9px; display:grid; gap:4px; }
+  .row{ display:flex; gap:7px; font-size:12.3px; line-height:1.45; color:var(--ink2); }
+  .row svg{ flex:0 0 13px; width:13px; height:13px; margin-top:2.5px; stroke:var(--muted); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .row .k{ font-weight:800; color:var(--ink); }
+  .tip{
+    margin-top:8px; padding:8px 10px; background:var(--paper2); border-radius:8px;
+    font-size:12px; line-height:1.55; color:var(--ink2); word-break:keep-all;
+  }
+  .tip b{ color:var(--red); font-weight:900; margin-right:4px; font-size:10.5px; letter-spacing:.04em; }
+
+  .map{
+    display:flex; align-items:center; justify-content:center; gap:6px; margin-top:9px;
+    height:40px; border-radius:9px; background:var(--ink); color:var(--paper);
+    text-decoration:none; font-size:13.5px; font-weight:800; letter-spacing:-.01em;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .map svg{ width:14px; height:14px; }
+  .map:active{ opacity:.86; }
+
+  /* ---------- visit strip ---------- */
+  .visit{
+    margin-top:10px; padding-top:10px; border-top:1px dashed var(--line2);
+    display:flex; align-items:center; gap:8px;
+  }
+  .stampbtn{
+    flex:0 0 auto; width:44px; height:44px; border-radius:50%;
+    border:1.5px dashed var(--line2); background:transparent; color:var(--muted);
+    font-family:"Hahmlet",Georgia,serif; font-size:9px; font-weight:700; line-height:1.15;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent;
+    transition:transform .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .stampbtn:active{ transform:scale(.94); }
+  .stampbtn.on{
+    border:2px solid var(--red); color:var(--red); transform:rotate(-11deg);
+    box-shadow:inset 0 0 0 2.5px var(--card), inset 0 0 0 3.5px var(--red);
+    animation:land .34s cubic-bezier(.34,1.6,.64,1);
+  }
+  .stampbtn.on em{ display:block; font-style:normal; font-family:"Pretendard",sans-serif; font-size:7.5px; letter-spacing:.02em; opacity:.85; }
+  @keyframes land{
+    0%{ transform:rotate(-11deg) scale(2.1); opacity:0; }
+    70%{ transform:rotate(-11deg) scale(.92); opacity:1; }
+    100%{ transform:rotate(-11deg) scale(1); }
+  }
+  .vright{ flex:1; min-width:0; }
+  .stars{ display:flex; align-items:center; gap:2px; }
+  .stars .st{
+    border:0; background:transparent; padding:0 1px; font-size:16px; line-height:1;
+    color:var(--line2); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .stars .st.on{ color:var(--gold); }
+  .memo{
+    margin-top:5px; width:100%; height:27px; padding:0 7px;
+    background:transparent; border:0; border-bottom:1px solid var(--line2);
+    font:inherit; font-size:12px; color:var(--ink); outline:none;
+    border-radius:0; -webkit-appearance:none; appearance:none;
+  }
+  .memo::placeholder{ color:var(--muted); opacity:.8; }
+  .memo:focus{ border-bottom-color:var(--red); }
+
+  /* ---------- empty / footer ---------- */
+  .empty{
+    margin:26px 0 6px; padding:28px 18px; text-align:center;
+    border:1px dashed var(--line2); border-radius:12px; background:var(--card);
+    font-size:13.5px; color:var(--ink2); line-height:1.6;
+  }
+  .foot{ margin-top:28px; padding-top:13px; border-top:1px solid var(--line2); }
+  .note{ font-size:11px; line-height:1.7; color:var(--muted); word-break:keep-all; }
+  .note b{ color:var(--ink2); font-weight:800; }
+  .sign{ margin-top:9px; font-size:10.5px; font-weight:800; letter-spacing:.06em; color:var(--muted); }
+
+  /* ---------- dice overlay ---------- */
+  .ov{
+    position:fixed; inset:0; z-index:60; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(20,16,12,.5); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  }
+  .ov.on{ display:flex; }
+  .pick{
+    width:100%; max-width:390px; background:var(--card); border-radius:16px;
+    padding:19px 18px 15px; box-shadow:0 22px 50px rgba(0,0,0,.32);
+    animation:pop .22s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.94); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .pick .lb{ font-size:10px; font-weight:900; letter-spacing:.14em; color:var(--red); }
+  .pick .pm{ margin-top:7px; font-size:10.5px; font-weight:900; color:var(--muted); letter-spacing:.04em; }
+  .pick .pn{
+    font-family:"Hahmlet",Georgia,serif; font-size:22px; font-weight:700; line-height:1.24;
+    letter-spacing:-.02em; margin-top:2px; word-break:keep-all;
+  }
+  .pick .pl{ margin-top:7px; font-size:13px; line-height:1.55; color:var(--ink2); word-break:keep-all; }
+  .pick .pa{ margin-top:9px; font-size:11.5px; color:var(--muted); }
+  .pacts{ display:flex; gap:7px; margin-top:15px; }
+  .btn{
+    flex:1; height:42px; border-radius:10px; border:1px solid var(--line2); background:var(--card);
+    color:var(--ink); font:inherit; font-size:13px; font-weight:800; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; text-decoration:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn.solid{ background:var(--red); border-color:var(--red); color:#fff; }
+  .btn:active{ opacity:.86; }
+
+  @media (min-width:760px){
+    header.pp{ padding-top:calc(30px + env(safe-area-inset-top)); }
+    h1{ font-size:40px; }
+    .lead{ font-size:14.5px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .stampbtn.on{ animation:none; }
+    .pick{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="pp wrap">
+  <p class="kick">서곶로 50 · 루원시티 · 가정동</p>
+  <h1>우리 동네 <em>1등</em> 맛집 도감</h1>
+  <p class="lead">
+    메뉴가 생각날 때 꺼내 보는 도감이에요. 삼겹살부터 냉면·마라탕·오뎅바까지
+    <b>메뉴마다 한 곳씩</b> 골랐습니다. 다녀온 집엔 도장을 찍고 별점과 한 줄만 남겨 두면
+    <b>우리 집 단골 지도</b>가 됩니다.
+  </p>
+
+  <div class="board">
+    <div class="bh">
+      <span class="t">도장판</span>
+      <span class="c"><b id="vcount">0</b> / <span id="tcount">35</span>곳</span>
+    </div>
+    <div class="barline"><i id="vbar"></i></div>
+    <div class="cells" id="cells"></div>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="in">
+    <div class="srch">
+      <div class="fld" id="fld">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="가게·메뉴로 찾기 (예: 냉면)" aria-label="맛집 검색">
+        <button class="x" id="qx" type="button" aria-label="검색어 지우기">×</button>
+      </div>
+      <button class="dice" id="dice" type="button">🎲 오늘 뭐 먹지</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="crow">
+    <span id="countline"></span>
+    <button class="tog" id="todo" type="button" aria-pressed="false">
+      <span class="sw" aria-hidden="true"></span>안 가본 곳만
+    </button>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty" hidden>그 메뉴는 도감에 없어요.<br>다른 말로 찾아보거나 <b>전체</b>를 눌러 주세요.</div>
+
+  <div class="foot">
+    <p class="note">
+      <b>기준</b> 2026년 12월 10일 · 서곶로 50(루원시티·가정동)에서 도보나 차로 10분 거리.
+      다이닝코드·당근 동네후기·구글 리뷰와 실제 영업 여부를 대조해 골랐고, 평점은 확인 시점 값입니다.
+      영업시간은 바뀔 수 있으니 출발 전에 <b>지도</b>로 한 번 더 확인하세요.
+    </p>
+    <p class="sign">우리 동네 1등 맛집 도감 · 35 PLACES</p>
+  </div>
+</main>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="pn">
+  <div class="pick">
+    <div class="lb">오늘의 한 곳</div>
+    <div class="pm" id="pm"></div>
+    <div class="pn" id="pn"></div>
+    <div class="pl" id="pl"></div>
+    <div class="pa" id="pa"></div>
+    <div class="pacts">
+      <button class="btn" id="again" type="button">다시 뽑기</button>
+      <a class="btn solid" id="pgo" href="#" target="_blank" rel="noopener">지도 열기</a>
+    </div>
+    <div class="pacts" style="margin-top:7px">
+      <button class="btn" id="pclose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  { id:"all",    label:"전체" },
+  { id:"meat",   label:"고기·구이" },
+  { id:"korean", label:"한식·국수·탕" },
+  { id:"sea",    label:"회·해물·찜" },
+  { id:"west",   label:"양식·일식·중식·아시안" },
+  { id:"old",    label:"노포·특별한날" },
+  { id:"drink",  label:"술·이자카야" },
+  { id:"cafe",   label:"카페·브런치" }
+];
+const SECS = [
+  { id:"meat",   title:"고기·구이", no:"01" },
+  { id:"korean", title:"한식·국수·탕", no:"02" },
+  { id:"sea",    title:"회·해물·찜", no:"03" },
+  { id:"west",   title:"양식·일식·중식·아시안", no:"04" },
+  { id:"drink",  title:"술·이자카야", no:"05" },
+  { id:"cafe",   title:"카페·브런치", no:"06" }
+];
+
+const P = [
+  { n:"금도야지 루원시티점", menu:"삼겹살·목살", sec:"meat", cats:["meat"],
+    emoji:"🥩", badges:["1등"], line:"360시간 숙성 돼지, 직원이 처음부터 끝까지 구워줍니다",
+    why:"루원시티는 고깃집 경쟁이 제일 치열한데(을지로연탄구이·목구멍 등) <b>육질·편의성 종합 1등</b>은 여기예요. 다이닝코드 4.7(67점), 당근 동네후기 5.0으로 재방문 평이 가장 탄탄합니다.",
+    addr:"봉오재3로 115 화방주차타워 2층", hours:"11:00~23:00 (평일 브레이크 15~16시)",
+    tip:"무료주차·유아의자 있음. 레트로 야장 술자리 느낌은 을지로연탄구이가 강해요.",
+    map:"http://place.map.kakao.com/419845117" },
+
+  { n:"유가네닭갈비 인천루원시티점", menu:"닭갈비", sec:"meat", cats:["meat"],
+    emoji:"🐔", badges:["1등"], line:"양념 배임에 볶음밥까지, 덜 매운 메뉴도 있어요",
+    why:"가정동·루원시티는 춘천식·숯불 독립 닭갈비집이 드물어요. 영업 중인 곳 중 <b>양념·볶음밥 만족도가 가장 안정적</b>이고, 미소허니처럼 덜 매운 메뉴가 있어 아이와도 갈 만합니다.",
+    addr:"봉오재3로 104 201호", hours:"11:00~22:00 (평일 브레이크 15~17시) · 월요일 휴무",
+    tip:"건물 주차는 좁은 편이라 저녁엔 대중교통이 편해요.",
+    map:"http://place.map.kakao.com/653509801" },
+
+  { n:"고창집대파갈매기", menu:"갈매기살", sec:"meat", cats:["meat"],
+    emoji:"🔥", badges:["문기 님 픽 ★"], line:"대파 듬뿍 갈매기살, 직접 가서 인정한 집",
+    why:"\"갈매기살은 대파갈매기가 맛있더라\"고 하신 그 집이에요. 염곡로464번길 고기 골목 <b>벨라미루원 2층</b>에 있고, 파를 깔고 굽는 갈매기살에 소주 한잔이 딱입니다.",
+    addr:"염곡로464번길 30 벨라미루원 2층 204~207호", hours:"지도에서 영업시간 확인",
+    tip:"갈매기살은 기름이 많아 불이 붙기 쉬워요. 파를 자주 뒤집어 주세요.",
+    map:"http://place.map.kakao.com/1833282714" },
+
+  { n:"황금곱창 루원시티점", menu:"소곱창·막창", sec:"meat", cats:["meat"],
+    emoji:"🍢", badges:["1등"], line:"곱 꽉 찬 초벌 한우곱창, 기본 어묵탕까지",
+    why:"루원시티 곱창 경쟁(만복래는 2시간 제한 지적, 군자대한곱창)을 제치고 <b>다이닝코드 4.7(61점)</b>. 곱이 꽉 차 있고 초벌해서 잘라주니 먹기 편합니다.",
+    addr:"염곡로498번안길 28 1층 103~104호", hours:"저녁 영업 (지도에서 확인)",
+    tip:"곱창은 마지막 볶음밥까지가 세트예요. 창자 좋아하면 특양 추가.",
+    map:"http://place.map.kakao.com/1165290399" },
+
+  { n:"명륜진사갈비 인천루원시티점", menu:"돼지갈비 무한리필", sec:"meat", cats:["meat"],
+    emoji:"🍖", badges:["1등"], line:"성인 21,900원 무한리필, 애들 요금은 따로",
+    why:"아이 데리고 갈 돼지갈비는 <b>무한리필이 답</b>이에요. 다이닝코드 4.7, 4~6세 9,000원·7~9세 11,000원이라 셋이 가도 부담이 적고 셀프바·무료주차가 됩니다.",
+    addr:"염곡로498번안길 28 청담프라자 201호", hours:"12:00~22:00 (라스트오더 21:30)",
+    tip:"자유이용 성인 21,900원 · 냉면 5,900원 별도. 주차 자리는 넉넉하지 않아요.",
+    map:"http://place.map.kakao.com/783576503" },
+
+  { n:"삼팔공우", menu:"한우·소갈비", sec:"meat", cats:["meat","old"],
+    emoji:"🐮", badges:["1등","특별한 날"], line:"380시간 숙성 한우, 직원이 다 구워줍니다",
+    why:"가정역 소고기는 여기예요. 눈꽃살·제비추리·토시살 같은 특수부위가 탄탄하고 <b>처음부터 끝까지 구워주니</b> 기념일에 편합니다. 다이닝코드 5.0, 평일 저녁 웨이팅 20~30분.",
+    addr:"봉오재3로 104 엔시티타워2차 1층 109~111호", hours:"11:00~23:00 (라스트오더 22:00, 브레이크 없음)",
+    tip:"점심 LA갈비 특선 28,000원, 한우 2인 세트 98,000원. 생일 현수막도 됩니다.",
+    map:"http://place.map.kakao.com/229344385" },
+
+  { n:"천리향양꼬치 루원시티직영점", menu:"양꼬치·양갈비", sec:"meat", cats:["meat","drink"],
+    emoji:"🍡", badges:["1등"], line:"잡내 없는 양꼬치 12,000원, 온면·꿔바로우까지",
+    why:"가정역 6번 출구 먹자골목. 양꼬치 10개 12,000원에 <b>고기가 두툼하고 잡내가 적어요</b>. 막창꼬치·삼선누룽지탕·온면까지 요리가 많아 1차 술자리로도 좋습니다.",
+    addr:"봉오재3로 115 화방주차타워 114호", hours:"12:00~24:00 (라스트오더 23:30)",
+    tip:"새콤한 오이숙주무침이 서비스로 나오는 게 이 집 킥. 처음엔 생양꼬치부터.",
+    map:"http://place.map.kakao.com/769383416" },
+
+  { n:"동남집 루원시티점", menu:"국밥·수육", sec:"korean", cats:["korean"],
+    emoji:"🍲", badges:["1등"], line:"24시간 곰탕, 수육무침·육전이 술안주로도",
+    why:"다이닝코드 5.0을 받은 동네 한식 강자예요. <b>24시간</b>이라 해장이든 야식이든 되고, 모둠수육·수육무침·육전이 탄탄해 밤에 소주 곁들이기 좋아요.",
+    addr:"염곡로464번길 24 1층", hours:"24시간 영업",
+    tip:"해장은 곰탕, 술안주는 수육무침으로 나눠 시키면 딱이에요.",
+    map:"http://place.map.kakao.com/1423107201" },
+
+  { n:"루원얼큰감자탕", menu:"감자탕·뼈해장국", sec:"korean", cats:["korean"],
+    emoji:"🥘", badges:["1등"], line:"국물이 깊고 텁텁하지 않아요, 맛·가격·응대 5.0",
+    why:"24시간 체인 남다른감자탕(4.2)이나 참이맛(3.0)보다 <b>국물이 깊고 텁텁하지 않다</b>는 평으로 다이닝코드 5.0. 시래기·묵은지 둘 다 제대로 나옵니다.",
+    addr:"봉오재3로94번길 19 1층 107호", hours:"11:00~01:00",
+    tip:"뼈를 다 먹고 볶음밥이나 라면 사리로 마무리하면 좋아요.",
+    map:"http://place.map.kakao.com/520593596" },
+
+  { n:"고려왕족발 가정점", menu:"족발·보쌈", sec:"korean", cats:["korean","old"],
+    emoji:"🐷", badges:["1등","로컬 노포"], line:"정서진중앙시장 25년+ 노포, 리뷰 199개",
+    why:"루원시티 프랜차이즈 족발집보다 <b>동네 검증량이 압도적</b>이에요(구글 4.0·리뷰 199개, 당근 4.4). 회전이 빨라 저녁엔 앞다리가 자주 품절될 정도고 뒷다리도 잡내 없이 쫀득합니다.",
+    addr:"가정로380번길 7 2층", hours:"10:00~21:30 (최근 저녁~자정 운영 정보도 있어 지도 확인)",
+    tip:"시장 공영주차장 이용, 매장은 2층이에요. 일찍 가야 앞다리를 만납니다.",
+    map:"http://place.map.kakao.com/8754906" },
+
+  { n:"생선의 꿈 루원시티 본점", menu:"생선구이·솥밥", sec:"korean", cats:["korean"],
+    emoji:"🐟", badges:["1등"], line:"500도 화덕구이에 솥밥, 비린내 없이 바삭",
+    why:"루원시티 내돈내산 리스트에 빠지지 않는 집이에요(구글 4.7). <b>500도 화덕</b>에 구워 비린내가 없고 솥밥까지 나와 아이랑 먹기 좋습니다.",
+    addr:"염곡로464번길 24 골든클래스 2층 213~217호", hours:"11:00~21:30 (평일 브레이크 15~17시)",
+    tip:"고등어·갈치 세트에 솥밥이 붙어요. 주말엔 일찍 가는 게 좋습니다.",
+    map:"http://place.map.kakao.com/174157" },
+
+  { n:"현가칼국수", menu:"바지락칼국수", sec:"korean", cats:["korean"],
+    emoji:"🍜", badges:["1등"], line:"생물 바지락 폭탄에 공기밥 무료",
+    why:"정서진중앙시장 안의 알짜 칼국수집. 다이닝코드 63점으로 <b>바지락 양과 맑은 국물</b>이 좋고, 얼큰 장칼국수와 오징어미나리전도 함께 나옵니다.",
+    addr:"석곶로 26 1층", hours:"화요일 휴무 (지도에서 시간 확인)",
+    tip:"시장 장보러 갈 때 들르기 좋아요. 점심 피크는 줄이 생깁니다.",
+    map:"http://place.map.kakao.com/170879729" },
+
+  { n:"정서진푸드", menu:"만두·멸치국수", sec:"korean", cats:["korean"],
+    emoji:"🥟", badges:["1등"], line:"매장에서 직접 빚는 잎새만두·새우만두",
+    why:"만두를 직접 빚고 김치도 직접 담그는 시장 숨은 맛집이에요. <b>다이닝코드 5.0</b>. 구수한 멸치국수에 만두 한 접시면 점심이 깔끔하게 끝납니다.",
+    addr:"가정동 499-20 1층", hours:"시장 상점 (지도에서 확인)",
+    tip:"냉동 만두 포장해 두면 집에서 굽기만 하면 됩니다.",
+    map:"https://maps.google.com/?cid=2199962289447805988&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" },
+
+  { n:"석남동함흥냉면", menu:"냉면·손만두", sec:"korean", cats:["korean","old"],
+    emoji:"🍥", badges:["1등","로컬 노포"], line:"1994년부터, 이름은 냉면집인데 갈비가 유명",
+    why:"30년 넘게 자리 지킨 석남동 터줏대감. 구글 4.3(78)·다이닝코드 4.3. <b>고기를 다 구워주는 한돈 꿀갈비 21,000원</b>에 물·비빔냉면 11,500원, 손만두는 반반으로 시키세요.",
+    addr:"석남로 87 1층", hours:"09:30~22:00 (일요일 07:00~21:00)",
+    tip:"주차장 넓고 룸도 있어 대가족 외식 됩니다. 2층은 오리·추어탕집이에요.",
+    map:"http://place.map.kakao.com/8144379" },
+
+  { n:"백채김치찌개 루원시티점", menu:"김치찌개", sec:"korean", cats:["korean"],
+    emoji:"🍚", badges:["1등"], line:"고기 듬뿍 김치찌개 1인 10,000원, 밥은 리필",
+    why:"\"고기를 아끼면 망한다\"는 집이에요. <b>고기·햄을 골라 담는 김치찌개</b>가 1인 10,000원이고 밥이 무한리필. 11시부터 새벽 2시까지 해서 야식 해장도 됩니다.",
+    addr:"봉오재3로 100 금강하이프라자 1층 108호", hours:"11:00~02:00 (일요일 ~23:00)",
+    tip:"2인 세트 27,000원에 계란말이·라면사리가 붙어요. 아기의자 있음.",
+    map:"http://place.map.kakao.com/1376246486" },
+
+  { n:"오늘도즉석떡볶이 루원시티점", menu:"즉석떡볶이·분식", sec:"korean", cats:["korean"],
+    emoji:"🍢", badges:["1등"], line:"우리 집 상가 지하, 엘리베이터만 타면 즉떡",
+    why:"서곶로 50, <b>우리 아파트 상가 지하1층</b>이라 나가자마자 도착해요. 밀떡·쫄면·라면·계란 기본에 맵기 3단계, 어린이 메뉴도 있어 아이랑 끓여 먹기 좋습니다(다이닝코드 5.0).",
+    addr:"서곶로 50 대성베르힐더센트로 판매2동 지하1층 B102호", hours:"11:00~21:30 (일 21:00) · 수요일 휴무 · 평일 브레이크 15~17시",
+    tip:"중 18,000원(2~3인) / 대 23,000원(3~4인). 마무리 셀프 볶음밥 3,000원 꼭.",
+    map:"http://place.map.kakao.com/653444819" },
+
+  { n:"시골집", menu:"오리주물럭·백숙", sec:"korean", cats:["korean","old"],
+    emoji:"🦆", badges:["1등","로컬 노포"], line:"석남동에서 20년 넘게 오리만 해온 집",
+    why:"20년 넘게 자리를 지킨 동네 노포예요. <b>오리주물럭 간이 매번 같고 밑반찬이 정갈</b>하며, 해물옻오리백숙까지 있어 어르신 모시기 좋습니다.",
+    addr:"거북로84번길 2 1층", hours:"지도에서 영업시간 확인",
+    tip:"오리주물럭에 백숙 반반으로 주문하면 국물까지 챙깁니다.",
+    map:"http://place.map.kakao.com/16317155" },
+
+  { n:"어썰당 가정루원시티점", menu:"회·숙성회", sec:"sea", cats:["sea"],
+    emoji:"🐠", badges:["1등"], line:"집 앞 숙성회, 오후 1시부터 새벽 1시까지",
+    why:"봉오대로 270 302동 지하2층이라 <b>걸어서 술 한잔하고 오기</b> 딱이에요. 다이닝코드 5.0. 가성비 활어회는 도심앤바다도 좋지만 제철 숙성회 퀄리티는 여기가 위입니다.",
+    addr:"봉오대로 270 302동 지하2층", hours:"13:00~01:00",
+    tip:"늦게까지 해서 2차로도 OK. 주차는 건물 지하를 쓰면 됩니다.",
+    map:"https://maps.google.com/?cid=13112858113209519785&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" },
+
+  { n:"해목정 석남점", menu:"아구찜·해물찜", sec:"sea", cats:["sea"],
+    emoji:"🦀", badges:["1등"], line:"석남·신현 해물찜 중 평점 1등(구글 5.0)",
+    why:"석남동·신현동 일대 아구찜 후보 중 <b>실제 방문 평점이 가장 높고 안정적</b>이에요(구글 5.0, 32개). 아구찜 하나에 술이 술술 넘어갑니다.",
+    addr:"신석로 84 1층 101호", hours:"지도에서 영업시간 확인",
+    tip:"아구찜은 2인부터. 남은 양념에 볶음밥이나 비빔밥 추가가 좋아요.",
+    map:"http://place.map.kakao.com/115635433" },
+
+  { n:"3.5도씨 가정점", menu:"대게·우니", sec:"sea", cats:["sea","old"],
+    emoji:"🦐", badges:["특별한 날"], line:"집 앞에서 대게 다 발라주고 우니·감태까지",
+    why:"서곶로 45 루원앨리스빌 1층이라 도보권. <b>대게 수율이 좋고 몸통 살까지 다 발라줘서</b> 먹기 편해요. 우니 감태·가리비버터구이까지 곁들이는 메뉴가 탄탄하고 아기의자도 있습니다.",
+    addr:"서곶로 45 루원앨리스빌 B17, B18호", hours:"지도에서 영업시간 확인",
+    tip:"기념일 예약은 미리. 대게 무게와 가격을 주문 전에 확인하세요.",
+    map:"https://maps.google.com/?cid=7584026343928828034&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" },
+
+  { n:"목로", menu:"굴보쌈·파전", sec:"sea", cats:["sea","old"],
+    emoji:"🦪", badges:["1등","로컬 노포"], line:"40년 노포, 인천 3대 보쌈에 꼽히는 집",
+    why:"석남동 거북시장 근처 <b>40년 된 노포</b>. 구글 4.3(151개)·다이닝코드 4.6(67점). 쫄깃한 수육에 매콤 칼칼한 굴무생채, 노릇한 파전 조합이 예술이에요.",
+    addr:"가정로 202", hours:"16:00~22:00 · 일요일 휴무",
+    tip:"소짜엔 굴무침이 안 들어가니 중짜(34,000원) 이상으로 시키세요. 공기밥은 없어요(햇반 지참 가능). 재료 떨어지면 일찍 닫습니다.",
+    map:"https://maps.google.com/?cid=9392977207336218266&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" },
+
+  { n:"목포집쭈꾸미꼼장어", menu:"쭈꾸미·꼼장어", sec:"sea", cats:["sea","old","drink"],
+    emoji:"🐙", badges:["로컬 노포"], line:"1994년 개업, 가정동 주민이 꼽는 노포 1순위",
+    why:"가정동에서 <b>32년째</b> 영업 중인 해산물 노포예요. 당근 동네생활에서도 찐주민 추천이 꾸준한 집으로 불맛 나는 쭈꾸미에 소주 한잔하기 좋습니다.",
+    addr:"원창로 221-1 1층", hours:"저녁 위주 (지도에서 확인)",
+    tip:"쭈꾸미+꼼장어 반반으로 시키면 술자리 메뉴가 한 번에 정리돼요.",
+    map:"http://place.map.kakao.com/15775400" },
+
+  { n:"중화만객", menu:"짬뽕·짜장", sec:"west", cats:["west"],
+    emoji:"🥢", badges:["1등"], line:"텁텁함 없는 특선짬뽕, 위생·응대 5.0",
+    why:"가정동·루원시티 중식집 중 <b>다이닝코드 평점(4.5·72점)과 위생·응대(5.0)</b>가 가장 높아요. 짬뽕 국물이 깔끔해 해장으로 좋고, 어린이 특선짜장 5,000원도 있습니다.",
+    addr:"염곡로498번길 14 1층", hours:"11:00~23:00 (브레이크 16~17시) · 화요일 휴무",
+    tip:"누룽지고추탕수육이 별미. 가게 앞 주차는 좁아요.",
+    map:"http://place.map.kakao.com/1576839994" },
+
+  { n:"우리동네스시런", menu:"회전초밥", sec:"west", cats:["west"],
+    emoji:"🍣", badges:["1등"], line:"1,900원 균일가인데 회 두께가 루원시티 1등",
+    why:"동네 회전초밥 중 <b>다이닝코드 5.0(60점)</b>. 밥 양이 적당하고 회가 튼실하다는 평이 압도적이에요. 아이랑 가볍게 한 끼 하기 좋습니다.",
+    addr:"가정로 406 지웰시티푸르지오 B동 201호", hours:"11:30~21:15 (브레이크 15~17시)",
+    tip:"피크엔 대기 있음. 2층이라 엘리베이터 이용하세요.",
+    map:"http://place.map.kakao.com/699912922" },
+
+  { n:"이루다제면소 루원시티점", menu:"돈까스·우동", sec:"west", cats:["west"],
+    emoji:"🍱", badges:["1등"], line:"집 앞 수제 돈까스, 서해구 '맛있는 집' 선정",
+    why:"2024 서해구 음식경연대회 <b>'맛있는 집'에 뽑힌 집</b>이에요. 수제 돈까스에 우동 면발·튀김 퀄리티가 확실하고, 서곶로 45 앨리스빌이라 집 바로 앞입니다.",
+    addr:"서곶로 45 루원시티주상7BL 엘리스빌 1층 1049~1050호", hours:"10:30~20:20 (라스트오더 19:40)",
+    tip:"저녁 늦게 가면 라스트오더에 걸려요. 20시 전에 들어가세요.",
+    map:"http://place.map.kakao.com/1262513177" },
+
+  { n:"빅포1982 루원시티가정점", menu:"쌀국수", sec:"west", cats:["west"],
+    emoji:"🍜", badges:["1등"], line:"청라 본점 출신, 해장 쌀국수 원탑",
+    why:"반쎄오는 로이무이도 강하지만 <b>쌀국수 육수 자체</b>가 진하고 개운해 해장 만족도가 제일 좋아요. 다이닝코드 4.6(66점).",
+    addr:"염곡로464번길 15 105호", hours:"10:30~21:00",
+    tip:"고수 빼고/넣고 선택 가능. 점심엔 혼밥 손님이 많아요.",
+    map:"http://place.map.kakao.com/73274540" },
+
+  { n:"젠틀한식탁 루원시티점", menu:"파스타·뇨끼", sec:"west", cats:["west"],
+    emoji:"🍝", badges:["1등"], line:"라구·뇨끼 수준급, 룸에 아기의자까지",
+    why:"루원시티 양식 중 <b>퀄리티가 가장 안정적</b>이에요(다이닝코드 4.6·70점). 맵기 조절이 되고 룸·아기의자·2시간 무료주차까지 있어 기분 내기 좋습니다.",
+    addr:"염곡로464번길 23", hours:"11:00~21:30",
+    tip:"주말 저녁은 예약하고 가는 게 편해요.",
+    map:"https://maps.google.com/?cid=11333666810121879639&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA" },
+
+  { n:"멘야마쯔리 루원시티점", menu:"라멘", sec:"west", cats:["west"],
+    emoji:"🍥", badges:["1등"], line:"돈코츠 진국에 화산라멘 매운맛 단계까지",
+    why:"루원시티에서 <b>일본 라멘 제대로 하는 몇 안 되는 집</b>. 돈코츠 국물이 진하고, 화산라멘은 0단계부터 맵기를 골라요. 미니차항(볶음밥)이 인기고 바 좌석이라 혼밥도 편합니다.",
+    addr:"봉오재3로 104 1층 103호", hours:"점심·저녁 (브레이크 있음, 지도 확인)",
+    tip:"매운 거 약하면 화산라멘 0단계(덕유산)부터. 교자보다 차항을 추천.",
+    map:"http://place.map.kakao.com/1665726119" },
+
+  { n:"히포버거", menu:"수제버거", sec:"west", cats:["west"],
+    emoji:"🍔", badges:["1등"], line:"우리 집 상가 지하, 브리오슈 번에 100% 소고기",
+    why:"서곶로 45 근린생활시설동 지하1층이라 <b>집에서 걸어서 3분</b>. 번과 패티를 직접 만들고 버거가 14가지, 세트 9,000원부터예요. 생맥주도 있고 아기의자도 있습니다.",
+    addr:"서곶로 45 루원린스트라우스 더린시티 근린생활시설동 지하1층 B050호", hours:"11:00~23:50 (브레이크 15~16시) · 수요일 휴무",
+    tip:"수요일 쉬어요. 세트 사이드 바꾸면 추가금이 붙습니다.",
+    map:"http://place.map.kakao.com/813664248" },
+
+  { n:"구들마라탕 루원시티점", menu:"마라탕·마라샹궈", sec:"west", cats:["west"],
+    emoji:"🌶️", badges:["1등"], line:"사골 육수라 자극적이지 않아요, 맵기 0단계부터",
+    why:"국물이 자극적이지 않고 깊어서 <b>아이도 0단계로 같이 먹을 수</b> 있어요. 맵기·마라·땅콩소스를 각각 단계로 고르고, 홀은 탄산 무료에 3시간 무료주차입니다.",
+    addr:"가정로 406 지웰시티몰 A동 111호", hours:"11:00~24:00 (라스트오더 23:30)",
+    tip:"마라탕 100g 1,800원(최소 7,000원). 꿔바로우 12,900원은 필수.",
+    map:"http://place.map.kakao.com/512507824" },
+
+  { n:"보드람치킨 루원문화거리점", menu:"치킨·치맥", sec:"drink", cats:["drink","meat"],
+    emoji:"🍗", badges:["1등"], line:"얇은 튀김옷에 짭짤한 염지, 동네 야식 단골",
+    why:"블로그에서 호평받던 칼포니는 <b>현재 루원 지점이 확인되지 않아</b>, 영업 중인 매장 중 튀김옷·야식 만족도가 가장 탄탄한 곳으로 골랐어요. 술안주로 실패가 적습니다.",
+    addr:"염곡로464번길 23 엔시티타워 1층 101호", hours:"16:00~24:00",
+    tip:"치맥은 여기, 2차는 수코미치나 철길부산집으로 이어가면 동선이 짧아요.",
+    map:"http://place.map.kakao.com/928976326" },
+
+  { n:"수코미치 가정루원시티점", menu:"이자카야·꼬치", sec:"drink", cats:["drink"],
+    emoji:"🍶", badges:["1등"], line:"꼬치 8종에 나고야식 장어구이, 2차 1등",
+    why:"다이닝코드 4.4(64점). 꼬치와 나고야식 민물장어구이, 게내장소스 튀김까지 <b>안주 퀄리티가 좋아</b> 2차로 가기 딱입니다.",
+    addr:"봉오재3로94번길 19 에이스타워 1층 125호", hours:"16:30~01:00",
+    tip:"꼬치 8종 세트로 시작하면 실패 없어요. 자리 좁아 예약이 편합니다.",
+    map:"http://place.map.kakao.com/2143092524" },
+
+  { n:"철길부산집 인천루원시티점", menu:"오뎅바·이자카야", sec:"drink", cats:["drink"],
+    emoji:"🐟", badges:["1등"], line:"뜨끈한 어묵 국물에 소주, 2차로 딱인 오뎅바",
+    why:"다찌석과 야외 테이블이 있는 오뎅바예요. <b>어묵 2인 26,000원에 양이 많고</b> 육회·가라아게·불떡볶이 안주가 탄탄합니다. 금·토는 새벽 3시까지 해요.",
+    addr:"봉오재3로94번길 19 에이스타워 1층", hours:"17:00~02:00 (금·토 ~03:00)",
+    tip:"어묵 낱개는 메인메뉴와 함께 주문해야 해요. 건물 주차 30분 1,000원.",
+    map:"http://place.map.kakao.com/240991559" },
+
+  { n:"마룬스위트", menu:"디저트 카페", sec:"cafe", cats:["cafe"],
+    emoji:"🧁", badges:["아내 취향 핫플"], line:"두바이 쫀득쿠키·에그타르트, 집 코앞",
+    why:"다이닝코드 4.8(68점). 요즘 핫한 <b>두바이 쫀득쿠키·두바이초코 에그타르트</b>에 무화과·딸기 치즈케이크, 야외 테라스까지 있어요. 서곶로 45라 산책하다 들르기 좋습니다.",
+    addr:"서곶로 45 앨리스빌 상가 B023호", hours:"09:00~21:00",
+    tip:"인기 디저트는 오후에 품절되니 낮에 가세요.",
+    map:"http://place.map.kakao.com/1873150539" },
+
+  { n:"브런치 림 청라점", menu:"브런치", sec:"cafe", cats:["cafe"],
+    emoji:"🥐", badges:["아내 취향 핫플"], line:"매주 메뉴가 바뀌는 청라 브런치, 커피까지",
+    why:"다이닝코드 4.4(73점)·구글 4.6(34개)으로 청라·가정 권역 브런치 중 평점이 가장 높아요. <b>매주 메뉴가 바뀌고</b> 스페셜티 아메리카노가 무료, 아기의자·무료주차도 됩니다.",
+    addr:"보석로12번길 11 1층", hours:"10:00~15:00 / 17:30~21:00",
+    tip:"주말 브런치는 대기 있어요. 10시 오픈에 맞춰 가면 편합니다.",
+    map:"http://place.map.kakao.com/470193360" }];
+
+const BADGE = { "1등":"win", "로컬 노포":"old", "문기 님 픽 ★":"pick", "아내 취향 핫플":"wife", "특별한 날":"day" };
+const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+const CLK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ---- data prep ---- */
+P.forEach((p, i) => {
+  p.i = i + 1;
+  const idm = p.map.match(/\d{5,}/);
+  p.key = "visit." + (idm ? idm[0] : "p" + p.i);
+  p.hay = [p.n, p.menu, p.line, p.why.replace(/<[^>]+>/g, ""), p.addr, p.hours, p.tip, (p.badges || []).join(" ")]
+    .join(" ").toLowerCase();
+});
+
+/* ---- saved values ---- */
+function rec(p){
+  try { return JSON.parse(localStorage.getItem(p.key) || "{}") || {}; }
+  catch(e){ return {}; }
+}
+function save(p, r){
+  try { localStorage.setItem(p.key, JSON.stringify(r)); } catch(e){}
+}
+const isDone = (p) => !!rec(p).v;
+const today = () => {
+  const d = new Date();
+  return d.getMonth() + 1 + "." + d.getDate();
+};
+
+/* ---- state ---- */
+let state = { cat:"all", q:"", todo:false };
+
+/* ---- chips ---- */
+const countFor = (id) => id === "all" ? P.length : P.filter(p => p.cats.includes(id)).length;
+function buildChips(){
+  $("#chips").innerHTML = CATS.map(c =>
+    `<button class="chip${c.id === state.cat ? " on" : ""}" type="button" data-cat="${c.id}" aria-pressed="${c.id === state.cat}">${esc(c.label)}<span class="n">${countFor(c.id)}</span></button>`
+  ).join("");
+}
+$("#chips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  state.cat = b.dataset.cat;
+  buildChips();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+/* ---- card ---- */
+function cardHTML(p){
+  const r = rec(p);
+  const done = !!r.v;
+  const s = Number(r.s) || 0;
+  const memo = r.m || "";
+  const bgs = (p.badges || []).map(b => `<span class="b ${BADGE[b] || "win"}">${esc(b)}</span>`).join("");
+  const stars = [1,2,3,4,5].map(n =>
+    `<button class="st${s >= n ? " on" : ""}" type="button" data-star="${n}" data-key="${p.key}" aria-label="${n}점">${s >= n ? "★" : "☆"}</button>`
+  ).join("");
+  return `
+  <article class="card${done ? " visited" : ""}" id="c-${p.key}" data-key="${p.key}">
+    <div class="top">
+      <div class="no2">${String(p.i).padStart(2, "0")}</div>
+      <div class="hd">
+        <div class="menu">${esc(p.menu)}</div>
+        <h3 class="nm">${esc(p.n)}</h3>
+        <div class="bgs">${bgs}</div>
+      </div>
+    </div>
+    <p class="line">${esc(p.line)}</p>
+    <details class="why">
+      <summary>선정 이유</summary>
+      <p>${p.why}</p>
+    </details>
+    <div class="rows">
+      <div class="row">${PIN}<span><span class="k">주소</span> ${esc(p.addr)}</span></div>
+      <div class="row">${CLK}<span><span class="k">영업</span> ${esc(p.hours)}</span></div>
+    </div>
+    <p class="tip"><b>TIP</b>${esc(p.tip)}</p>
+    <a class="map" href="${esc(p.map)}" target="_blank" rel="noopener">${PIN} 지도 열기</a>
+
+    <div class="visit">
+      <button class="stampbtn${done ? " on" : ""}" type="button" data-stamp="${p.key}" aria-pressed="${done}" aria-label="다녀왔어요 도장">
+        ${done ? `다녀옴<em>${esc(r.d || "")}</em>` : "도장<br>찍기"}
+      </button>
+      <div class="vright">
+        <div class="stars">${stars}</div>
+        <input class="memo" type="text" maxlength="60" value="${esc(memo)}" placeholder="한 줄 메모 (예: 웨이팅 20분, 재방문 O)" data-memo="${p.key}" aria-label="한 줄 메모">
+      </div>
+    </div>
+  </article>`;
+}
+
+/* ---- filtering ---- */
+function matches(p){
+  if (state.cat !== "all" && !p.cats.includes(state.cat)) return false;
+  if (state.todo && isDone(p)) return false;
+  if (state.q){
+    const q = state.q.trim().toLowerCase();
+    if (q && !p.hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function render(){
+  const shown = P.filter(matches);
+  const filtering = state.cat !== "all" || state.q.trim() !== "" || state.todo;
+
+  $("#countline").innerHTML = filtering
+    ? `${state.q.trim() ? `“${esc(state.q.trim())}” · ` : ""}찾은 곳 <b>${shown.length}</b> / 전체 ${P.length}`
+    : `메뉴별 1등 <b>${P.length}</b>곳`;
+
+  if (!shown.length){
+    $("#list").innerHTML = "";
+    $("#empty").hidden = false;
+    buildCells();
+    return;
+  }
+  $("#empty").hidden = true;
+
+  if (filtering){
+    $("#list").innerHTML = `<div class="grid">${shown.map(cardHTML).join("")}</div>`;
+  } else {
+    $("#list").innerHTML = SECS.map(sec => {
+      const items = shown.filter(p => p.sec === sec.id);
+      if (!items.length) return "";
+      return `<section class="sec">
+        <div class="sh"><span class="no">${sec.no}</span><h2>${esc(sec.title)}</h2><span class="n">${items.length}곳</span></div>
+        <div class="grid">${items.map(cardHTML).join("")}</div>
+      </section>`;
+    }).join("");
+  }
+  buildCells();
+}
+
+/* ---- stamp board ---- */
+function buildCells(){
+  const done = P.filter(isDone).length;
+  $("#vcount").textContent = done;
+  $("#tcount").textContent = P.length;
+  $("#vbar").style.width = Math.round(done / P.length * 100) + "%";
+  $("#cells").innerHTML = P.map(p =>
+    `<button class="cell${isDone(p) ? " done" : ""}" type="button" data-go="${p.key}" aria-label="${esc(p.n)}">${p.i}</button>`
+  ).join("");
+}
+$("#cells").addEventListener("click", (e) => {
+  const b = e.target.closest(".cell");
+  if (!b) return;
+  const el = document.getElementById("c-" + b.dataset.go);
+  if (el) el.scrollIntoView({ block:"center", behavior:"smooth" });
+  else {
+    state.cat = "all"; state.q = ""; state.todo = false;
+    $("#q").value = ""; $("#fld").classList.remove("has"); $("#todo").classList.remove("on");
+    buildChips(); render();
+    setTimeout(() => {
+      const t = document.getElementById("c-" + b.dataset.go);
+      if (t) t.scrollIntoView({ block:"center", behavior:"smooth" });
+    }, 60);
+  }
+});
+
+/* ---- card events ---- */
+$("#list").addEventListener("click", (e) => {
+  const sb = e.target.closest("[data-stamp]");
+  if (sb){
+    const p = P.find(x => x.key === sb.dataset.stamp);
+    if (!p) return;
+    const r = rec(p);
+    if (r.v){ delete r.v; delete r.d; }
+    else { r.v = 1; r.d = today(); }
+    save(p, r);
+    const card = sb.closest(".card");
+    if (r.v){
+      sb.classList.add("on");
+      sb.innerHTML = `다녀옴<em>${esc(r.d)}</em>`;
+      sb.setAttribute("aria-pressed", "true");
+      card.classList.add("visited");
+    } else {
+      sb.classList.remove("on");
+      sb.innerHTML = "도장<br>찍기";
+      sb.setAttribute("aria-pressed", "false");
+      card.classList.remove("visited");
+    }
+    buildCells();
+    if (state.todo) setTimeout(render, 260);
+    return;
+  }
+  const st = e.target.closest("[data-star]");
+  if (st){
+    const p = P.find(x => x.key === st.dataset.key);
+    if (!p) return;
+    const r = rec(p);
+    const n = Number(st.dataset.star);
+    r.s = (Number(r.s) === n) ? 0 : n;
+    save(p, r);
+    st.parentElement.querySelectorAll(".st").forEach(b => {
+      const on = Number(b.dataset.star) <= r.s;
+      b.classList.toggle("on", on);
+      b.textContent = on ? "★" : "☆";
+    });
+  }
+});
+
+let memoT;
+$("#list").addEventListener("input", (e) => {
+  const inp = e.target.closest("[data-memo]");
+  if (!inp) return;
+  clearTimeout(memoT);
+  const p = P.find(x => x.key === inp.dataset.memo);
+  const val = inp.value;
+  memoT = setTimeout(() => {
+    if (!p) return;
+    const r = rec(p);
+    if (val.trim()) r.m = val; else delete r.m;
+    save(p, r);
+  }, 350);
+});
+
+/* ---- search ---- */
+let sT;
+$("#q").addEventListener("input", (e) => {
+  const v = e.target.value;
+  $("#fld").classList.toggle("has", v.length > 0);
+  clearTimeout(sT);
+  sT = setTimeout(() => { state.q = v; render(); }, 90);
+});
+$("#qx").addEventListener("click", () => {
+  $("#q").value = ""; $("#fld").classList.remove("has"); state.q = ""; render(); $("#q").focus();
+});
+
+/* ---- 안 가본 곳만 ---- */
+$("#todo").addEventListener("click", () => {
+  state.todo = !state.todo;
+  $("#todo").classList.toggle("on", state.todo);
+  $("#todo").setAttribute("aria-pressed", String(state.todo));
+  render();
+});
+
+/* ---- dice ---- */
+let last = null;
+function roll(){
+  let pool = P.filter(matches);
+  if (!pool.length){ pool = P.filter(p => !isDone(p)); }
+  if (!pool.length){ pool = P.slice(); }
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1 && last && pick.key === last.key){
+    pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+  }
+  last = pick;
+  $("#pm").textContent = pick.menu;
+  $("#pn").textContent = pick.n;
+  $("#pl").textContent = pick.line;
+  $("#pa").textContent = pick.addr + " · " + pick.hours;
+  $("#pgo").href = pick.map;
+}
+$("#dice").addEventListener("click", () => { roll(); $("#ov").classList.add("on"); });
+$("#again").addEventListener("click", roll);
+$("#pclose").addEventListener("click", () => $("#ov").classList.remove("on"));
+$("#ov").addEventListener("click", (e) => { if (e.target === $("#ov")) $("#ov").classList.remove("on"); });
+
+/* ---- boot ---- */
+buildChips();
+render();
+</script>
+</body>
+</html>
