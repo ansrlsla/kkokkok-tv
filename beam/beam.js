@@ -1668,6 +1668,8 @@
       ytf.setAttribute('frameborder', '0');
       ytf.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
       ytf.setAttribute('allowfullscreen', '');
+      /* 주소가 새로 물리면(=플레이어가 새로 열리면) 상태 통화를 다시 건다 */
+      ytf.addEventListener('load', function () { ytListenSoon(L); });
       ytw.appendChild(ytf);
 
       el.appendChild(cv);
@@ -2803,25 +2805,153 @@
       return true;
     }
 
+    /* 유튜브 주소에서 영상 ID 11자만 뽑는다.
+       youtu.be / watch?v= / embed / shorts / live / v(옛 임베드) / #!v= / 그냥 ID
+       어느 모양이 와도 같은 ID 가 나오게 한다 — 어느 쪽으로 넣어도 반복 재생이 걸린다. */
     function parseYt(v) {
       if (!v) return '';
       var str = String(v).trim();
+      if (!str) return '';
       if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
-      var m = str.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
-      return m ? m[1] : '';
-    }
-
-    function ytSrc(id) {
-      return 'https://www.youtube.com/embed/' + id +
-        '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&loop=1&playlist=' + id;
-    }
-
-    function ytPost(L, func) {
-      try {
-        if (L.ytf && L.ytf.contentWindow) {
-          L.ytf.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+      str = str.replace(/^[\s"'<]+|[\s"'>]+$/g, '');
+      var m = str.match(/(?:youtu\.be\/|[?&#]v=|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      /* 위 모양이 아닌 유튜브 주소 — 호스트를 떼고 남은 경로·쿼리에서 11자 토큰을 찾는다
+         (호스트를 안 떼면 www.youtube 처럼 11자인 낱말을 ID 로 잘못 집는다) */
+      if (/youtu\.?be/i.test(str)) {
+        var rest = str.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^[^\/?#]*/, '');
+        var all = rest.match(/[A-Za-z0-9_-]{11}/g) || [];
+        for (var i = 0; i < all.length; i++) {
+          if (!/^(embed|watch|shorts|videos?|playlist|channel|feature|related)$/i.test(all[i])) return all[i];
         }
-      } catch (e) { }
+      }
+      return '';
+    }
+
+    /* 반복 재생의 기본은 loop=1&playlist=ID — 유튜브가 끝나면 스스로 처음부터 다시 튼다.
+       그 위에 enablejsapi=1 로 플레이어와 대화를 열어 둔다(아래 ytGuard 가 마지막 보루). */
+    function ytSrc(id) {
+      var s = 'https://www.youtube.com/embed/' + id +
+        '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&loop=1&playlist=' + id;
+      /* origin 을 적어 두면 이 페이지에서 온 명령만 받는다(값은 지금 주소 그대로라 어긋날 일이 없다) */
+      var org = '';
+      try { org = location.origin || ''; } catch (e) { org = ''; }
+      if (/^https?:/i.test(org)) s += '&origin=' + encodeURIComponent(org);
+      return s;
+    }
+
+    /* QA 확인용 — 마지막으로 보낸 명령(최대 40개). Map.ytLog() 로 읽는다 */
+    var ytSent = [];
+
+    function ytPost(L, func, args) {
+      try {
+        if (!(L.ytf && L.ytf.contentWindow)) return false;
+        L.ytf.contentWindow.postMessage(JSON.stringify({
+          event: 'command', func: func, args: args || []
+        }), '*');
+        ytSent.push({ id: L.id, func: func, args: args || [], t: Date.now() });
+        if (ytSent.length > 40) ytSent.shift();
+        return true;
+      } catch (e) { return false; }
+    }
+
+    /* ===================== 🔁 무한 반복 (유튜브) =====================
+       loop=1 만으로는 모바일·인앱 브라우저에서 한 번 재생하고 멈추거나 추천 영상
+       화면으로 넘어가는 일이 있다. 그래서 위젯에 listening 을 걸어 상태를 받아 두고,
+       ENDED(0) 신호가 오면 즉시 seekTo(0)+playVideo 로 처음부터 다시 튼다.
+       (유튜브 위젯은 부모가 listening 을 보내야 상태를 흘려보낸다) */
+    var ytGuard = {};      /* L.id -> { state, at, restartAt, listenAt } */
+
+    function ytG(L) {
+      return ytGuard[L.id] || (ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0 });
+    }
+
+    function ytIsLive(L) {
+      var src = '';
+      try { src = String(L.ytf && L.ytf.getAttribute('src') || ''); } catch (e) { src = ''; }
+      return src.indexOf('youtube.com/embed/') >= 0;
+    }
+
+    function ytListen(L) {
+      if (!L || !L.ytf || !ytIsLive(L)) return false;
+      try {
+        L.ytf.contentWindow.postMessage(JSON.stringify({
+          event: 'listening', id: L.id, channel: 'widget'
+        }), '*');
+        ytG(L).listenAt = Date.now();
+        return true;
+      } catch (e) { return false; }
+    }
+
+    /* iframe 이 새로 열리면 위젯이 listening 을 잊는다 — 몇 번에 걸쳐 다시 건다 */
+    function ytListenSoon(L) {
+      ytListen(L);
+      [400, 1500, 4000].forEach(function (ms) {
+        setTimeout(function () { ytListen(L); }, ms);
+      });
+    }
+
+    /* 처음부터 다시 — 명령이 한 번 씹히는 브라우저가 있어 한 번 더 보낸다.
+       force: 리모컨·툴바로 면을 다시 보여 줄 때처럼 바로 되감아야 하는 경우 */
+    function ytRestart(L, force) {
+      var g = ytG(L), now = Date.now();
+      if (!force && g.restartAt && now - g.restartAt < 700) return false;
+      g.restartAt = now;
+      ytPost(L, 'seekTo', [0, true]);
+      ytPost(L, 'playVideo');
+      setTimeout(function () {
+        if (g.state === 0 && ytIsLive(L)) {
+          ytPost(L, 'seekTo', [0, true]);
+          ytPost(L, 'playVideo');
+        }
+      }, 900);
+      return true;
+    }
+
+    function ytOnState(L, s) {
+      s = Number(s);
+      if (!isFinite(s)) return;
+      var g = ytG(L);
+      g.state = s; g.at = Date.now();
+      if (s === 0 && L.content === 'yt' && L.visible && st.mode === 'map') ytRestart(L);
+    }
+
+    function ytLayerOf(src, id) {
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        if (!L.ytf) continue;
+        if (src && L.ytf.contentWindow === src) return L;
+        if (!src && id && L.id === id) return L;
+      }
+      return null;
+    }
+
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (typeof d === 'string') {
+        if (d.indexOf('"event"') < 0) return;
+        try { d = JSON.parse(d); } catch (x) { return; }
+      }
+      if (!d || typeof d !== 'object' || !d.event) return;
+      var org = String(e.origin || '');
+      if (org && org.indexOf('youtube') < 0) return;
+      var L = ytLayerOf(e.source, d.id);
+      if (!L) return;
+      if (d.event === 'infoDelivery' && d.info && typeof d.info === 'object') {
+        if ('playerState' in d.info) ytOnState(L, d.info.playerState);
+      } else if (d.event === 'onStateChange') {
+        ytOnState(L, d.info);
+      }
+    });
+
+    /* 보이는 유튜브 면이 오랫동안 아무 소식이 없으면 listening 을 다시 건다 */
+    function ytKeepAlive() {
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        if (!L.ytf || L.content !== 'yt' || !L.visible || !L.ytId) continue;
+        if (Date.now() - ytG(L).listenAt < 10000) continue;
+        ytListen(L);
+      }
     }
 
     /* ===================== 🎬 내 영상 (로컬 파일) ===================== */
@@ -2831,6 +2961,7 @@
     function ensureVid() {
       if (!active) return null;
       if (active.vid) return active.vid;
+      var lay = active;                 /* 이 <video> 가 붙는 면 — 면을 바꿔도 이 면을 따라간다 */
       var v = document.createElement('video');
       v.className = 'maplayer__vid';
       v.setAttribute('playsinline', '');
@@ -2839,12 +2970,20 @@
       v.setAttribute('aria-hidden', 'true');
       v.setAttribute('tabindex', '-1');
       v.loop = true;
+      v.setAttribute('loop', '');      /* loop 속성이 빠진 브라우저에서도 끝나면 처음부터 */
       v.autoplay = true;
       v.playsInline = true;
       v.muted = true;
       v.preload = 'auto';
+      /* loop 를 무시하는 모바일·인앱 브라우저 대비 — 끝나면 스스로 처음부터 다시 */
+      v.addEventListener('ended', function () {
+        try { v.currentTime = 0; } catch (e) { }
+        if (!lay.vidUrl) return;
+        if (!(lay.content === 'video' && lay.visible && st.mode === 'map')) return;
+        try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { }
+      });
       root.appendChild(v);
-      active.vid = v;
+      lay.vid = v;
       return v;
     }
 
@@ -2937,6 +3076,10 @@
         if (!L.vid) continue;
         var on = L.content === 'video' && !!L.vidUrl && !!L.visible && st.mode === 'map';
         if (on) {
+          if (L.vid.ended || (L.vid.duration && L.vid.currentTime >= L.vid.duration - 0.05)) {
+            /* loop 가 씹혔거나 마지막 프레임에 멈춰 있으면 처음으로 되감는다 */
+            try { L.vid.currentTime = 0; } catch (e) { }
+          }
           if (L.vid.paused) { try { var pr = L.vid.play(); if (pr && pr.catch) pr.catch(function () { }); } catch (e) { } }
         } else if (!L.vid.paused) {
           try { L.vid.pause(); } catch (e) { }
@@ -2968,6 +3111,11 @@
           if (L.ytf.getAttribute('data-id') !== L.ytId) {
             L.ytf.setAttribute('data-id', L.ytId);
             L.ytf.src = ytSrc(L.ytId);
+            ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0 };
+            ytListenSoon(L);      /* 새 플레이어에 다시 상태 통화를 연결 */
+          } else if (ytG(L).state === 0) {
+            /* 숨겼다가 다시 보여 줄 때 이미 끝나 있으면 처음부터 */
+            ytRestart(L, true);
           }
         } else if (L.ytf.getAttribute('src')) {
           ytPost(L, 'pauseVideo');
@@ -3519,6 +3667,7 @@
       var ldpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (layers.length > 3) ldpr = Math.min(ldpr, 1);
       syncVid();      /* 🎬 내 영상 — 보이는 면만 재생, 아니면 멈춤 */
+      ytKeepAlive();  /* 유튜브 — 상태 통화가 끊겼으면 10초마다 다시 */
 
       for (var i = 0; i < layers.length; i++) {
         var L = layers[i];
@@ -3600,6 +3749,12 @@
       setYouTube: setYouTube,
       ytUrl: function () { return active ? active.ytUrl : ''; },
       ytId: function () { return active ? active.ytId : ''; },
+      /* QA: 유튜브 명령 기록 · 면별로 마지막으로 받은 재생 상태 */
+      ytLog: function () { return ytSent.slice(); },
+      ytState: function (id) {
+        var L = byId(id) || active;
+        return L ? ytG(L).state : -1;
+      },
       setVideoFile: setVideoFile,
       hasVideo: hasVideo,
       vidName: function () { return active ? active.vidName : ''; },

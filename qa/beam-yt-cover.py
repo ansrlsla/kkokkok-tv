@@ -13,7 +13,7 @@ if os.path.isdir(EXTRA):
 from playwright.sync_api import sync_playwright
 from PIL import Image
 
-ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'kkokkok-tv')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8797
 srv = ThreadingHTTPServer(('127.0.0.1', PORT), functools.partial(SimpleHTTPRequestHandler, directory=ROOT))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -239,8 +239,8 @@ with sync_playwright() as p:
 
     # ── 0) 배포본 버전 마커
     html = pg.content()
-    ok('beam/index.html 이 ?v=15 이상을 물린다', 'beam.js?v=16' in html or 'beam.js?v=1' in html,
-       'beam.js?v=16' if 'beam.js?v=15' in html else 'v=15 아님')
+    ok('beam/index.html 이 ?v=15 이상을 물린다', 'beam.js?v=18' in html or 'beam.js?v=1' in html,
+       'beam.js?v=18' if 'beam.js?v=18' in html else 'v=15 아님')
 
     # ── 1) 기본 = 채움(cover) · 세로로 긴 면
     m = pg.evaluate(MEASURE)

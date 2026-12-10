@@ -90,7 +90,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1600)
     note('페이지 HTTP 200', resp.status == 200, str(resp.status) + ' ' + resp.url)
     js = pg.evaluate("Array.from(document.scripts).map(s=>s.src).filter(s=>s.indexOf('beam.js')>0)[0]")
-    note('beam.js?v=17 로딩', 'v=17' in (js or ''), str(js))
+    note('beam.js?v=18 로딩', 'v=18' in (js or ''), str(js))
     note('툴바 버튼 있음', pg.evaluate("!!document.querySelector('#btnWholeRot')"), '')
     note('폰 리모컨 버튼 있음', pg.evaluate("!!document.querySelector('#rmFaceWhole')"), '')
     pg.evaluate(HELPERS)
