@@ -1588,7 +1588,7 @@
     var edit = LS.get('mapEdit', true) !== false;
     var drag = null, hover = null, press = null;
     var lastTap = 0, lastTapPt = [0, 0], pressTimer = null;
-    var dirty = true;
+    var dirty = true, lastScale = -1, lastRot = -1;
 
     /* ---- 눈 연출 상태 (면이 여러 개여도 같은 리듬으로 깜빡인다) ---- */
     var lookX = 0, lookY = 0, lookTX = 0, lookTY = 0, lookAt = 0;
@@ -2830,6 +2830,10 @@
       tNow = now / 1000;
       var f = fit(cvG);
       if (f.w !== W || f.h !== H) { W = f.w; H = f.h; S = Math.min(W, H); dirty = true; }
+      /* 리모컨으로 크기·회전을 바꿔도 바로 따라오개 */
+      if (lastScale !== st.scale || lastRot !== st.rot) {
+        lastScale = st.scale; lastRot = st.rot; dirty = true;
+      }
 
       var ldpr = Math.min(window.devicePixelRatio || 1, 1.5);
       if (layers.length > 3) ldpr = Math.min(ldpr, 1);
