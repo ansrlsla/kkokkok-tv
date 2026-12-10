@@ -1587,22 +1587,35 @@
 
     function savePts() { LS.set('mapPts', pts.map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4)]; })); }
 
-    /* 크기·90도 회전을 꼭짓점에 그대로 입힌다 — 다른 모드와 같은 조작 */
-    function worldPts() {
+    /* 크기·90도 회전을 틀 전체에 입힌다 — 화면 밖으로 나가면 비율 그대로 줄여 넣는다 */
+    function mapXf() {
       var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
-      var cx = W / 2, cy = H / 2;
-      var co = Math.cos(ang), si = Math.sin(ang);
-      return pts.map(function (q) {
-        var x = q[0] * W - cx, y = q[1] * H - cy;
-        x *= sc; y *= sc;
+      var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
+      var P = pts.map(function (q) {
+        var x = (q[0] * W - cx) * sc, y = (q[1] * H - cy) * sc;
         return [cx + x * co - y * si, cy + x * si + y * co];
       });
+      var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9, i;
+      for (i = 0; i < 4; i++) {
+        minx = Math.min(minx, P[i][0]); maxx = Math.max(maxx, P[i][0]);
+        miny = Math.min(miny, P[i][1]); maxy = Math.max(maxy, P[i][1]);
+      }
+      var w = Math.max(1, maxx - minx), h = Math.max(1, maxy - miny);
+      var k = 1;
+      if (minx < -0.5 || miny < -0.5 || maxx > W + 0.5 || maxy > H + 0.5) {
+        k = Math.min(W / w, H / h, 1);
+      }
+      if (k !== 1) {
+        for (i = 0; i < 4; i++) P[i] = [cx + (P[i][0] - cx) * k, cy + (P[i][1] - cy) * k];
+      }
+      return { P: P, k: k };
     }
+    function worldPts() { return mapXf().P; }
     function baseXY(px, py) {
       var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
-      var cx = W / 2, cy = H / 2;
-      var co = Math.cos(ang), si = Math.sin(ang);
-      var x = px - cx, y = py - cy;
+      var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
+      var kf = mapXf().k || 1;
+      var x = (px - cx) / kf, y = (py - cy) / kf;
       var rx = x * co + y * si, ry = -x * si + y * co;
       rx /= (sc || 1); ry /= (sc || 1);
       return [(rx + cx) / W, (ry + cy) / H];
