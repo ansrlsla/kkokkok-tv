@@ -120,6 +120,12 @@
 
   /* 지난번에 맞춰 둔 값은 다음에 열 때도 그대로 */
   st.theme = LS.get('theme', st.theme);
+  /* 새 트리(캔디케인 리본)를 한 번은 보게 — 이후엔 고른 테마를 그대로 존중 */
+  if (!LS.get('caneDefault', false)) {
+    st.theme = 'cane';
+    LS.set('theme', 'cane');
+    LS.set('caneDefault', true);
+  }
   st.snow = LS.get('snow', st.snow);
   st.scale = LS.get('scale', st.scale);
   st.sx = LS.get('sx', st.sx);

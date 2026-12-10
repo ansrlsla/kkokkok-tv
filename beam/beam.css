@@ -78,12 +78,13 @@ button { font-family: inherit; }
   left: 50%;
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
+  width: max-content;
+  max-width: 96vw;
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: 96vw;
   padding: 6px;
   border-radius: 18px;
   background: rgba(10, 12, 22, .58);
