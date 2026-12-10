@@ -68,7 +68,8 @@ a{color:var(--gold)}
 .tab[aria-selected="true"] span{color:rgba(255,246,228,.65)}
 
 .jump{display:flex;align-items:center;gap:8px;padding:0 0 9px}
-.jump-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1;padding:2px 0}
+.jump-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:1;padding:2px 0;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 94%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 94%,transparent 100%)}
 .jump-scroll::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03);
   color:var(--muted);font-size:11.5px;padding:6px 10px;border-radius:999px;font-family:var(--sans);
@@ -1077,7 +1078,7 @@ a{color:var(--gold)}
     tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===key?'true':'false'));
     buildJump();
     toggle.textContent=books[key].classList.contains('collapsed')?'전체 펼치기':'전체 접기';
-    window.scrollTo({top:Math.min(window.scrollY, document.querySelector('.stickytop').offsetTop),behavior:'auto'});
+    window.scrollTo({top:0,behavior:'auto'});
   }
   tabs.forEach(t=>t.addEventListener('click',()=>selectTab(t.dataset.tab)));
 
