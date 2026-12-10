@@ -25,6 +25,7 @@
   var DPR = Math.min(window.devicePixelRatio || 1, 2);
 
   function hexRgb(hex) {
+    if (typeof hex !== 'string') hex = '#808080';
     var h = hex.replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
     var n = parseInt(h, 16);
@@ -340,19 +341,19 @@
 
     var THEMES = {
       classic: {
-        tiers: ['#0e7c46', '#0c6b3c', '#0a5a32', '#08492a', '#063921'],
+        tiers: ['#0e7c46', '#0c6b3c', '#0a5a32', '#08492a', '#073d24', '#06321e'],
         lights: ['#ffd166', '#ff6b6b', '#7ec8ff', '#ffffff', '#ffb3d0'],
         star: '#ffd166',
         orn: ['#ff5d5d', '#ffd166', '#7ec8ff', '#c084fc', '#5ee7a0']
       },
       snow: {
-        tiers: ['#2f7f89', '#2a6d76', '#245a63', '#1e4850', '#18363d'],
+        tiers: ['#2f7f89', '#2a6d76', '#245a63', '#1e4850', '#1a3d44', '#153238'],
         lights: ['#ffffff', '#d8f3ff', '#a7d8ff', '#ffe9f5'],
         star: '#ffffff',
         orn: ['#ffffff', '#d8f3ff', '#a7d8ff', '#e8d7ff']
       },
       rainbow: {
-        tiers: ['#7b2ff7', '#d63bd0', '#ff2f8f', '#ff8a3d', '#2fa8ff'],
+        tiers: ['#7b2ff7', '#d63bd0', '#ff2f8f', '#ff8a3d', '#ffc23d', '#2fa8ff'],
         lights: ['#ffffff', '#ffe066', '#8bf6ff', '#ff9ae0'],
         star: '#ffe066',
         orn: ['#ffe066', '#8bf6ff', '#ff9ae0', '#9dff9d', '#c9a7ff']
@@ -557,10 +558,11 @@
       for (var i = 0; i < tiers.length; i++) {
         var tr = tiers[i];
         tierPath(tr.cx, tr.top, tr.hw, tr.h);
+        var tcol = th.tiers[i % th.tiers.length];
         var grd = ctx.createLinearGradient(0, tr.top, 0, tr.by + tr.h * 0.1);
-        grd.addColorStop(0, shade(th.tiers[i], 0.20));
-        grd.addColorStop(0.5, th.tiers[i]);
-        grd.addColorStop(1, shade(th.tiers[i], -0.30));
+        grd.addColorStop(0, shade(tcol, 0.20));
+        grd.addColorStop(0.5, tcol);
+        grd.addColorStop(1, shade(tcol, -0.30));
         ctx.fillStyle = grd;
         ctx.fill();
         ctx.lineWidth = 1.4;
@@ -2193,15 +2195,21 @@
      9. 메인 루프
      ========================================================================== */
   var lastT = 0;
+  function logErr(e) {
+    if (window.__beam) window.__beam.errors.push(String((e && e.message) || e));
+    try { console.error('[beam]', e); } catch (x) { }
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
     lastT = now;
     if (document.hidden) return;
 
-    if (st.mode === 'tree') Tree.draw(now, dt);
-    else if (st.mode === 'space') Space.draw(now, dt);
-    else if (st.mode === 'game') Game.draw(now, dt);
+    try {
+      if (st.mode === 'tree') Tree.draw(now, dt);
+      else if (st.mode === 'space') Space.draw(now, dt);
+      else if (st.mode === 'game') Game.draw(now, dt);
+    } catch (e) { logErr(e); }
   }
 
   /* ==========================================================================
