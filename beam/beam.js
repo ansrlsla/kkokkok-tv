@@ -411,12 +411,13 @@
     }
 
     /* 화면 가장자리를 따라 두르는 캔디케인 문틀 */
-    function frame(g, W, H, S, t) {
-      var padX = Math.max(16, S * 0.050);
-      var padY = Math.max(14, S * 0.046);
+    function frame(g, W, H, S, t, edge) {
+      var lw = Math.max(11, Math.min(W, H) * 0.030);
+      /* 매핑 모드에서는 사탕 줄이 틀 가장자리에 딱 붙어 문틀을 덮도록 */
+      var padX = edge ? lw * 0.52 : Math.max(16, S * 0.050);
+      var padY = edge ? lw * 0.52 : Math.max(14, S * 0.046);
       var x0 = padX, y0 = padY, x1 = W - padX, y1 = H - padY;
       var r = Math.min(W, H) * 0.075;
-      var lw = Math.max(11, Math.min(W, H) * 0.030);
 
       /* 바깥 번짐 — 문틀이 살아 있게 */
       g.save();
@@ -600,11 +601,11 @@
     }
 
     /* 트리 모드·매핑 모드 공용 장면 */
-    function draw(g, W, H, S, t, withFrame) {
+    function draw(g, W, H, S, t, withFrame, edge) {
       g.fillStyle = '#000000';
       g.fillRect(0, 0, W, H);
       ribbonTree(g, W, H, S, t);
-      if (withFrame) frame(g, W, H, S, t);
+      if (withFrame) frame(g, W, H, S, t, edge);
     }
 
     return { draw: draw, frame: frame, ribbonTree: ribbonTree, star: star };
@@ -2277,7 +2278,7 @@
 
       if (content === 'fire') drawFire(g, now, dt);
       else if (content === 'wave') drawWave(g, now, dt);
-      else if (content === 'tree') CaneScene.draw(g, W, H, S, tNow, true);
+      else if (content === 'tree') CaneScene.draw(g, W, H, S, tNow, true, true);
       else if (content === 'yt') {
         g.fillStyle = '#000';
         g.fillRect(0, 0, W, H);
