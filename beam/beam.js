@@ -364,10 +364,10 @@
     /* --- 구조 만들기 (화면 크기가 바뀔 때만) --- */
     function build() {
       var th = theme();
-      var HT = Math.min(H * 0.66, W * 1.2);
-      var groundY = H * 0.78;
+      var HT = Math.min(H * 0.70, W * 1.18);
+      var groundY = H * 0.80;
       var cx = W * 0.5;
-      var halfW = HT * 0.40;
+      var halfW = HT * 0.42;
 
       geo = { W: W, H: H, HT: HT, groundY: groundY, cx: cx, halfW: halfW, apexY: groundY - HT * 1.04, S: Math.min(W, H) };
 
@@ -558,13 +558,13 @@
         var tr = tiers[i];
         tierPath(tr.cx, tr.top, tr.hw, tr.h);
         var grd = ctx.createLinearGradient(0, tr.top, 0, tr.by + tr.h * 0.1);
-        grd.addColorStop(0, shade(th.tiers[i], 0.16));
-        grd.addColorStop(0.55, th.tiers[i]);
-        grd.addColorStop(1, shade(th.tiers[i], -0.42));
+        grd.addColorStop(0, shade(th.tiers[i], 0.20));
+        grd.addColorStop(0.5, th.tiers[i]);
+        grd.addColorStop(1, shade(th.tiers[i], -0.30));
         ctx.fillStyle = grd;
         ctx.fill();
         ctx.lineWidth = 1.4;
-        ctx.strokeStyle = 'rgba(255,255,255,.055)';
+        ctx.strokeStyle = 'rgba(255,255,255,.06)';
         ctx.stroke();
       }
     }
@@ -868,7 +868,6 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      drawTrunk();
       drawTreeBody(t);
       drawOrnaments(t);
       drawLights(t);
@@ -915,7 +914,7 @@
     function build() {
       S = Math.min(W, H);
       stars = [];
-      var n = Math.round((W * H) / 9000);
+      var n = Math.round((W * H) / 6200);
       for (var i = 0; i < n; i++) {
         stars.push({
           x: rnd(0, W), y: rnd(0, H),
@@ -933,13 +932,15 @@
         var by = lerp(H * 0.06, H * 0.94, u) + rnd(-H * 0.16, H * 0.16);
         band.push({ x: bx, y: by, r: rnd(0.3, 0.9), a: rnd(0.12, 0.55), ph: rnd(0, TAU) });
       }
-      /* 성운 덩어리 */
+      /* 성운 덩어리 — 깊고 몽환적인 색 */
       nebula = [
-        { x: 0.22, y: 0.28, r: 0.42, c: '#5b3fd4', a: 0.20, sp: 0.11 },
-        { x: 0.72, y: 0.22, r: 0.36, c: '#1f6fd4', a: 0.16, sp: 0.09 },
-        { x: 0.55, y: 0.66, r: 0.50, c: '#8a2fb0', a: 0.15, sp: 0.07 },
-        { x: 0.86, y: 0.72, r: 0.34, c: '#12708a', a: 0.14, sp: 0.13 },
-        { x: 0.08, y: 0.78, r: 0.30, c: '#2f4fb0', a: 0.13, sp: 0.10 }
+        { x: 0.24, y: 0.30, r: 0.48, c: '#6b3fd4', a: 0.34, sp: 0.11 },
+        { x: 0.70, y: 0.20, r: 0.40, c: '#2a6fd4', a: 0.28, sp: 0.09 },
+        { x: 0.52, y: 0.62, r: 0.55, c: '#9b2fb0', a: 0.26, sp: 0.07 },
+        { x: 0.86, y: 0.70, r: 0.38, c: '#148aa8', a: 0.24, sp: 0.13 },
+        { x: 0.10, y: 0.76, r: 0.34, c: '#3f5fd0', a: 0.24, sp: 0.10 },
+        { x: 0.44, y: 0.16, r: 0.26, c: '#c05fd8', a: 0.20, sp: 0.15 },
+        { x: 0.62, y: 0.86, r: 0.30, c: '#1f5fbf', a: 0.18, sp: 0.12 }
       ];
       planets = PLANETS.map(function (p) { return Object.assign({}, p, { ang: p.ph }); });
       built = true;
@@ -969,6 +970,26 @@
       ctx.restore();
     }
 
+    function drawHaze(t, dim) {
+      /* 은하수 띠 — 별이 모인 방향을 따라가는 흐린 띠 */
+      var ang = Math.atan2(H * 0.86, W * 0.90);
+      var len = Math.hypot(W * 0.92, H * 0.88) * 0.62;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(W * 0.5, H * 0.5);
+      ctx.rotate(ang);
+      var hh = S * (0.17 + 0.012 * Math.sin(t * 0.25));
+      var g = ctx.createLinearGradient(0, -hh, 0, hh);
+      g.addColorStop(0, 'rgba(120,150,255,0)');
+      g.addColorStop(0.42, 'rgba(170,190,255,' + (0.055 * dim) + ')');
+      g.addColorStop(0.5, 'rgba(225,235,255,' + (0.085 * dim) + ')');
+      g.addColorStop(0.58, 'rgba(170,190,255,' + (0.055 * dim) + ')');
+      g.addColorStop(1, 'rgba(120,150,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-len, -hh, len * 2, hh * 2);
+      ctx.restore();
+    }
+
     function drawNebula(t, dim) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -979,7 +1000,8 @@
         var rr = S * n.r * (0.94 + 0.06 * Math.sin(t * n.sp * 1.7 + i));
         var grd = ctx.createRadialGradient(cxx, cyy, 0, cxx, cyy, rr);
         grd.addColorStop(0, rgba(n.c, n.a * dim));
-        grd.addColorStop(0.45, rgba(n.c, n.a * 0.42 * dim));
+        grd.addColorStop(0.28, rgba(n.c, n.a * 0.62 * dim));
+        grd.addColorStop(0.62, rgba(n.c, n.a * 0.22 * dim));
         grd.addColorStop(1, rgba(n.c, 0));
         ctx.fillStyle = grd;
         ctx.beginPath();
@@ -1022,10 +1044,30 @@
         ctx.arc(x, y, R, 0, TAU);
         ctx.clip();
         for (var i = -2; i <= 2; i++) {
-          ctx.globalAlpha = 0.16 * dim;
-          ctx.fillStyle = i % 2 ? shade(p.c2, -0.2) : '#fff3d6';
-          ctx.fillRect(x - R, y + i * R * 0.28 - R * 0.08, R * 2, R * 0.16);
+          ctx.globalAlpha = 0.13 * dim;
+          ctx.fillStyle = i % 2 ? shade(p.c2, -0.25) : '#fff6de';
+          ctx.beginPath();
+          ctx.ellipse(x, y + i * R * 0.30, R * 1.02, R * 0.13, 0, 0, TAU);
+          ctx.fill();
         }
+        /* 대적점 */
+        ctx.globalAlpha = 0.5 * dim;
+        ctx.fillStyle = '#c4593a';
+        ctx.beginPath();
+        ctx.ellipse(x + R * 0.28, y + R * 0.34, R * 0.24, R * 0.13, -0.2, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (p.name === '화성') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, R, 0, TAU);
+        ctx.clip();
+        ctx.globalAlpha = 0.22 * dim;
+        ctx.fillStyle = '#6d2410';
+        ctx.beginPath();
+        ctx.ellipse(x - R * 0.3, y + R * 0.2, R * 0.45, R * 0.3, 0.4, 0, TAU);
+        ctx.fill();
         ctx.restore();
       }
       if (p.moon) {
@@ -1048,10 +1090,18 @@
         ctx.globalAlpha = 0.85 * dim;
         ctx.fillStyle = '#39a86b';
         ctx.beginPath();
-        ctx.ellipse(x - R * 0.25, y - R * 0.15, R * 0.42, R * 0.26, 0.5, 0, TAU);
+        ctx.ellipse(x - R * 0.28, y - R * 0.18, R * 0.46, R * 0.30, 0.5, 0, TAU);
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(x + R * 0.35, y + R * 0.35, R * 0.30, R * 0.20, -0.4, 0, TAU);
+        ctx.ellipse(x + R * 0.38, y + R * 0.34, R * 0.32, R * 0.22, -0.4, 0, TAU);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + R * 0.1, y + R * 0.62, R * 0.30, R * 0.16, 0.2, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 0.22 * dim;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(x - R * 0.1, y + R * 0.1, R * 0.55, R * 0.10, 0.6, 0, TAU);
         ctx.fill();
         ctx.restore();
       }
@@ -1179,6 +1229,7 @@
       ctx.fillStyle = '#000';
       ctx.fillRect(0, 0, W, H);
 
+      drawHaze(t * slow, dim);
       drawNebula(t * slow, dim);
       drawStars(t * (st.sleep ? 0.4 : 1), dim);
 

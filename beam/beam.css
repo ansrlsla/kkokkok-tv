@@ -26,7 +26,7 @@ button { font-family: inherit; }
 .stage { position: fixed; inset: 0; display: none; }
 .stage.on { display: block; }
 
-.stage canvas {
+.stage > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -114,12 +114,14 @@ button { font-family: inherit; }
 .hud__score i { font-size: .42em; color: #9fd6ff; font-style: normal; }
 
 .hud__mid {
-  flex: 1;
-  max-width: 420px;
+  position: absolute;
+  left: 50%;
+  top: max(18px, calc(env(safe-area-inset-top) + 8px));
+  transform: translateX(-50%);
+  width: min(420px, 42vw);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding-top: 6px;
 }
 .hud__bar {
   flex: 1;
