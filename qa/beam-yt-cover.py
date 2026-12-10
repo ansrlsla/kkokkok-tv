@@ -157,6 +157,53 @@ def click(pg, sel):
     pg.wait_for_timeout(450)
 
 
+
+def remote_test(b):
+    """폰 리모컨(?remote=1)의 🔄 면 내용 · 🖼 채움/원본 버튼이 빔 화면에 반영되는지"""
+    room = 'ytr%d' % (int(time.time()) % 99999)
+    ctx = b.new_context(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
+    beam = ctx.new_page()
+    beam.goto(BASE + '/beam/?mode=map&room=' + room, wait_until='load')
+    beam.wait_for_function('() => !!window.__beam')
+    beam.evaluate("v => { localStorage.setItem('beam.mapLayers', JSON.stringify(v));"
+                  "localStorage.setItem('beam.mapLayerActive','YT1'); }", layers())
+    beam.goto(BASE + '/beam/?mode=map&room=' + room, wait_until='load')
+    beam.wait_for_function('() => window.__beam.Map.layers().length === 1')
+    beam.wait_for_timeout(1400)
+
+    ctx2 = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    ph = ctx2.new_page()
+    ph.goto(BASE + '/beam/?remote=1&room=' + room, wait_until='load')
+    ph.wait_for_timeout(2200)
+    ph.evaluate('() => document.querySelector("#remote").classList.add("on")')
+    ok('리모컨: 🔄 면 내용 버튼 보임', ph.is_visible('#rmFaceRot'), ph.inner_text('#rmFaceRot'))
+    ph.click('#rmFaceRot')
+
+    def beam_state():
+        return beam.evaluate("() => ({rot: window.__beam.Map.rotOf(), fit: window.__beam.Map.fitOf()})")
+
+    got = beam_state()
+    for _ in range(24):
+        beam.wait_for_timeout(250)
+        got = beam_state()
+        if got['rot'] == 90:
+            break
+    ok('리모컨 🔄 → 빔 면 내용 90° 로', got['rot'] == 90, got)
+    ph.wait_for_timeout(800)
+    ok('리모컨 🔄 라벨이 90° 로', '90' in ph.inner_text('#rmFaceRot'), ph.inner_text('#rmFaceRot'))
+    ph.click('#rmFaceFit')
+    for _ in range(24):
+        beam.wait_for_timeout(250)
+        got = beam_state()
+        if got['fit'] == 'contain':
+            break
+    ok('리모컨 🖼 → 빔 면 원본(contain)', got['fit'] == 'contain', got)
+    ph.wait_for_timeout(800)
+    ok('리모컨 🖼 라벨이 "원본"으로', '원본' in ph.inner_text('#rmFaceFit'), ph.inner_text('#rmFaceFit'))
+    ctx.close()
+    ctx2.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'])
     ctx = b.new_context(viewport={'width': 1280, 'height': 800}, device_scale_factor=1)
@@ -171,7 +218,14 @@ with sync_playwright() as p:
 
     pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
     pg.on('console', on_console)
-    pg.on('response', lambda r: errs.append('http %d %s' % (r.status, r.url)) if r.status >= 400 else None)
+    def on_resp(r):
+        if r.status < 400:
+            return
+        u = r.url or ''
+        (yt_noise if ('youtube.com' in u or 'ytimg' in u or 'googlevideo' in u or 'googleapis' in u)
+         else errs).append('http %d %s' % (r.status, u))
+
+    pg.on('response', on_resp)
 
     url = BASE + '/beam/?mode=map&room=' + ROOM
     pg.goto(url, wait_until='load')
@@ -375,6 +429,8 @@ with sync_playwright() as p:
     ok('폰: 🔄·🖼 버튼이 보인다', pg2.evaluate("() => { const r = document.querySelector('#btnContentRot').getBoundingClientRect();"
                                         " const f = document.querySelector('#btnFit').getBoundingClientRect();"
                                         " return r.width > 10 && f.width > 10 && !document.querySelector('#btnFit').classList.contains('hidden'); }"))
+
+    remote_test(b)
 
     ok('콘솔·페이지 에러 0건', len(errs) == 0,
        '; '.join(errs[:4]) if errs else ('유튜브 iframe 자체 경고 %d건은 제외' % len(yt_noise)))

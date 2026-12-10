@@ -4168,6 +4168,22 @@
         }
       }
       if (now - (lastLocal.mapEdit || 0) > 1400) $('#tgMapEdit').classList.toggle('on', !!s.mapEdit);
+      /* 고른 면의 🔄 각도 · 🖼 채움/원본 — 빔 화면과 같은 값 */
+      var actL = null;
+      (s.mapLayers || []).forEach(function (x) { if (x.id === s.mapActive) actL = x; });
+      var frot = $('#rmFaceRot');
+      if (frot) {
+        frot.textContent = '🔄 면 내용 ' + ((actL && actL.rot) || 0) + '°';
+        frot.classList.toggle('on', !!(actL && actL.rot));
+      }
+      var ffit = $('#rmFaceFit');
+      if (ffit) {
+        var cf = !!(actL && (actL.content === 'yt' || actL.content === 'video'));
+        ffit.classList.toggle('hidden', !cf);
+        var isContain = !!(actL && actL.fit === 'contain');
+        ffit.textContent = isContain ? '🖼 원본' : '🖼 채움';
+        ffit.classList.toggle('on', isContain);
+      }
       var ynow = $('#rmYtNow');
       if (ynow) ynow.textContent = s.ytId
         ? '지금 영상: youtu.be/' + s.ytId
@@ -4296,6 +4312,9 @@
       if ($('#rmLayerDel')) $('#rmLayerDel').addEventListener('click', function () { sendCmd('map', { action: 'delLayer' }); });
       if ($('#rmPtAdd')) $('#rmPtAdd').addEventListener('click', function () { sendCmd('map', { action: 'addPt' }); });
       if ($('#rmPtDel')) $('#rmPtDel').addEventListener('click', function () { sendCmd('map', { action: 'delPt' }); });
+      /* 🔄 면 내용 회전 · 🖼 채움/원본 — 빔 화면 툴바와 같은 명령 */
+      if ($('#rmFaceRot')) $('#rmFaceRot').addEventListener('click', function () { sendCmd('map', { action: 'rot' }); });
+      if ($('#rmFaceFit')) $('#rmFaceFit').addEventListener('click', function () { sendCmd('map', { action: 'fit' }); });
       /* 회전·초기화 */
       $('#rmRot').addEventListener('click', function () {
         var cur = Sync.getState() ? Sync.getState().rot : 0;
