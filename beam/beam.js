@@ -448,12 +448,12 @@
       var th = theme();
       var cols = ['#ff5d5d', '#ffd166', '#5ee7a0', '#7ec8ff', '#c084fc'];
       gifts = [];
-      var spots = [-0.86, -0.44, 0.5, 0.9];
+      var spots = [-1.04, -0.68, 0.66, 1.02];
       for (var i = 0; i < spots.length; i++) {
-        var sz = geo.S * rnd(0.055, 0.085);
+        var sz = geo.S * rnd(0.055, 0.082);
         gifts.push({
           x: geo.cx + geo.halfW * spots[i],
-          y: geo.groundY - sz * 0.1,
+          y: geo.groundY + sz * 0.55,
           s: sz,
           c: cols[i % cols.length],
           ph: rnd(0, TAU),
@@ -539,12 +539,14 @@
       lg.addColorStop(1, rgba(theme().star, 0));
       ctx.fillStyle = lg;
       ctx.fillRect(cx - len, cy - 1, len * 2, 2);
-      var lg2 = ctx.createLinearGradient(cx, cy - len, cx, cy + len);
+      /* 세로 빛살은 위로만 길게, 아래는 짧게 */
+      var up = len * 1.15, dn = len * 0.45;
+      var lg2 = ctx.createLinearGradient(cx, cy - up, cx, cy + dn);
       lg2.addColorStop(0, rgba(theme().star, 0));
-      lg2.addColorStop(0.5, rgba(theme().star, 0.75));
+      lg2.addColorStop(up / (up + dn), rgba(theme().star, 0.7));
       lg2.addColorStop(1, rgba(theme().star, 0));
       ctx.fillStyle = lg2;
-      ctx.fillRect(cx - 1, cy - len, 2, len * 2);
+      ctx.fillRect(cx - 1, cy - up, 2, up + dn);
       ctx.restore();
     }
 
