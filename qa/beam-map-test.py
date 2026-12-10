@@ -20,6 +20,8 @@ WEBM = '/workspace/tmp/beam-video-test/reels.webm'
 MP4 = '/workspace/tmp/beam-video-test/clip.mp4'
 os.makedirs(OUT, exist_ok=True)
 CHROME = os.environ.get('CHROME_PATH', '/workspace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome')
+# 배포 페이지를 상대로 돌릴 때는 남의 방을 건드리지 않게 전용 방을 쓴다
+ROOM = os.environ.get('QA_ROOM', '')
 
 REPORT = []
 def ok(name, good, detail=''):
@@ -90,7 +92,7 @@ def run_view(br, w, h, tag):
     pg.on('console', lambda m: errs.append('[%s] %s' % (tag, m.text)) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append('[%s] pageerror: %s' % (tag, e)))
     pg.on('response', lambda r: net.append('%d %s' % (r.status, r.url)) if r.status >= 400 else None)
-    pg.goto(BASE + '/beam/?mode=map', wait_until='load')
+    pg.goto(BASE + '/beam/?mode=map' + (('&room=' + ROOM) if ROOM else ''), wait_until='load')
     pg.wait_for_function('() => !!window.__beam && window.__beam.st.mode === "map"')
 
     reveal(pg)
