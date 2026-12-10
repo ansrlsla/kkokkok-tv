@@ -925,22 +925,22 @@
       }
       /* 은하수 띠 */
       band = [];
-      var bn = Math.round((W * H) / 2600);
+      var bn = Math.round((W * H) / 2000);
       for (var j = 0; j < bn; j++) {
         var u = Math.random();
         var bx = lerp(W * 0.04, W * 0.96, u) + rnd(-W * 0.05, W * 0.05);
-        var by = lerp(H * 0.06, H * 0.94, u) + rnd(-H * 0.16, H * 0.16);
-        band.push({ x: bx, y: by, r: rnd(0.3, 0.9), a: rnd(0.12, 0.55), ph: rnd(0, TAU) });
+        var by = lerp(H * 0.06, H * 0.94, u) + rnd(-H * 0.11, H * 0.11);
+        band.push({ x: bx, y: by, r: rnd(0.3, 0.9), a: rnd(0.22, 0.8), ph: rnd(0, TAU) });
       }
       /* 성운 덩어리 — 깊고 몽환적인 색 */
       nebula = [
-        { x: 0.24, y: 0.30, r: 0.48, c: '#6b3fd4', a: 0.34, sp: 0.11 },
-        { x: 0.70, y: 0.20, r: 0.40, c: '#2a6fd4', a: 0.28, sp: 0.09 },
-        { x: 0.52, y: 0.62, r: 0.55, c: '#9b2fb0', a: 0.26, sp: 0.07 },
-        { x: 0.86, y: 0.70, r: 0.38, c: '#148aa8', a: 0.24, sp: 0.13 },
-        { x: 0.10, y: 0.76, r: 0.34, c: '#3f5fd0', a: 0.24, sp: 0.10 },
-        { x: 0.44, y: 0.16, r: 0.26, c: '#c05fd8', a: 0.20, sp: 0.15 },
-        { x: 0.62, y: 0.86, r: 0.30, c: '#1f5fbf', a: 0.18, sp: 0.12 }
+        { x: 0.24, y: 0.30, r: 0.48, c: '#6b3fd4', a: 0.46, sp: 0.11 },
+        { x: 0.70, y: 0.20, r: 0.40, c: '#2a6fd4', a: 0.38, sp: 0.09 },
+        { x: 0.52, y: 0.62, r: 0.55, c: '#9b2fb0', a: 0.36, sp: 0.07 },
+        { x: 0.86, y: 0.70, r: 0.38, c: '#148aa8', a: 0.34, sp: 0.13 },
+        { x: 0.10, y: 0.76, r: 0.34, c: '#3f5fd0', a: 0.34, sp: 0.10 },
+        { x: 0.44, y: 0.16, r: 0.26, c: '#c05fd8', a: 0.28, sp: 0.15 },
+        { x: 0.62, y: 0.86, r: 0.30, c: '#1f5fbf', a: 0.26, sp: 0.12 }
       ];
       planets = PLANETS.map(function (p) { return Object.assign({}, p, { ang: p.ph }); });
       built = true;
@@ -978,12 +978,12 @@
       ctx.globalCompositeOperation = 'lighter';
       ctx.translate(W * 0.5, H * 0.5);
       ctx.rotate(ang);
-      var hh = S * (0.17 + 0.012 * Math.sin(t * 0.25));
+      var hh = S * (0.10 + 0.01 * Math.sin(t * 0.25));
       var g = ctx.createLinearGradient(0, -hh, 0, hh);
       g.addColorStop(0, 'rgba(120,150,255,0)');
-      g.addColorStop(0.42, 'rgba(170,190,255,' + (0.055 * dim) + ')');
-      g.addColorStop(0.5, 'rgba(225,235,255,' + (0.085 * dim) + ')');
-      g.addColorStop(0.58, 'rgba(170,190,255,' + (0.055 * dim) + ')');
+      g.addColorStop(0.42, 'rgba(170,190,255,' + (0.08 * dim) + ')');
+      g.addColorStop(0.5, 'rgba(225,235,255,' + (0.16 * dim) + ')');
+      g.addColorStop(0.58, 'rgba(170,190,255,' + (0.08 * dim) + ')');
       g.addColorStop(1, 'rgba(120,150,255,0)');
       ctx.fillStyle = g;
       ctx.fillRect(-len, -hh, len * 2, hh * 2);
@@ -1014,7 +1014,7 @@
     function drawPlanet(p, x, y, R, dim, t) {
       ctx.save();
       /* 빛무리 */
-      drawGlow(ctx, p.c1, x, y, R * 2.6, 0.28 * dim);
+      drawGlow(ctx, p.c1, x, y, R * 2.6, 0.36 * dim);
 
       if (p.ring) {
         ctx.save();
@@ -1305,13 +1305,13 @@
 
     var KINDS = [
       { ch: '⭐', glow: '#ffd166', w: 4 },
+      { ball: true, glow: '#ff6b6b', w: 4 },
       { ch: '👽', glow: '#7dffa8', w: 3 },
       { ch: '🌈', glow: '#8bf6ff', w: 2 },
       { ch: '🥚', glow: '#c9a7ff', w: 2 },
       { ch: '🎁', glow: '#ff9ae0', w: 2 },
       { ch: '👻', glow: '#b7e4ff', w: 2 },
-      { ch: '🦖', glow: '#9dff9d', w: 2 },
-      { ch: '⚽', glow: '#ffffff', w: 2 }
+      { ch: '🦖', glow: '#9dff9d', w: 2 }
     ];
 
     /* ---------------- 소리 (Web Audio, 외부 파일 없음) ---------------- */
@@ -1596,6 +1596,46 @@
     }
 
     /* ---------------- 그리기 ---------------- */
+    function drawPokeball(x, y, r) {
+      ctx.save();
+      /* 위쪽 빨강 */
+      var g1 = ctx.createLinearGradient(x - r, y - r, x + r, y);
+      g1.addColorStop(0, '#ff6a5e');
+      g1.addColorStop(1, '#c11f1f');
+      ctx.beginPath();
+      ctx.arc(x, y, r, Math.PI, 0);
+      ctx.fillStyle = g1;
+      ctx.fill();
+      /* 아래쪽 흰색 */
+      var g2 = ctx.createLinearGradient(x - r, y, x + r, y + r);
+      g2.addColorStop(0, '#ffffff');
+      g2.addColorStop(1, '#c9cfdd');
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI);
+      ctx.fillStyle = g2;
+      ctx.fill();
+      /* 검정 테두리와 띠 */
+      ctx.strokeStyle = '#12151c';
+      ctx.lineWidth = Math.max(2, r * 0.13);
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.stroke();
+      /* 가운데 버튼 */
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.31, 0, TAU);
+      ctx.fillStyle = '#12151c';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.19, 0, TAU);
+      ctx.fillStyle = '#f5f7fb';
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawTarget(tg, now) {
       var el = now - tg.born;
       var p = el / tg.life;
@@ -1618,10 +1658,13 @@
       ctx.lineWidth = Math.max(2, R * 0.07);
       ctx.stroke();
       /* 이모지 */
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = Math.round(R * 1.55) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
-      ctx.fillText(tg.kind.ch, tg.x, y);
+      if (tg.kind.ball) drawPokeball(tg.x, y, R * 0.86);
+      else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = Math.round(R * 1.55) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+        ctx.fillText(tg.kind.ch, tg.x, y);
+      }
       ctx.restore();
       return true;
     }
