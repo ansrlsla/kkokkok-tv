@@ -1902,7 +1902,7 @@
       qr.addData(url);
       qr.make();
       var n = qr.getModuleCount();
-      var pad = 2;
+      var pad = 4;
       var size = 300;
       var cell = Math.max(1, Math.floor(size / (n + pad * 2)));
       var total = cell * (n + pad * 2);
