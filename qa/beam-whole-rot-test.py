@@ -61,6 +61,7 @@ def gray_box(png, box):
     return {'w': round(w, 1), 'h': round(h, 1), 'ratio': round(w / h, 3)}
 
 
+VID = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'asset-quad.mp4')
 HELPERS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'beam-whole-rot-test-helpers.js')).read()
 
 def ang_delta(a, b):
@@ -208,7 +209,7 @@ with sync_playwright() as p:
     # ---------- 5) 🎬 내 영상 — 세로 꽉 찬 상태(rot 90)에서 통째로 ----------
     pg.evaluate("() => { const M = window.__beam.Map, L = M.layers()[0]; L.corners = %s; L.poly = [0,1,2,3]; L.rot = 0; M.setContent('video'); M.enter(); }" % json.dumps(portrait))
     pg.wait_for_timeout(400)
-    pg.set_input_files('#vidFile', '/workspace/drafts/test-quad3.mp4')
+    pg.set_input_files('#vidFile', VID)
     pg.wait_for_timeout(2200)
     tap(pg, '#btnContentRot')          # 세로로 가득 차게 (사용자가 맞춰 둔 상태)
     pg.wait_for_timeout(900)
