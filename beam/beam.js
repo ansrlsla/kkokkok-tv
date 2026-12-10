@@ -375,12 +375,12 @@
       bulbs = [];
       orns = [];
 
-      var n = 5;
+      var n = 6;
       for (var i = 0; i < n; i++) {
-        var by = groundY - HT * 0.155 * i;
-        var hw = halfW * (1 - 0.155 * i);
-        var h = HT * 0.42;
-        tiers.push({ cx: cx, by: by, hw: hw, h: h, top: by - h });
+        var by = groundY - HT * 0.135 * i;
+        var hw = halfW * (1 - 0.145 * i);
+        var h = HT * 0.36;
+        tiers.push({ cx: cx, by: by, hw: hw, h: h, top: by - h, i: i });
 
         /* 가지 사이사이 전구: 양쪽 경사면 */
         var side;
@@ -436,7 +436,7 @@
       return {
         x: rnd(-40, W + 40),
         y: anywhere ? rnd(0, H) : rnd(-60, -6),
-        r: rnd(0.7, 2.6) * Math.max(0.8, Math.min(W, H) / 900),
+        r: rnd(0.6, 1.9) * Math.max(0.8, Math.min(W, H) / 900),
         vy: rnd(9, 30),
         vx: rnd(-7, 7),
         ph: rnd(0, TAU),
@@ -476,27 +476,27 @@
     function tierPath(cx, top, hw, h) {
       ctx.beginPath();
       ctx.moveTo(cx, top);
-      ctx.quadraticCurveTo(cx + hw * 0.52, top + h * 0.58, cx + hw, top + h);
-      var n = 3, step = (hw * 2) / n;
+      ctx.quadraticCurveTo(cx + hw * 0.5, top + h * 0.6, cx + hw, top + h);
+      var n = 5, step = (hw * 2) / n;
       for (var i = 0; i < n; i++) {
         var xa = cx + hw - i * step;
         var xb = xa - step;
-        ctx.quadraticCurveTo((xa + xb) / 2, top + h + h * 0.14, xb, top + h);
+        ctx.quadraticCurveTo((xa + xb) / 2, top + h + h * 0.09, xb, top + h);
       }
-      ctx.quadraticCurveTo(cx - hw * 0.52, top + h * 0.58, cx, top);
+      ctx.quadraticCurveTo(cx - hw * 0.5, top + h * 0.6, cx, top);
       ctx.closePath();
     }
 
     function drawTrunk() {
-      var g = geo, w = g.HT * 0.085, h = g.HT * 0.13;
-      var x = g.cx - w / 2, y = g.groundY - h * 0.35;
+      var g = geo, w = g.HT * 0.075, h = g.HT * 0.115;
+      var x = g.cx - w / 2, y = g.groundY - h * 0.9;
       var grd = ctx.createLinearGradient(x, 0, x + w, 0);
-      grd.addColorStop(0, '#3a2317');
-      grd.addColorStop(0.45, '#5a3722');
-      grd.addColorStop(1, '#2a180f');
+      grd.addColorStop(0, '#2a180f');
+      grd.addColorStop(0.4, '#472a18');
+      grd.addColorStop(1, '#180d07');
       ctx.fillStyle = grd;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, w, h, w * 0.35);
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, w * 0.3);
       else ctx.rect(x, y, w, h);
       ctx.fill();
     }
@@ -618,8 +618,8 @@
         f.y += f.vy * dt;
         f.x += (f.vx + Math.sin(f.y * 0.012 + f.ph) * 12) * dt;
         if (f.y > H + 20 || f.x < -60 || f.x > W + 60) { flakes[i] = newFlake(false); continue; }
-        ctx.globalAlpha = f.a;
-        var r = f.r * 2.4;
+        ctx.globalAlpha = f.a * (0.7 + 0.3 * Math.sin(f.y * 0.02 + f.ph));
+        var r = f.r * 3.2;
         ctx.drawImage(sp, f.x - r, f.y - r, r * 2, r * 2);
       }
       ctx.restore();
@@ -868,8 +868,8 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, W, H);
 
-      drawTreeBody(t);
       drawTrunk();
+      drawTreeBody(t);
       drawOrnaments(t);
       drawLights(t);
       drawStar(t);
@@ -2066,6 +2066,12 @@
     /* 폰 리모컨 패널은 빔 화면에서 쓰지 않지만, QR 화면에서 열 수 있게 해 둔다 */
     $('#remote').classList.remove('on');
   }
+
+  /**/
+  /* 디버깅·점검용 손잡이 (앱 동작에는 영향 없음) */
+  window.__beam = { st: st, game: game, setMode: setMode, Tree: Tree, Space: Space, Game: Game, Sync: Sync, errors: [] };
+  window.addEventListener('error', function (e) { window.__beam.errors.push(String((e && e.message) || e)); });
+  window.addEventListener('unhandledrejection', function (e) { window.__beam.errors.push('rejection: ' + String(e && e.reason)); });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
