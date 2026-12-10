@@ -2841,9 +2841,10 @@
         var g = L.ctx;
         g.setTransform(ldpr, 0, 0, ldpr, 0, 0);
         g.clearRect(0, 0, lf.w, lf.h);
-        if (L.content === 'yt') continue;      /* 유튜브는 iframe 이 직접 그린다 */
         g.fillStyle = '#000';
         g.fillRect(0, 0, lf.w, lf.h);
+        /* 유튜브 면은 iframe 이 직접 그린다 — 캔버스는 검정으로만 두어 아래 면이 비치지 않게 */
+        if (L.content === 'yt') continue;
         drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
       }
 
