@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="beam.css?v=11">
+<link rel="stylesheet" href="beam.css?v=12">
 </head>
 <body>
 
@@ -24,26 +24,42 @@
   <canvas id="cSpace"></canvas>
 </section>
 
-<!-- ======================= 빔 화면: 네 모서리 매핑 ======================= -->
-<section class="stage" id="stageMap" aria-label="네 모서리 매핑">
-  <canvas id="cMapContent" class="mapcast"></canvas>
-  <div class="ytwrap" id="ytWrap">
-    <iframe id="ytFrame" title="유튜브 영상" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-  </div>
+<!-- ======================= 빔 화면: 매핑 (멀티 레이어) ======================= -->
+<section class="stage" id="stageMap" aria-label="멀티 매핑">
+  <div class="maplayers" id="mapLayers"></div>
   <canvas id="cMapGui"></canvas>
 
-  <div class="toolsbar" id="mapTools">
-    <button class="tbtn on" id="btnMapEdit">✅ 맞춤</button>
+  <div class="toolsbar toolsbar--map" id="mapTools">    <div class="tgroup">
+      <button class="tbtn on" id="btnMapEdit">✅ 맞춤</button>
+    </div>
     <span class="toolsbar__sep"></span>
-    <button class="tbtn" data-mapc="tree">🎄 트리</button>
-    <button class="tbtn" data-mapc="eye">👾 눈알</button>
-    <button class="tbtn" data-mapc="fire">🔥 벽난로</button>
-    <button class="tbtn" data-mapc="wave">🌊 물결</button>
+    <div class="tgroup">
+      <button class="tbtn" id="btnLayerAdd" title="매핑 면 추가">＋ 면</button>
+      <span class="lchips" id="mapLayerChips"></span>
+      <button class="tbtn tbtn--mini" id="btnLayerUp" title="앞으로">▲</button>
+      <button class="tbtn tbtn--mini" id="btnLayerDown" title="뒤로">▼</button>
+      <button class="tbtn tbtn--mini" id="btnLayerEye" title="보이기/숨기기">👁</button>
+      <button class="tbtn tbtn--mini" id="btnLayerDel" title="면 삭제">🗑</button>
+    </div>
     <span class="toolsbar__sep"></span>
-    <button class="tbtn" data-mapc="yt">📺 유튜브</button>
-    <button class="tbtn" id="btnYtLink">🔗 링크</button>
-    <button class="tbtn" id="btnMapReset">↩️ 모서리</button>
+    <div class="tgroup">
+      <button class="tbtn" data-mapc="tree">🎄 <span>트리</span></button>
+      <button class="tbtn" data-mapc="space">🌌 <span>우주</span></button>
+      <button class="tbtn" data-mapc="eye">👾 <span>눈알</span></button>
+      <button class="tbtn" data-mapc="fire">🔥 <span>벽난로</span></button>
+      <button class="tbtn" data-mapc="wave">🌊 <span>물결</span></button>
+      <button class="tbtn" data-mapc="yt">📺 <span>유튜브</span></button>
+      <button class="tbtn" id="btnYtLink" title="유튜브 링크">🔗</button>
+    </div>
+    <span class="toolsbar__sep"></span>
+    <div class="tgroup">
+      <button class="tbtn" id="btnPtAdd" title="꼭짓점 추가">＋ 점</button>
+      <button class="tbtn" id="btnPtDel" title="꼭짓점 삭제">− 점</button>
+      <span class="tcount" id="mapPtCount"></span>
+      <button class="tbtn" id="btnMapReset" title="이 면 처음 모양으로">↩️ 모양</button>
+    </div>
   </div>
+  <div class="toast" id="mapToast"></div>
 </section>
 
 <!-- ======================= 빔 화면: 모션 놀이 ======================= -->
@@ -177,9 +193,15 @@
 
   <!-- 매핑 -->
   <div class="rm-card" id="cardMap">
-    <div class="rm-card__title">네 모서리 매핑</div>
+    <div class="rm-card__title">멀티 매핑</div>
+    <div class="rm-layers" id="rmLayers"></div>
+    <div class="rm-actions">
+      <button class="act" id="rmLayerAdd">＋ 면 추가</button>
+      <button class="act" id="rmLayerDel">🗑 면 삭제</button>
+    </div>
     <div class="rm-seg" id="mapSeg">
       <button data-mapc="tree" class="on">🎄 트리</button>
+      <button data-mapc="space">🌌 우주</button>
       <button data-mapc="eye">👾 눈알</button>
       <button data-mapc="fire">🔥 벽난로</button>
       <button data-mapc="wave">🌊 물결</button>
@@ -189,12 +211,16 @@
       <input type="url" id="ytUrl" inputmode="url" autocomplete="off" placeholder="유튜브 링크 (youtu.be/…)">
       <button class="act" id="rmYtGo">▶ 열기</button>
     </div>
-    <div class="rm-note" id="rmYtNow">유튜브 링크를 넣으면 빔 화면 틀 안에 그대로 재생돼요.</div>
+    <div class="rm-note" id="rmYtNow">유튜브 링크를 넣으면 고른 면 안에 그대로 재생돼요.</div>
+    <div class="rm-actions">
+      <button class="act" id="rmPtAdd">＋ 점 추가</button>
+      <button class="act" id="rmPtDel">− 점 삭제</button>
+    </div>
     <div class="rm-toggles">
-      <button class="tog on" id="tgMapEdit"><b>🎯 모서리 맞추기</b><span>빔 화면 모서리를 직접 끌어도 돼요</span></button>
+      <button class="tog on" id="tgMapEdit"><b>🎯 꼭짓점 맞추기</b><span>빔 화면 꼭짓점을 직접 끌어도 돼요</span></button>
     </div>
     <div class="rm-actions">
-      <button class="act act--wide" id="rmMapReset">↩️ 네 모서리 처음으로</button>
+      <button class="act act--wide" id="rmMapReset">↩️ 이 면 처음 모양으로</button>
     </div>
   </div>
 
@@ -226,6 +252,6 @@
 </nav>
 
 <script src="vendor/qrcode.js?v=7"></script>
-<script src="beam.js?v=11"></script>
+<script src="beam.js?v=12"></script>
 </body>
 </html>

@@ -37,40 +37,129 @@ button { font-family: inherit; }
   touch-action: none;
 }
 
-/* ------------------------------------------------------------------ 네 모서리 매핑 */
+/* ------------------------------------------------------------------ 멀티 매핑 */
 #stageMap { background: #000; }
 
-#cMapContent {
-  transform-origin: 0 0 !important;
+#mapLayers { position: absolute; inset: 0; overflow: hidden; }
+
+/* 한 면 = 콘텐츠 캔버스 + (유튜브일 때) iframe. transform 과 clip-path 를 함께 받는다.
+   clip-path 는 요소의 로컬 좌표에 먼저 적용된 뒤 원근 변환이 걸리므로
+   다각형 모양 그대로 원근이 왜곡된 채 잘린다. */
+.maplayer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
   will-change: transform;
-  transition: opacity .4s ease;
+  pointer-events: none;
+  transition: opacity .35s ease;
   opacity: 1;
 }
-#stageMap.editing #cMapContent { opacity: .48; }
+.maplayer.is-editing { opacity: .42; }
+.maplayer.is-editing.is-active { opacity: .62; }
+.maplayer.is-off { display: none; }
 
-#cMapGui { pointer-events: none; z-index: 3; }
-#stageMap.editing #cMapGui { pointer-events: auto; cursor: crosshair; }
+.maplayer__cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 
-/* 📺 유튜브 임베드 — 네 모서리 틀에 그대로 얹힌다 */
-.ytwrap {
+/* 📺 유튜브 임베드 — 그 면의 다각형·원근 안에 그대로 얹힌다 */
+.maplayer__yt {
   position: absolute;
   inset: 0;
   display: none;
-  transform-origin: 0 0 !important;
-  will-change: transform;
   background: #000;
-  z-index: 2;
-  transition: opacity .4s ease;
 }
-.ytwrap.on { display: block; }
-#stageMap.editing .ytwrap { pointer-events: none; opacity: .45; }
-#ytFrame {
+.maplayer__yt.on { display: block; }
+.maplayer__ytf {
   width: 100%;
   height: 100%;
   border: 0;
   display: block;
   background: #000;
+  pointer-events: none;
 }
+
+#cMapGui { pointer-events: none; z-index: 30; }
+#stageMap.editing #cMapGui { pointer-events: auto; cursor: crosshair; }
+
+/* 매핑 도구 막대 — 묶음 단위로 접히게 */
+.toolsbar--map { gap: 5px; }
+.tgroup {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+.tcount {
+  font-size: 12px;
+  color: #9dd8f5;
+  min-width: 26px;
+  text-align: center;
+  letter-spacing: -.2px;
+}
+.lchips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.lchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .05);
+  color: #cfe9ff;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.lchip i {
+  font-style: normal;
+  font-size: 10px;
+  opacity: .75;
+}
+.lchip em {
+  font-style: normal;
+  font-size: 10px;
+  color: #ffcf7a;
+}
+.lchip.on {
+  background: rgba(110, 200, 255, .3);
+  border-color: rgba(150, 228, 255, .7);
+  color: #f0fcff;
+  box-shadow: 0 0 0 1px rgba(120, 226, 255, .25) inset;
+}
+.lchip.off { opacity: .45; }
+.tbtn--mini { padding: 7px 9px; font-size: 12px; }
+
+/* 폰 리모컨 — 면 고르기 */
+.rm-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.rm-layers .lay {
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(255, 255, 255, .05);
+  color: #d8ecff;
+  font: inherit;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.rm-layers .lay.on {
+  background: rgba(110, 200, 255, .3);
+  border-color: rgba(150, 228, 255, .7);
+  color: #f2fdff;
+}
+.rm-layers .lay.off { opacity: .45; }
+.rm-layers .empty { font-size: 12px; color: #8ba6bd; }
 
 /* 모드 도구 막대 (매핑·놀이 공통 모양) */
 .toolsbar {
@@ -607,6 +696,17 @@ input[type="range"]::-moz-range-thumb {
   .toolsbar { gap: 4px; padding: 5px; }
   .toolsbar .tbtn { font-size: 12px; padding: 7px 10px; }
   .toolsbar__sep { display: none; }
+}
+
+/* 폰 세로처럼 툭은 화면 — 매핑 도구를 더 작게, 묶음마다 한 줄씩 */
+@media (max-width: 520px) {
+  .toolsbar--map { flex-direction: column; align-items: stretch; width: 96vw; gap: 4px; }
+  .toolsbar--map .tgroup { width: 100%; gap: 4px; }
+  .toolsbar--map .tbtn { padding: 6px 8px; font-size: 11.5px; }
+  .toolsbar--map .tbtn--mini { padding: 6px 7px; }
+  .toolsbar--map [data-mapc] span { display: none; }   /* 좀은 화면에선 그림만 */
+  .lchip { padding: 5px 6px; font-size: 11px; }
+  .tcount { font-size: 11px; min-width: 22px; }
 }
 
 @media (max-width: 380px) {

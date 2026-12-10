@@ -275,6 +275,7 @@
       game: { running: game.running, score: game.score, best: game.best, left: Math.round(game.left) },
       mapContent: Map.content(), mapEdit: Map.isEditing(),
       mapPts: Map.points(), ytUrl: Map.ytUrl(), ytId: Map.ytId(),
+      mapLayers: Map.summary(), mapActive: Map.activeId(),
       ts: Date.now()
     };
   }
@@ -299,6 +300,7 @@
       if (typeof d.sound === 'boolean') st.sound = d.sound;
       if (typeof d.mapContent === 'string') Map.setContent(d.mapContent, true);
       if (typeof d.mapEdit === 'boolean') Map.setEdit(d.mapEdit, true);
+      if (typeof d.mapActive === 'string' && d.mapActive) Map.selectLayer(d.mapActive, true);
       if (typeof d.ytUrl === 'string' && d.ytUrl) Map.setYouTube(d.ytUrl, true);
       if (d.mode) setMode(d.mode, true);
       applyTransform();
@@ -327,7 +329,7 @@
       if (typeof d.url === 'string' && d.url) Map.setYouTube(d.url, true);
       else if (typeof d.content === 'string') Map.setContent(d.content, true);
       else if (typeof d.edit === 'boolean') Map.setEdit(d.edit, true);
-      if (d.action === 'reset') Map.resetCorners(true);
+      else if (d.action) Map.cmd(d);
       Sync.publish(snapshot(), true);
       return;
     }
@@ -1497,6 +1499,17 @@
     function draw(now, dt) {
       var f = fit(cv);
       W = f.w; H = f.h;
+      render(now, dt);
+    }
+
+    /* 매핑 면(레이어)에 같은 우주를 그려 넣을 때 쓴다 — ctx·크기만 잠깐 바꿔 끼운다 */
+    function renderTo(g, w, h, now, dt) {
+      var oc = ctx, oW = W, oH = H, oS = S;
+      ctx = g; W = w; H = h; S = Math.min(w, h);
+      try { render(now, dt); } finally { ctx = oc; W = oW; H = oH; S = oS; }
+    }
+
+    function render(now, dt) {
       if (!built || Math.abs(S - Math.min(W, H)) > 1) build();
 
       var t = now / 1000;
@@ -1532,6 +1545,7 @@
 
     return {
       draw: draw,
+      renderTo: renderTo,
       rebuild: function () { built = false; build(); },
       rocket: function () { rocketFx = { age: 0, life: 4.2 }; },
       shower: function () { showerUntil = performance.now() + 4200; },
@@ -1540,59 +1554,171 @@
   })();
 
   /* ==========================================================================
-     6. 🎃 네 모서리 매핑 (Corner-Pin Projection Mapping)
+     6. 🎃 멀티 매핑 (Multi-Layer · N점 다각형 Projection Mapping)
      --------------------------------------------------------------------------
-     · 검정 화면 위 꼭짓점 4개를 끌어 소파 앞면·문·액자 같은 사각형 면에 맞춘다.
-     · 콘텐츠는 캔버스 한 장에만 그리고, CSS matrix3d(호모그래피)로 그 사각형에
-       꽉 차게 투영한다 — 픽셀 메시를 쪼개지 않아도 GPU가 원근을 처리한다.
-     · 꼭짓점·콘텐츠·격자 표시 여부는 localStorage 에 남는다.
+     · 한 화면에 매핑 면(레이어)을 여러 개 띄운다. 면마다 콘텐츠·꼭짓점·
+       보이기·앞뒤 순서를 따로 가진다. (localStorage 에 전부 저장)
+     · 면마다 4개 코너핀의 호모그래피(CSS matrix3d)로 원근을 잡고,
+       꼭짓점을 더하면 그 윤곽대로 clip-path 다각형으로 잘라 낸다.
+       clip-path 는 요소의 로컬 좌표에 먼저 적용된 뒤 원근 변환이 걸리므로
+       Canvas 콘텐츠는 물론 📺 유튜브 iframe 까지 같은 다각형으로 깔끔히 잘린다.
+     · 편집 중에는 고른 면만 격자·손잡이가 밝게 뜨고, 다른 면은 반투명 테두리.
      ========================================================================== */
   var Map = (function () {
-    var cvC = $('#cMapContent');
+    var root = $('#mapLayers');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'mapLayers';
+      var stg = $('#stageMap');
+      if (stg) stg.insertBefore(root, stg.firstChild);
+    }
     var cvG = $('#cMapGui');
-    var ctxC = cvC.getContext('2d');
     var ctxG = cvG.getContext('2d');
-    var ytWrap = $('#ytWrap');
-    var ytFrame = $('#ytFrame');
-    var W = 0, H = 0, S = 0, tNow = 0;
 
-    var DEFAULT_PTS = [[0.10, 0.15], [0.90, 0.15], [0.90, 0.85], [0.10, 0.85]];
-    var pts = loadPts();
-    var content = LS.get('mapContent', 'eye');
-    if (['eye', 'fire', 'wave', 'tree', 'yt'].indexOf(content) < 0) content = 'eye';
+    var W = 0, H = 0, S = 0, tNow = 0, guiOn = false;
+    var MAX_LAYERS = 6, MAX_PTS = 24;
+    var DEF = [[0.10, 0.15], [0.90, 0.15], [0.90, 0.85], [0.10, 0.85]];
+    var CN = ['TL', 'TR', 'BR', 'BL'];
+    var CUV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    var CONTENTS = ['tree', 'space', 'eye', 'fire', 'wave', 'yt'];
+    var EMOJI = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺' };
+    var NAME = { tree: '트리', space: '우주', eye: '눈알', fire: '벽난로', wave: '물결', yt: '유튜브' };
+
+    var layers = [], active = null;
     var edit = LS.get('mapEdit', true) !== false;
-    var drag = -1, hoverIdx = -1, guiOn = false;
-    var ytUrl = LS.get('ytUrl', '');
-    var ytId = LS.get('ytId', '');
+    var drag = null, hover = null, press = null;
+    var lastTap = 0, lastTapPt = [0, 0], pressTimer = null;
+    var dirty = true;
 
-    /* 눈 연출 상태 */
+    /* ---- 눈 연출 상태 (면이 여러 개여도 같은 리듬으로 깜빡인다) ---- */
     var lookX = 0, lookY = 0, lookTX = 0, lookTY = 0, lookAt = 0;
     var blinkAt = -1, nextBlink = 0, winkUntil = 0, frownUntil = 0, moodAt = 0;
-
-    /* 벽난로 불씨 */
     var embers = [];
 
-    function loadPts() {
-      var p = LS.get('mapPts', null);
-      if (p && p.length === 4) {
-        var out = [], ok = true;
-        for (var i = 0; i < 4; i++) {
-          var x = +p[i][0], y = +p[i][1];
-          if (!isFinite(x) || !isFinite(y)) { ok = false; break; }
-          out.push([clamp(x, -0.3, 1.3), clamp(y, -0.3, 1.3)]);
+    /* ===================== 레이어 만들기 · 저장 ===================== */
+    function uid() {
+      return 'L' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 5);
+    }
+    function num(v, d) { v = +v; return isFinite(v) ? v : d; }
+
+    function normCorners(src) {
+      var out = [], i;
+      if (src && src.length === 4) {
+        for (i = 0; i < 4; i++) {
+          var q = src[i] || [];
+          out.push([clamp(num(q[0], DEF[i][0]), -0.3, 1.3), clamp(num(q[1], DEF[i][1]), -0.3, 1.3)]);
         }
-        if (ok) return out;
+        return out;
       }
-      return DEFAULT_PTS.map(function (q) { return [q[0], q[1]]; });
+      for (i = 0; i < 4; i++) out.push([DEF[i][0], DEF[i][1]]);
+      return out;
     }
 
-    function savePts() { LS.set('mapPts', pts.map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4)]; })); }
+    /* 다각형: 코너는 0~3 번호, 추가 꼭짓점은 [u,v] — 코너 4개는 반드시 남는다 */
+    function normPoly(src) {
+      var ok = !!(src && src.length >= 4 && src.length <= MAX_PTS);
+      var seen = {}, out = [], i;
+      if (ok) {
+        for (i = 0; i < src.length; i++) {
+          var it = src[i];
+          if (typeof it === 'number') {
+            var k = Math.round(it);
+            if (k < 0 || k > 3 || seen[k]) { ok = false; break; }
+            seen[k] = true; out.push(k);
+          } else if (it && it.length === 2) {
+            var u = num(it[0], NaN), v = num(it[1], NaN);
+            if (!isFinite(u) || !isFinite(v)) { ok = false; break; }
+            out.push([clamp(u, -1.5, 2.5), clamp(v, -1.5, 2.5)]);
+          } else { ok = false; break; }
+        }
+      }
+      if (!ok || !seen[0] || !seen[1] || !seen[2] || !seen[3]) return [0, 1, 2, 3];
+      return out;
+    }
 
+    function buildEl(L) {
+      var el = document.createElement('div');
+      el.className = 'maplayer';
+      el.setAttribute('data-id', L.id);
+
+      var cv = document.createElement('canvas');
+      cv.className = 'maplayer__cv';
+
+      var ytw = document.createElement('div');
+      ytw.className = 'maplayer__yt';
+      var ytf = document.createElement('iframe');
+      ytf.className = 'maplayer__ytf';
+      ytf.setAttribute('title', '유튜브 영상');
+      ytf.setAttribute('frameborder', '0');
+      ytf.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+      ytf.setAttribute('allowfullscreen', '');
+      ytw.appendChild(ytf);
+
+      el.appendChild(cv);
+      el.appendChild(ytw);
+      root.appendChild(el);
+
+      L.el = el; L.cv = cv; L.ctx = cv.getContext('2d'); L.ytw = ytw; L.ytf = ytf;
+      return L;
+    }
+
+    function makeLayer(seed) {
+      seed = seed || {};
+      var L = {
+        id: (seed.id && /^[A-Za-z0-9_-]{2,24}$/.test(String(seed.id))) ? String(seed.id) : uid(),
+        content: CONTENTS.indexOf(seed.content) >= 0 ? seed.content : 'eye',
+        visible: seed.visible !== false,
+        corners: normCorners(seed.corners),
+        poly: normPoly(seed.poly),
+        ytId: typeof seed.ytId === 'string' ? seed.ytId : '',
+        ytUrl: typeof seed.ytUrl === 'string' ? seed.ytUrl : ''
+      };
+      if (L.content === 'yt' && !L.ytId) L.content = 'eye';
+      buildEl(L);
+      return L;
+    }
+
+    function loadLayers() {
+      var raw = LS.get('mapLayers', null), out = [], i;
+      if (raw && raw.length) {
+        for (i = 0; i < raw.length && i < MAX_LAYERS; i++) out.push(makeLayer(raw[i]));
+      }
+      if (!out.length) {
+        /* 예전 단일 면(mapPts/mapContent/ytId) 저장값을 1번 면으로 물려받는다 */
+        out.push(makeLayer({
+          content: LS.get('mapContent', 'eye'),
+          corners: LS.get('mapPts', null),
+          ytId: LS.get('ytId', ''),
+          ytUrl: LS.get('ytUrl', '')
+        }));
+      }
+      return out;
+    }
+
+    function saveLayers() {
+      LS.set('mapLayers', layers.map(function (L) {
+        return {
+          id: L.id, content: L.content, visible: !!L.visible,
+          corners: L.corners.map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4)]; }),
+          poly: L.poly.map(function (it) { return typeof it === 'number' ? it : [+it[0].toFixed(4), +it[1].toFixed(4)]; }),
+          ytId: L.ytId || '', ytUrl: L.ytUrl || ''
+        };
+      }));
+      LS.set('mapLayerActive', active ? active.id : '');
+      LS.set('mapEdit', edit);
+    }
+
+    function byId(id) {
+      for (var i = 0; i < layers.length; i++) if (layers[i].id === id) return layers[i];
+      return null;
+    }
+
+    /* ===================== 기하: 코너 → 원근 호모그래피 ===================== */
     /* 크기·90도 회전을 틀 전체에 입힌다 — 화면 밖으로 나가면 비율 그대로 줄여 넣는다 */
-    function mapXf() {
+    function xf(L) {
       var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
       var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
-      var P = pts.map(function (q) {
+      var P = L.corners.map(function (q) {
         var x = (q[0] * W - cx) * sc, y = (q[1] * H - cy) * sc;
         return [cx + x * co - y * si, cy + x * si + y * co];
       });
@@ -1611,20 +1737,8 @@
       }
       return { P: P, k: k };
     }
-    function worldPts() { return mapXf().P; }
-    function baseXY(px, py) {
-      var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
-      var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
-      var kf = mapXf().k || 1;
-      var x = (px - cx) / kf, y = (py - cy) / kf;
-      var rx = x * co + y * si, ry = -x * si + y * co;
-      rx /= (sc || 1); ry /= (sc || 1);
-      return [(rx + cx) / W, (ry + cy) / H];
-    }
 
-    /* ---- 사각형 → 화면 호모그래피 ---- */
-    function homog() {
-      var p = worldPts();
+    function homogOf(p) {
       var p0 = p[0], p1 = p[1], p2 = p[2], p3 = p[3];
       var dx1 = p1[0] - p2[0], dx2 = p3[0] - p2[0], dx3 = p0[0] - p1[0] + p2[0] - p3[0];
       var dy1 = p1[1] - p2[1], dy2 = p3[1] - p2[1], dy3 = p0[1] - p1[1] + p2[1] - p3[1];
@@ -1651,17 +1765,99 @@
       return [(m.a * u + m.b * v + m.c) / w, (m.d * u + m.e * v + m.f) / w];
     }
 
-    function applyMatrix() {
-      if (!W || !H) return;
-      var m = homog();
-      var tf = 'matrix3d(' + [
+    /* 화면 좌표 → 콘텐츠 uv (호모그래피 역변환) */
+    function invProject(m, x, y) {
+      var a = m.a, b = m.b, c = m.c, d = m.d, e = m.e, f = m.f, g = m.g1, h = m.g2;
+      var det = a * (e - f * h) - b * (d - f * g) + c * (d * h - e * g);
+      if (Math.abs(det) < 1e-9) return null;
+      var A = (e - f * h), B = (c * h - b), C = (b * f - c * e);
+      var D = (f * g - d), E = (a - c * g), F = (c * d - a * f);
+      var G = (d * h - e * g), I = (b * g - a * h), J = (a * e - b * d);
+      var w = G * x + I * y + J;
+      if (Math.abs(w) < 1e-9) return null;
+      return [(A * x + B * y + C) / w, (D * x + E * y + F) / w];
+    }
+
+    function matrixCss(m) {
+      return 'matrix3d(' + [
         m.a / W, m.d / W, 0, m.g1 / W,
         m.b / H, m.e / H, 0, m.g2 / H,
         0, 0, 1, 0,
         m.c, m.f, 0, 1
       ].join(',') + ')';
-      cvC.style.transform = tf;
-      if (ytWrap) ytWrap.style.transform = tf;
+    }
+
+    function itUv(it) { return typeof it === 'number' ? CUV[it] : it; }
+    function uvList(L) { return L.poly.map(itUv); }
+
+    function polyStage(L) {
+      if (!L._m) return [];
+      return uvList(L).map(function (uv) { return project(L._m, uv[0], uv[1]); });
+    }
+
+    /* 추가 꼭짓점이 있을 때만 다각형으로 잘라 낸다(기본 4점은 캔버스 그대로) */
+    function polyCss(L) {
+      if (L.poly.length <= 4) return 'none';
+      var s = uvList(L).map(function (uv) {
+        return (uv[0] * 100).toFixed(3) + '% ' + (uv[1] * 100).toFixed(3) + '%';
+      }).join(', ');
+      return 'polygon(' + s + ')';
+    }
+
+    function baseXY(px, py, L) {
+      var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
+      var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
+      var kf = (L && L._k) || 1;
+      var x = (px - cx) / kf, y = (py - cy) / kf;
+      var rx = x * co + y * si, ry = -x * si + y * co;
+      rx /= (sc || 1); ry /= (sc || 1);
+      return [(rx + cx) / W, (ry + cy) / H];
+    }
+
+    /* ===================== 화면에 반영 ===================== */
+    function refreshAll() {
+      if (!W || !H) { dirty = true; return; }
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        var wf = xf(L);
+        L._P = wf.P; L._k = wf.k; L._m = homogOf(wf.P);
+        L.el.style.transform = matrixCss(L._m);
+        var cp = polyCss(L);
+        L.el.style.clipPath = cp;
+        L.el.style.webkitClipPath = cp;
+        L.el.style.zIndex = String(i + 1);
+        L.el.classList.toggle('is-active', L === active);
+        L.el.classList.toggle('is-editing', !!edit);
+        L.el.classList.toggle('is-off', !L.visible);
+        if (L.ytw) L.ytw.classList.toggle('on', L.content === 'yt' && !!L.ytId && !!L.visible && st.mode === 'map');
+      }
+      dirty = false;
+    }
+
+    function renderChips() {
+      var box = $('#mapLayerChips');
+      if (!box) return;
+      box.innerHTML = '';
+      layers.forEach(function (L, i) {
+        var b = document.createElement('button');
+        b.className = 'lchip' + (L === active ? ' on' : '') + (L.visible ? '' : ' off');
+        b.setAttribute('data-id', L.id);
+        b.setAttribute('title', (i + 1) + '면 · ' + NAME[L.content] + ' · ' + L.poly.length + '점');
+        b.innerHTML = '<i>' + (i + 1) + '</i>' + EMOJI[L.content] +
+          (L.poly.length > 4 ? '<em>' + L.poly.length + '</em>' : '');
+        b.addEventListener('click', function () { selectLayer(L.id); });
+        box.appendChild(b);
+      });
+      var cnt = $('#mapPtCount');
+      if (cnt) cnt.textContent = active ? active.poly.length + '점' : '';
+    }
+
+    /* ===================== 콘텐츠 그리기 ===================== */
+    function fitPx(cv, dpr) {
+      var w = cv.clientWidth || W, h = cv.clientHeight || H;
+      var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
+      if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+      return { w: w, h: h };
     }
 
     /* ---- 👾 몬스터 눈알 ---- */
@@ -1858,13 +2054,13 @@
       gfCore.addColorStop(0, 'rgba(255, 252, 232, .98)');
       gfCore.addColorStop(0.45, 'rgba(255, 232, 150, .92)');
       gfCore.addColorStop(1, 'rgba(255, 190, 70, 0)');
-      var layers = [
+      var flayers = [
         { n: 5, w: 0.215, h: 0.46, a: 0.78, sp: 0.8, grad: gfWarm },
         { n: 6, w: 0.105, h: 0.40, a: 0.86, sp: 1.2, grad: gfWarm },
         { n: 5, w: 0.058, h: 0.24, a: 0.92, sp: 1.7, grad: gfCore }
       ];
-      for (var ly2 = 0; ly2 < layers.length; ly2++) {
-        var ly3 = layers[ly2];
+      for (var ly = 0; ly < flayers.length; ly++) {
+        var ly3 = flayers[ly];
         ctx.fillStyle = ly3.grad;
         ctx.globalAlpha = ly3.a * flick;
         for (var i = 0; i < ly3.n; i++) {
@@ -1887,12 +2083,12 @@
       ctx.globalAlpha = 1;
 
       /* 장작 — 불 앞쪽에 놓여 불꽃이 뒤에서 타오르는 것처럼 */
-      for (var L = 0; L < 3; L++) {
-        var lx = cx + (L - 1) * aw * 0.16;
-        var ly = baseY - S * 0.018 - (L === 1 ? S * 0.040 : 0);
+      for (var Lg = 0; Lg < 3; Lg++) {
+        var lx = cx + (Lg - 1) * aw * 0.16;
+        var lyy = baseY - S * 0.018 - (Lg === 1 ? S * 0.040 : 0);
         ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate((L - 1) * 0.26);
+        ctx.translate(lx, lyy);
+        ctx.rotate((Lg - 1) * 0.26);
         var lw = aw * 0.40, lh = S * 0.058;
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(-lw / 2, -lh / 2, lw, lh, lh * 0.45);
@@ -2029,122 +2225,213 @@
       ctx.restore();
     }
 
-    /* ---- 가이드 격자 · 꼭짓점 ---- */
-    function drawGui() {
-      var f = fit(cvG);
-      var w = f.w, h = f.h;
-      var g = ctxG;
-      g.clearRect(0, 0, w, h);
-      guiOn = true;
-      var m = homog();
+    function drawContent(L, g, w, h, s, now, dt) {
+      var oW = W, oH = H, oS = S;
+      W = w; H = h; S = s;
+      try {
+        if (L.content === 'fire') drawFire(g, now, dt);
+        else if (L.content === 'wave') drawWave(g, now, dt);
+        else if (L.content === 'tree') CaneScene.draw(g, w, h, s, tNow, true, true);
+        else if (L.content === 'space') Space.renderTo(g, w, h, now, dt);
+        else drawEyes(g, dt);
+      } finally { W = oW; H = oH; S = oS; }
+    }
 
-      /* 격자 */
-      var N = 12, i, j, q;
-      g.lineWidth = 1;
-      g.strokeStyle = 'rgba(120, 214, 255, .26)';
-      for (i = 0; i <= N; i++) {
-        g.beginPath();
-        for (j = 0; j <= 48; j++) {
-          q = project(m, i / N, j / 48);
-          if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
-        }
-        g.stroke();
-        g.beginPath();
-        for (j = 0; j <= 48; j++) {
-          q = project(m, j / 48, i / N);
-          if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
-        }
-        g.stroke();
-      }
-
-      /* 사각형 테두리 */
+    /* ===================== 가이드(격자·손잡이) ===================== */
+    function polyPath(g, pts) {
+      if (!pts.length) return;
       g.beginPath();
-      var wp = worldPts();
-      for (i = 0; i <= 4; i++) {
-        var p = wp[i % 4];
-        if (i === 0) g.moveTo(p[0], p[1]); else g.lineTo(p[0], p[1]);
+      for (var i = 0; i < pts.length; i++) {
+        if (i === 0) g.moveTo(pts[i][0], pts[i][1]);
+        else g.lineTo(pts[i][0], pts[i][1]);
       }
-      g.setLineDash([10, 8]);
-      g.lineWidth = 2;
-      g.strokeStyle = 'rgba(120, 230, 255, .8)';
+      g.closePath();
+    }
+
+    function centroid(pts) {
+      var x = 0, y = 0;
+      for (var i = 0; i < pts.length; i++) { x += pts[i][0]; y += pts[i][1]; }
+      return [x / Math.max(1, pts.length), y / Math.max(1, pts.length)];
+    }
+
+    function drawGui() {
+      var g = ctxG;
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      g.clearRect(0, 0, W, H);
+      guiOn = true;
+
+      /* 고르지 않은 면 — 반투명 테두리만 (누르면 그 면으로 전환) */
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        if (L === active || !L.visible) continue;
+        var sp = polyStage(L);
+        if (!sp.length) continue;
+        polyPath(g, sp);
+        g.fillStyle = 'rgba(90, 200, 255, .05)';
+        g.fill();
+        g.setLineDash([9, 7]);
+        g.lineWidth = 2;
+        g.strokeStyle = 'rgba(126, 224, 255, .38)';
+        g.stroke();
+        g.setLineDash([]);
+        var c = centroid(sp);
+        var lf = Math.round(clamp(Math.min(W, H) * 0.024, 13, 26));
+        g.font = lf + 'px "Jua", sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = 'rgba(168, 230, 255, .72)';
+        /* 여러 면이 같은 자리에 겹칠 때 이름표가 엉키지 않게 살짝씩 비킨다 */
+        g.fillText((i + 1) + '면 ' + EMOJI[L.content], c[0], c[1] + (i % 3 - 1) * lf * 1.4);
+      }
+
+      var A = active;
+      if (!A || !A._m) return;
+      var m = A._m;
+      var asp = polyStage(A);
+
+      /* 격자 — 다각형 안쪽만 */
+      g.save();
+      polyPath(g, asp);
+      g.clip();
+      g.lineWidth = 1;
+      g.strokeStyle = 'rgba(120, 214, 255, .22)';
+      var N = 12, a, j, q;
+      for (a = 0; a <= N; a++) {
+        g.beginPath();
+        for (j = 0; j <= 40; j++) {
+          q = project(m, a / N, j / 40);
+          if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
+        }
+        g.stroke();
+        g.beginPath();
+        for (j = 0; j <= 40; j++) {
+          q = project(m, j / 40, a / N);
+          if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
+        }
+        g.stroke();
+      }
+      g.restore();
+
+      /* 다각형 테두리 */
+      polyPath(g, asp);
+      g.lineWidth = 2.5;
+      g.strokeStyle = 'rgba(126, 232, 255, .92)';
       g.stroke();
-      g.setLineDash([]);
+
+      /* 변 가운데 + 표시 — 두 번 탭하면 점이 생긴다 */
+      g.strokeStyle = 'rgba(160, 236, 255, .55)';
+      g.lineWidth = 2;
+      for (i = 0; i < asp.length; i++) {
+        var a1 = asp[i], b1 = asp[(i + 1) % asp.length];
+        var mx = (a1[0] + b1[0]) / 2, my = (a1[1] + b1[1]) / 2;
+        var r = 6;
+        g.beginPath();
+        g.moveTo(mx - r, my); g.lineTo(mx + r, my);
+        g.moveTo(mx, my - r); g.lineTo(mx, my + r);
+        g.stroke();
+      }
 
       /* 가운데 십자 */
-      var c = project(m, 0.5, 0.5);
+      var cc = project(m, 0.5, 0.5);
       g.strokeStyle = 'rgba(120, 230, 255, .5)';
       g.lineWidth = 1.5;
       g.beginPath();
-      g.moveTo(c[0] - 16, c[1]); g.lineTo(c[0] + 16, c[1]);
-      g.moveTo(c[0], c[1] - 16); g.lineTo(c[0], c[1] + 16);
+      g.moveTo(cc[0] - 16, cc[1]); g.lineTo(cc[0] + 16, cc[1]);
+      g.moveTo(cc[0], cc[1] - 16); g.lineTo(cc[0], cc[1] + 16);
       g.stroke();
 
-      /* 꼭짓점 손잡이 */
-      var hs = Math.max(17, Math.min(w, h) * 0.024);
-      var NAMES = ['TL', 'TR', 'BR', 'BL'];
-      for (i = 0; i < 4; i++) {
-        var pp = wp[i];
-        var act = (drag === i || hoverIdx === i);
-        var R = act ? hs * 1.22 : hs;
-        g.beginPath();
-        g.arc(pp[0], pp[1], R, 0, TAU);
-        g.fillStyle = act ? 'rgba(255, 206, 84, .96)' : 'rgba(8, 26, 44, .82)';
-        g.fill();
-        g.lineWidth = 3;
-        g.strokeStyle = act ? '#241703' : '#63e2ff';
-        g.stroke();
-        g.fillStyle = act ? '#241703' : '#d6f6ff';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.font = 'bold ' + Math.round(R * 1.05) + 'px sans-serif';
-        g.fillText(String(i + 1), pp[0], pp[1] + 1);
-        g.font = Math.round(Math.max(11, hs * 0.72)) + 'px sans-serif';
-        g.textAlign = 'left';
-        g.fillStyle = 'rgba(160, 232, 255, .75)';
-        g.fillText(NAMES[i], pp[0] + R + 6, pp[1] - R * 0.5);
+      /* 손잡이 — 코너 4개 + 추가 꼭짓점 */
+      var hs = Math.max(15, Math.min(W, H) * 0.022);
+      var free = 0;
+      for (i = 0; i < A.poly.length; i++) {
+        var it = A.poly[i];
+        var pp = asp[i];
+        if (!pp) continue;
+        if (typeof it === 'number') {
+          var act = (drag && drag.L === A && drag.kind === 'c' && drag.idx === it) ||
+            (hover && hover.L === A && hover.kind === 'c' && hover.idx === it);
+          var R = act ? hs * 1.2 : hs;
+          g.beginPath();
+          g.arc(pp[0], pp[1], R, 0, TAU);
+          g.fillStyle = act ? 'rgba(255, 206, 84, .96)' : 'rgba(8, 26, 44, .82)';
+          g.fill();
+          g.lineWidth = 3;
+          g.strokeStyle = act ? '#241703' : '#63e2ff';
+          g.stroke();
+          g.fillStyle = act ? '#241703' : '#d6f6ff';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.font = 'bold ' + Math.round(R * 1.02) + 'px sans-serif';
+          g.fillText(String(it + 1), pp[0], pp[1] + 1);
+          g.font = Math.round(Math.max(11, hs * 0.72)) + 'px sans-serif';
+          g.textAlign = 'left';
+          g.fillStyle = 'rgba(160, 232, 255, .75)';
+          g.fillText(CN[it], pp[0] + R + 6, pp[1] - R * 0.5);
+        } else {
+          free++;
+          var act2 = (drag && drag.L === A && drag.kind === 'p' && drag.idx === i) ||
+            (hover && hover.L === A && hover.kind === 'p' && hover.idx === i);
+          var R2 = act2 ? hs * 1.15 : hs * 0.9;
+          g.save();
+          g.translate(pp[0], pp[1]);
+          g.rotate(Math.PI / 4);
+          g.beginPath();
+          g.rect(-R2, -R2, R2 * 2, R2 * 2);
+          g.fillStyle = act2 ? 'rgba(255, 214, 96, .98)' : 'rgba(48, 20, 8, .88)';
+          g.fill();
+          g.lineWidth = 2.5;
+          g.strokeStyle = act2 ? '#2a1a02' : '#ffb54d';
+          g.stroke();
+          g.restore();
+          g.fillStyle = act2 ? '#2a1a02' : '#ffe0a8';
+          g.font = 'bold ' + Math.round(Math.max(10, hs * 0.9)) + 'px sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(String(i + 1), pp[0], pp[1] + 1);
+        }
       }
 
       /* 안내 */
-      var txt = '모서리 4개를 끌어 소파·액자에 맞춘 뒤 [✅ 맞춤 완료]를 누르면 격자가 사라져요';
-      var fs = Math.round(Math.max(13, Math.min(w, h) * 0.026));
+      var txt = (layers.indexOf(A) + 1) + '면 ' + NAME[A.content] + ' · ' + A.poly.length + '점 — 변을 두 번 탭하면 점 추가, 점을 길게 누르면 삭제';
+      var fs = Math.round(clamp(Math.min(W, H) * 0.024, 12, 22));
       g.font = fs + 'px "Jua", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       var tw = g.measureText(txt).width;
-      var ty = Math.max(fs * 2.6, 96);
-      g.fillStyle = 'rgba(6, 14, 24, .72)';
-      var boxW = Math.min(w - 24, tw + fs * 2), boxH = fs * 2.1;
+      var ty = Math.max(fs * 2.6, 92);
+      var boxW = Math.min(W - 24, tw + fs * 2), boxH = fs * 2.1;
+      g.fillStyle = 'rgba(6, 14, 24, .74)';
       g.beginPath();
-      if (g.roundRect) g.roundRect(w / 2 - boxW / 2, ty - boxH / 2, boxW, boxH, boxH / 2);
-      else g.rect(w / 2 - boxW / 2, ty - boxH / 2, boxW, boxH);
+      if (g.roundRect) g.roundRect(W / 2 - boxW / 2, ty - boxH / 2, boxW, boxH, boxH / 2);
+      else g.rect(W / 2 - boxW / 2, ty - boxH / 2, boxW, boxH);
       g.fill();
       g.strokeStyle = 'rgba(120, 214, 255, .35)';
       g.lineWidth = 1.5;
       g.stroke();
       g.fillStyle = '#bfeaff';
-      g.fillText(txt, w / 2, ty + 1);
+      g.fillText(txt, W / 2, ty + 1);
     }
 
     function clearGui() {
       if (!guiOn) return;
-      var f = fit(cvG);
-      ctxG.clearRect(0, 0, f.w, f.h);
+      ctxG.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctxG.clearRect(0, 0, W, H);
       guiOn = false;
     }
 
-    /* ---- 바깥에서 쓰는 손잡이 ---- */
+    /* ===================== 명령 (툴바·리모컨) ===================== */
     function setContent(c, silent) {
-      if (['eye', 'fire', 'wave', 'tree', 'yt'].indexOf(c) < 0) return;
-      if (c === 'yt' && !ytId) return;      /* 링크를 먼저 넣어야 유튜브로 바뀐다 */
-      var prev = content;
-      content = c;
-      LS.set('mapContent', c);
+      if (CONTENTS.indexOf(c) < 0 || !active) return false;
+      if (c === 'yt' && !active.ytId) return false;
+      active.content = c;
+      refreshAll();
+      syncYt();
       updateTools();
-      syncYt(prev);
+      saveLayers();
       if (!silent) publish(true);
+      return true;
     }
 
-    /* ---- 📺 유튜브 임베드 ---- */
     function parseYt(v) {
       if (!v) return '';
       var str = String(v).trim();
@@ -2158,156 +2445,459 @@
         '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&loop=1&playlist=' + id;
     }
 
-    function ytPost(func) {
-      if (!ytFrame || !ytFrame.contentWindow) return;
+    function ytPost(L, func) {
       try {
-        ytFrame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+        if (L.ytf && L.ytf.contentWindow) {
+          L.ytf.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+        }
       } catch (e) { }
     }
 
-    /* 화면에 보이는 콘텐츠가 yt 일 때만 재생 — 다른 모드로 가면 멈춘다 */
-    function syncYt(prev) {
-      if (!ytWrap || !ytFrame) return;
-      var on = content === 'yt' && st.mode === 'map';
-      ytWrap.classList.toggle('on', on);
-      if (on) {
-        if (ytId && ytFrame.getAttribute('data-id') !== ytId) {
-          ytFrame.setAttribute('data-id', ytId);
-          ytFrame.src = ytSrc(ytId);
+    /* 화면에 보이는 면의 콘텐츠가 yt 일 때만 재생 — 아니면 멈춘다 */
+    function syncYt() {
+      layers.forEach(function (L) {
+        if (!L.ytf) return;
+        var on = L.content === 'yt' && !!L.ytId && !!L.visible && st.mode === 'map';
+        L.ytw.classList.toggle('on', on);
+        if (on) {
+          if (L.ytf.getAttribute('data-id') !== L.ytId) {
+            L.ytf.setAttribute('data-id', L.ytId);
+            L.ytf.src = ytSrc(L.ytId);
+          }
+        } else if (L.ytf.getAttribute('src')) {
+          ytPost(L, 'pauseVideo');
         }
-      } else {
-        if (ytFrame.getAttribute('src')) ytPost('pauseVideo');
-      }
+      });
     }
 
     function setYouTube(url, silent) {
       var id = parseYt(url);
-      if (!id) return false;
-      ytUrl = String(url).trim();
-      ytId = id;
-      LS.set('ytUrl', ytUrl);
+      if (!id || !active) return false;
+      active.ytUrl = String(url).trim();
+      active.ytId = id;
+      active.content = 'yt';
+      LS.set('ytUrl', active.ytUrl);   /* 예전 키도 함께 남겨 둔다 */
       LS.set('ytId', id);
-      if (ytFrame && ytFrame.getAttribute('data-id') !== id) {
-        ytFrame.setAttribute('data-id', id);
-        ytFrame.src = ytSrc(id);
-      }
-      setContent('yt', true);
+      syncYt();
+      refreshAll();
+      updateTools();
+      saveLayers();
       if (!silent) publish(true);
       return true;
     }
 
     function setEdit(on, silent) {
       edit = !!on;
-      LS.set('mapEdit', edit);
       var stage = $('#stageMap');
       if (stage) stage.classList.toggle('editing', edit);
+      refreshAll();
+      renderChips();
       updateTools();
+      saveLayers();
       if (!silent) publish(true);
     }
 
     function updateTools() {
       $$('#mapTools [data-mapc]').forEach(function (b) {
-        b.classList.toggle('on', b.getAttribute('data-mapc') === content);
+        b.classList.toggle('on', !!active && b.getAttribute('data-mapc') === active.content);
       });
       var b = $('#btnMapEdit');
-      if (b) b.textContent = edit ? '✅ 맞춤 완료' : '✏️ 모서리 맞추기';
-      var yl = $('#btnYtLink');
-      if (yl) yl.textContent = ytId ? '🔗 영상 바꾸기' : '🔗 링크';
+      if (b) b.textContent = edit ? '✅ 맞춤 완료' : '✏️ 맞추기';
+      var eye = $('#btnLayerEye');
+      if (eye) eye.textContent = (active && !active.visible) ? '🙈' : '👁';
+      renderChips();
     }
 
-    function resetCorners(silent) {
-      pts = DEFAULT_PTS.map(function (q) { return [q[0], q[1]]; });
-      savePts();
-      applyMatrix();
+    function selectLayer(id, silent) {
+      var L = byId(id);
+      if (!L || L === active) return;
+      active = L;
+      drag = null; hover = null;
+      LS.set('mapLayerActive', id);
+      refreshAll();
+      updateTools();
+      syncYt();
       if (!silent) publish(true);
     }
 
-    /* ---- 꼭짓점 끌기 ---- */
-    function hitTest(p, w, h) {
-      var best = -1, bd = 1e9, lim = Math.max(36, Math.min(w, h) * 0.065);
-      var wp = worldPts();
-      for (var i = 0; i < 4; i++) {
-        var dx = wp[i][0] - p[0], dy = wp[i][1] - p[1];
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if (d < lim && d < bd) { bd = d; best = i; }
+    function addLayer(silent) {
+      if (layers.length >= MAX_LAYERS) return false;
+      var n = layers.length;
+      var ins = 0.10 + Math.min(0.14, n * 0.035);
+      var top = ins + 0.04, bot = 1 - ins - 0.04;
+      var prev = active ? active.content : 'tree';
+      var order = ['tree', 'space', 'eye', 'fire', 'wave'];
+      var L = makeLayer({
+        corners: [[ins, top], [1 - ins, top], [1 - ins, bot], [ins, bot]],
+        content: order[(order.indexOf(prev) + 1) % order.length]
+      });
+      layers.push(L);
+      active = L;
+      LS.set('mapLayerActive', L.id);
+      dirty = true;
+      refreshAll();
+      updateTools();
+      syncYt();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function removeLayer(silent) {
+      if (layers.length <= 1 || !active) return false;
+      var i = layers.indexOf(active);
+      var L = layers[i];
+      if (L.ytf) { try { L.ytf.src = 'about:blank'; } catch (e) { } }
+      if (L.el && L.el.parentNode) L.el.parentNode.removeChild(L.el);
+      layers.splice(i, 1);
+      active = layers[Math.min(i, layers.length - 1)];
+      LS.set('mapLayerActive', active.id);
+      dirty = true;
+      refreshAll();
+      updateTools();
+      syncYt();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function moveLayer(dir, silent) {
+      var i = layers.indexOf(active);
+      var j = i + dir;
+      if (i < 0 || j < 0 || j >= layers.length) return false;
+      layers.splice(i, 1);
+      layers.splice(j, 0, active);
+      refreshAll();          /* z-index 만 바꾼다 — iframe 을 다시 붙이지 않는다 */
+      updateTools();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function toggleVisible(silent) {
+      if (!active) return false;
+      active.visible = !active.visible;
+      refreshAll();
+      updateTools();
+      syncYt();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function edgeLen(L, e, sp) {
+      var a = sp[e], b = sp[(e + 1) % sp.length];
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+
+    function addPoint(uv, edgeIdx, silent) {
+      var L = active;
+      if (!L || L.poly.length >= MAX_PTS) return false;
+      var sp = polyStage(L);
+      var e = (typeof edgeIdx === 'number' && edgeIdx >= 0) ? edgeIdx : 0;
+      if (typeof edgeIdx !== 'number') {
+        var best = -1, bl = -1;
+        for (var i = 0; i < sp.length; i++) {
+          var d = edgeLen(L, i, sp);
+          if (d > bl) { bl = d; best = i; }
+        }
+        e = best < 0 ? 0 : best;
+      }
+      var a = itUv(L.poly[e]), b = itUv(L.poly[(e + 1) % L.poly.length]);
+      var p = uv && isFinite(uv[0]) && isFinite(uv[1]) ? uv : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      L.poly.splice(e + 1, 0, [p[0], p[1]]);
+      dirty = true;
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function removePoint(idx, silent) {
+      var L = active;
+      if (!L) return false;
+      var free = [];
+      for (var i = 0; i < L.poly.length; i++) if (typeof L.poly[i] !== 'number') free.push(i);
+      if (!free.length) return false;
+      var at = (typeof idx === 'number' && typeof L.poly[idx] !== 'number') ? idx : free[free.length - 1];
+      L.poly.splice(at, 1);
+      dirty = true;
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function resetCorners(silent) {
+      if (!active) return false;
+      active.corners = normCorners(null);
+      active.poly = [0, 1, 2, 3];
+      dirty = true;
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) publish(true);
+      return true;
+    }
+
+    function handleMapCmd(d) {
+      d = d || {};
+      if (d.action === 'addLayer') addLayer(true);
+      else if (d.action === 'delLayer') removeLayer(true);
+      else if (d.action === 'select' && d.id) selectLayer(d.id, true);
+      else if (d.action === 'visible') toggleVisible(true);
+      else if (d.action === 'up') moveLayer(1, true);
+      else if (d.action === 'down') moveLayer(-1, true);
+      else if (d.action === 'addPt') addPoint(null, null, true);
+      else if (d.action === 'delPt') removePoint(null, true);
+      else if (d.action === 'reset') resetCorners(true);
+    }
+
+    /* ===================== 화면 위에서 끌기 ===================== */
+    function localPt(e) {
+      var r = cvG.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    }
+
+    function distToSeg(p, a, b) {
+      var vx = b[0] - a[0], vy = b[1] - a[1];
+      var wx = p[0] - a[0], wy = p[1] - a[1];
+      var l2 = vx * vx + vy * vy;
+      var t = l2 > 0 ? clamp((wx * vx + wy * vy) / l2, 0, 1) : 0;
+      return Math.hypot(p[0] - (a[0] + vx * t), p[1] - (a[1] + vy * t));
+    }
+
+    function inPoly(p, pts) {
+      var inside = false;
+      for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        var xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / ((yj - yi) || 1e-9) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    function pickLayer(p) {
+      for (var i = layers.length - 1; i >= 0; i--) {
+        var L = layers[i];
+        if (!L.visible || !L._m) continue;
+        if (inPoly(p, polyStage(L))) return L;
+      }
+      return null;
+    }
+
+    function hitHandle(L, p) {
+      if (!L || !L._m) return null;
+      var lim = Math.max(26, Math.min(W, H) * 0.045);
+      var best = null, bd = 1e9, i, d;
+      for (i = 0; i < 4; i++) {
+        d = Math.hypot(L._P[i][0] - p[0], L._P[i][1] - p[1]);
+        if (d < lim && d < bd) { bd = d; best = { L: L, kind: 'c', idx: i }; }
+      }
+      var sp = polyStage(L);
+      for (i = 0; i < L.poly.length; i++) {
+        if (typeof L.poly[i] === 'number') continue;
+        d = Math.hypot(sp[i][0] - p[0], sp[i][1] - p[1]);
+        if (d < lim && d < bd) { bd = d; best = { L: L, kind: 'p', idx: i }; }
       }
       return best;
     }
 
-    function local(e) {
-      var r = cvG.getBoundingClientRect();
-      return [[e.clientX - r.left, e.clientY - r.top], r];
+    function hitEdge(L, p, lim) {
+      var sp = polyStage(L), best = -1, bd = 1e9;
+      for (var i = 0; i < sp.length; i++) {
+        var d = distToSeg(p, sp[i], sp[(i + 1) % sp.length]);
+        if (d < bd) { bd = d; best = i; }
+      }
+      return bd <= lim ? best : -1;
+    }
+
+    function tapAdd(p) {
+      var L = active;
+      if (!L || !L._m || hitHandle(L, p)) return;
+      var e = hitEdge(L, p, 44);
+      if (e < 0) return;
+      var uv = invProject(L._m, p[0], p[1]);
+      if (!uv) return;
+      addPoint([clamp(uv[0], -1.5, 2.5), clamp(uv[1], -1.5, 2.5)], e);
     }
 
     cvG.addEventListener('pointerdown', function (e) {
-      if (!edit) return;
-      var lp = local(e), i = hitTest(lp[0], lp[1].width, lp[1].height);
-      if (i < 0) return;
-      drag = i;
-      try { cvG.setPointerCapture(e.pointerId); } catch (x) { }
-      e.preventDefault();
+      if (!edit || st.mode !== 'map') return;
+      var p = localPt(e);
+      var h = hitHandle(active, p);
+      if (h) {
+        drag = h; hover = h;
+        press = { x: p[0], y: p[1], moved: false };
+        try { cvG.setPointerCapture(e.pointerId); } catch (x) { }
+        clearTimeout(pressTimer);
+        if (h.kind === 'p') {
+          var idx0 = h.idx;
+          pressTimer = setTimeout(function () {
+            if (!drag || !press || press.moved) return;
+            drag = null;
+            removePoint(idx0);
+          }, 650);
+        }
+        e.preventDefault();
+        return;
+      }
+      var sel = pickLayer(p);
+      if (sel && sel !== active) {
+        selectLayer(sel.id);
+        var h2 = hitHandle(sel, p);
+        if (h2) {
+          drag = h2; hover = h2;
+          try { cvG.setPointerCapture(e.pointerId); } catch (x) { }
+          e.preventDefault();
+        }
+      }
     });
-    cvG.addEventListener('pointermove', function (e) {
-      if (!edit) return;
-      var lp = local(e), p = lp[0], r = lp[1];
-      if (drag < 0) { hoverIdx = hitTest(p, r.width, r.height); return; }
-      var b = baseXY(p[0], p[1]);
-      pts[drag] = [clamp(b[0], -0.3, 1.3), clamp(b[1], -0.3, 1.3)];
-      applyMatrix();
-    });
-    function endDrag() {
-      if (drag < 0) return;
-      drag = -1;
-      savePts();
-      publish(true);
-    }
-    cvG.addEventListener('pointerup', endDrag);
-    cvG.addEventListener('pointercancel', endDrag);
-    cvG.addEventListener('pointerleave', function () { hoverIdx = -1; });
 
-    /* ---- 매 프레임 ---- */
+    cvG.addEventListener('pointermove', function (e) {
+      if (!edit || st.mode !== 'map') return;
+      var p = localPt(e);
+      if (!drag) {
+        hover = hitHandle(active, p);
+        cvG.style.cursor = hover ? 'grab' : (pickLayer(p) ? 'pointer' : 'crosshair');
+        return;
+      }
+      if (press && !press.moved && (Math.abs(p[0] - press.x) > 5 || Math.abs(p[1] - press.y) > 5)) {
+        press.moved = true;
+        clearTimeout(pressTimer);
+      }
+      var moved = false;
+      if (drag.kind === 'c') {
+        var b = baseXY(p[0], p[1], drag.L);
+        var nx = clamp(b[0], -0.3, 1.3), ny = clamp(b[1], -0.3, 1.3);
+        var cur = drag.L.corners[drag.idx];
+        if (Math.abs(cur[0] - nx) > 1e-5 || Math.abs(cur[1] - ny) > 1e-5) {
+          drag.L.corners[drag.idx] = [nx, ny];
+          moved = true;
+        }
+      } else {
+        var uv = invProject(drag.L._m, p[0], p[1]);
+        if (uv) {
+          var it = drag.L.poly[drag.idx];
+          if (it && typeof it !== 'number') {
+            var uu = clamp(uv[0], -1.5, 2.5), vv = clamp(uv[1], -1.5, 2.5);
+            if (Math.abs(it[0] - uu) > 1e-5 || Math.abs(it[1] - vv) > 1e-5) {
+              it[0] = uu; it[1] = vv;
+              moved = true;
+            }
+          }
+        }
+      }
+      if (moved) { dirty = true; refreshAll(); }
+    });
+
+    function endPointer(e) {
+      clearTimeout(pressTimer);
+      if (drag) {
+        drag = null;
+        press = null;
+        hover = null;
+        saveLayers();
+        publish(true);
+        return;
+      }
+      if (!edit || st.mode !== 'map') return;
+      var p = localPt(e);
+      var now = Date.now();
+      if (now - lastTap < 380 && Math.hypot(p[0] - lastTapPt[0], p[1] - lastTapPt[1]) < 28) {
+        lastTap = 0;
+        tapAdd(p);
+      } else {
+        lastTap = now; lastTapPt = p;
+      }
+    }
+    cvG.addEventListener('pointerup', endPointer);
+    cvG.addEventListener('pointercancel', function () {
+      clearTimeout(pressTimer);
+      if (drag) { drag = null; press = null; saveLayers(); publish(true); }
+    });
+    cvG.addEventListener('pointerleave', function () { hover = null; });
+    cvG.addEventListener('contextmenu', function (e) {
+      if (!edit || st.mode !== 'map') return;
+      e.preventDefault();
+      var h = hitHandle(active, localPt(e));
+      if (h && h.kind === 'p') removePoint(h.idx);
+    });
+
+    /* ===================== 매 프레임 ===================== */
     function draw(now, dt) {
       tNow = now / 1000;
-      var f = fit(cvC);
-      W = f.w; H = f.h; S = Math.min(W, H);
-      var g = ctxC;
-      g.setTransform(DPR, 0, 0, DPR, 0, 0);
-      g.clearRect(0, 0, W, H);
-      g.fillStyle = '#000000';
-      g.fillRect(0, 0, W, H);
+      var f = fit(cvG);
+      if (f.w !== W || f.h !== H) { W = f.w; H = f.h; S = Math.min(W, H); dirty = true; }
 
-      if (content === 'fire') drawFire(g, now, dt);
-      else if (content === 'wave') drawWave(g, now, dt);
-      else if (content === 'tree') CaneScene.draw(g, W, H, S, tNow, true, true);
-      else if (content === 'yt') {
+      var ldpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (layers.length > 3) ldpr = Math.min(ldpr, 1);
+
+      for (var i = 0; i < layers.length; i++) {
+        var L = layers[i];
+        if (!L.visible) continue;
+        var lf = fitPx(L.cv, ldpr);
+        var g = L.ctx;
+        g.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+        g.clearRect(0, 0, lf.w, lf.h);
+        if (L.content === 'yt') continue;      /* 유튜브는 iframe 이 직접 그린다 */
         g.fillStyle = '#000';
-        g.fillRect(0, 0, W, H);
-      } else drawEyes(g, dt);
-      if (ytWrap) ytWrap.classList.toggle('on', content === 'yt' && st.mode === 'map');
+        g.fillRect(0, 0, lf.w, lf.h);
+        drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+      }
 
-      applyMatrix();
+      if (dirty) refreshAll();
       if (edit) drawGui(); else clearGui();
     }
+
+    /* ===================== 시작 ===================== */
+    layers = loadLayers();
+    var savedActive = LS.get('mapLayerActive', null);
+    active = null;
+    for (var li = 0; li < layers.length; li++) if (layers[li].id === savedActive) active = layers[li];
+    if (!active) active = layers[0];
+    if ($('#stageMap')) $('#stageMap').classList.toggle('editing', edit);
 
     return {
       draw: draw,
       enter: function () {
         setEdit(edit, true);
-        applyMatrix();
+        refreshAll();
         syncYt();
       },
-      leave: function () { drag = -1; hoverIdx = -1; syncYt(); },
+      leave: function () {
+        drag = null; hover = null; press = null;
+        clearTimeout(pressTimer);
+        syncYt();
+      },
       setContent: setContent,
       setEdit: setEdit,
       resetCorners: resetCorners,
       updateTools: updateTools,
-      content: function () { return content; },
+      content: function () { return active ? active.content : 'eye'; },
       isEditing: function () { return edit; },
-      points: function () { return pts; },
+      points: function () { return active ? active.corners : DEF; },
       setYouTube: setYouTube,
-      ytUrl: function () { return ytUrl; },
-      ytId: function () { return ytId; },
-      syncYt: syncYt
+      ytUrl: function () { return active ? active.ytUrl : ''; },
+      ytId: function () { return active ? active.ytId : ''; },
+      syncYt: syncYt,
+      /* 멀티 레이어 손잡이 */
+      layers: function () { return layers; },
+      summary: function () {
+        return layers.map(function (L, i) {
+          return { id: L.id, n: i + 1, content: L.content, visible: !!L.visible, pts: L.poly.length };
+        });
+      },
+      activeId: function () { return active ? active.id : ''; },
+      selectLayer: selectLayer,
+      addLayer: addLayer,
+      removeLayer: removeLayer,
+      moveLayer: moveLayer,
+      toggleVisible: toggleVisible,
+      addPoint: addPoint,
+      removePoint: removePoint,
+      cmd: handleMapCmd
     };
   })();
 
@@ -2881,6 +3471,7 @@
     var lastLocal = {};
     var seq = Date.now() % 1000000000;
     var dragKey = null, dragUntil = 0;
+    var CEMO = { tree: '🎄', space: '🌌', eye: '👾', fire: '🔥', wave: '🌊', yt: '📺' };
 
     function sendPatch(obj) {
       Object.keys(obj).forEach(function (k) { lastLocal[k] = Date.now(); });
@@ -2919,11 +3510,31 @@
       if (now - (lastLocal.mapContent || 0) > 1400) {
         $$('#mapSeg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mapc') === s.mapContent); });
       }
+      /* 매핑 면 목록 — 순서대로 칩으로 보여 주고 누르면 그 면으로 바뀥다 */
+      var rmL = $('#rmLayers');
+      if (rmL) {
+        var list = s.mapLayers || [];
+        var sig = list.map(function (x) { return x.id + ':' + x.n + ':' + x.content + ':' + (x.visible ? 1 : 0) + ':' + x.pts; }).join('|') + '#' + (s.mapActive || '');
+        if (rmL.getAttribute('data-sig') !== sig) {
+          rmL.setAttribute('data-sig', sig);
+          rmL.innerHTML = '';
+          list.forEach(function (x) {
+            var b = document.createElement('button');
+            b.className = 'lay' + (x.id === s.mapActive ? ' on' : '') + (x.visible ? '' : ' off');
+            b.setAttribute('data-id', x.id);
+            b.textContent = x.n + '면 ' + (CEMO[x.content] || '') + (x.pts > 4 ? ' ' + x.pts + '점' : '');
+            rmL.appendChild(b);
+          });
+          if (!list.length) rmL.innerHTML = '<span class="empty">면 없음</span>';
+        } else {
+          $$('#rmLayers .lay').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-id') === s.mapActive); });
+        }
+      }
       if (now - (lastLocal.mapEdit || 0) > 1400) $('#tgMapEdit').classList.toggle('on', !!s.mapEdit);
       var ynow = $('#rmYtNow');
       if (ynow) ynow.textContent = s.ytId
         ? '지금 영상: youtu.be/' + s.ytId
-        : '유튜브 링크를 넣으면 빔 화면 틀 안에 그대로 재생돼요.';
+        : '유튜브 링크를 넣으면 고른 면 안에 그대로 재생돼요.';
 
       ['scale', 'sx', 'sy', 'x', 'y', 'snow', 'sens'].forEach(function (k) {
         if (now - (lastLocal[k] || 0) < 1400) return;
@@ -3037,6 +3648,17 @@
       $('#rmMapReset').addEventListener('click', function () {
         sendCmd('map', { action: 'reset' });
       });
+      /* 매핑 면 고르기 · 추가/삭제 · 꼭짓점 */
+      if ($('#rmLayers')) $('#rmLayers').addEventListener('click', function (e) {
+        var t = e.target;
+        while (t && t !== this && !(t.className && String(t.className).indexOf('lay') >= 0)) t = t.parentNode;
+        if (!t || t === this) return;
+        sendCmd('map', { action: 'select', id: t.getAttribute('data-id') });
+      });
+      if ($('#rmLayerAdd')) $('#rmLayerAdd').addEventListener('click', function () { sendCmd('map', { action: 'addLayer' }); });
+      if ($('#rmLayerDel')) $('#rmLayerDel').addEventListener('click', function () { sendCmd('map', { action: 'delLayer' }); });
+      if ($('#rmPtAdd')) $('#rmPtAdd').addEventListener('click', function () { sendCmd('map', { action: 'addPt' }); });
+      if ($('#rmPtDel')) $('#rmPtDel').addEventListener('click', function () { sendCmd('map', { action: 'delPt' }); });
       /* 회전·초기화 */
       $('#rmRot').addEventListener('click', function () {
         var cur = Sync.getState() ? Sync.getState().rot : 0;
@@ -3190,6 +3812,19 @@
         Map.resetCorners();
         showMenu();
       });
+      if ($('#btnLayerAdd')) $('#btnLayerAdd').addEventListener('click', function () {
+        if (!Map.addLayer()) toastMap('면은 6개까지 만들 수 있어요');
+        showMenu();
+      });
+      if ($('#btnLayerDel')) $('#btnLayerDel').addEventListener('click', function () {
+        Map.removeLayer();
+        showMenu();
+      });
+      if ($('#btnLayerUp')) $('#btnLayerUp').addEventListener('click', function () { Map.moveLayer(1); showMenu(); });
+      if ($('#btnLayerDown')) $('#btnLayerDown').addEventListener('click', function () { Map.moveLayer(-1); showMenu(); });
+      if ($('#btnLayerEye')) $('#btnLayerEye').addEventListener('click', function () { Map.toggleVisible(); showMenu(); });
+      if ($('#btnPtAdd')) $('#btnPtAdd').addEventListener('click', function () { Map.addPoint(); showMenu(); });
+      if ($('#btnPtDel')) $('#btnPtDel').addEventListener('click', function () { Map.removePoint(); showMenu(); });
     }
 
     $('#btnQrSelf').addEventListener('click', function () {
@@ -3210,14 +3845,16 @@
     }
   }
 
-  function toastGame(msg) {
-    var el = $('#gameToast');
+  function toastAt(sel, msg) {
+    var el = $(sel);
     if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
-    clearTimeout(toastGame._t);
-    toastGame._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    clearTimeout(toastAt._t);
+    toastAt._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
+  function toastGame(msg) { toastAt('#gameToast', msg); }
+  function toastMap(msg) { toastAt('#mapToast', msg); }
 
   /* ==========================================================================
      10. 메인 루프
