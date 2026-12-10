@@ -1558,10 +1558,13 @@
      --------------------------------------------------------------------------
      · 한 화면에 매핑 면(레이어)을 여러 개 띄운다. 면마다 콘텐츠·꼭짓점·
        보이기·앞뒤 순서를 따로 가진다. (localStorage 에 전부 저장)
-     · 면마다 4개 코너핀의 호모그래피(CSS matrix3d)로 원근을 잡고,
-       꼭짓점을 더하면 그 윤곽대로 clip-path 다각형으로 잘라 낸다.
-       clip-path 는 요소의 로컬 좌표에 먼저 적용된 뒤 원근 변환이 걸리므로
-       Canvas 콘텐츠는 물론 📺 유튜브 iframe 까지 같은 다각형으로 깔끔히 잘린다.
+     · 면마다 4개 코너핀의 호모그래피(CSS matrix3d)로 원근을 잡는다.
+     · 변을 두 번 탭해 꼭짓점을 더하면 그 면은 삼각 메시 워프로 바뀐다.
+       꼭짓점은 화면 좌표와 텍스처 uv 를 따로 가지므로, 변을 바깥으로 잡아당기면
+       잘리는 대신 영상이 그 점까지 늘어나고 안쪽으로 당기면 오목하게 파인다.
+       (Ear-clipping 삼각분할 + 삼각형마다 아핀 변환 + 1px 겹침 클립)
+     · 📺 유튜브 iframe 은 쪼갤 수 없으니 꼭짓점이 사각형 밖으로 나가면
+       matrix3d 의 기준 사각형을 그 점까지 넓히고 clip-path 다각형으로 잘라 낸다.
      · 편집 중에는 고른 면만 격자·손잡이가 밝게 뜨고, 다른 면은 반투명 테두리.
      ========================================================================== */
   var Map = (function () {
@@ -1625,6 +1628,12 @@
             var k = Math.round(it);
             if (k < 0 || k > 3 || seen[k]) { ok = false; break; }
             seen[k] = true; out.push(k);
+          } else if (it && it.length >= 4) {
+            /* 자유 꼭짓점 [x, y, u, v] — 위치는 정규화 좌표, uv 는 0~1 */
+            var fx = num(it[0], NaN), fy = num(it[1], NaN);
+            var fu = num(it[2], NaN), fv = num(it[3], NaN);
+            if (!isFinite(fx) || !isFinite(fy) || !isFinite(fu) || !isFinite(fv)) { ok = false; break; }
+            out.push([clamp(fx, -0.5, 1.5), clamp(fy, -0.5, 1.5), clamp(fu, 0, 1), clamp(fv, 0, 1)]);
           } else if (it && it.length === 2) {
             var u = num(it[0], NaN), v = num(it[1], NaN);
             if (!isFinite(u) || !isFinite(v)) { ok = false; break; }
@@ -1700,7 +1709,10 @@
         return {
           id: L.id, content: L.content, visible: !!L.visible,
           corners: L.corners.map(function (q) { return [+q[0].toFixed(4), +q[1].toFixed(4)]; }),
-          poly: L.poly.map(function (it) { return typeof it === 'number' ? it : [+it[0].toFixed(4), +it[1].toFixed(4)]; }),
+          poly: L.poly.map(function (it) {
+            if (typeof it === 'number') return it;
+            return it.map(function (x) { return +x.toFixed(4); });
+          }),
           ytId: L.ytId || '', ytUrl: L.ytUrl || ''
         };
       }));
@@ -1778,30 +1790,229 @@
       return [(A * x + B * y + C) / w, (D * x + E * y + F) / w];
     }
 
-    function matrixCss(m) {
+    /* 로컬 px → uv → 화면. box(uv 사각형)를 주면 그 사각형이 요소 전체를 채우도록
+       기준 사각형을 늘려 잡는다 — 📺 유튜브 면에서 점을 바깥으로 당길 때 쓴다 */
+    function matrixCss(m, box) {
+      var u0 = 0, v0 = 0, du = 1, dv = 1;
+      if (box) { u0 = box[0]; v0 = box[1]; du = box[2]; dv = box[3]; }
+      var n11 = m.a * du / W, n21 = m.b * dv / H, n31 = m.a * u0 + m.b * v0 + m.c;
+      var n12 = m.d * du / W, n22 = m.e * dv / H, n32 = m.d * u0 + m.e * v0 + m.f;
+      var n13 = m.g1 * du / W, n23 = m.g2 * dv / H, n33 = m.g1 * u0 + m.g2 * v0 + 1;
       return 'matrix3d(' + [
-        m.a / W, m.d / W, 0, m.g1 / W,
-        m.b / H, m.e / H, 0, m.g2 / H,
+        n11, n12, 0, n13,
+        n21, n22, 0, n23,
         0, 0, 1, 0,
-        m.c, m.f, 0, 1
+        n31, n32, 0, n33
       ].join(',') + ')';
     }
 
-    function itUv(it) { return typeof it === 'number' ? CUV[it] : it; }
-    function uvList(L) { return L.poly.map(itUv); }
-
-    function polyStage(L) {
-      if (!L._m) return [];
-      return uvList(L).map(function (uv) { return project(L._m, uv[0], uv[1]); });
+    /* 꼭짓점 하나 = 화면 좌표 + 텍스처 uv
+       · number      → 코너(0~3)
+       · [u, v]      → 예전 저장값 · 코너 호모그래피 위의 점으로 읽는다(읽기 호환)
+       · [x, y, u, v] → 자유 꼭짓점. 화면 위치(정규화 0~1)와 텍스처 uv 를 따로 가진다.
+                        uv 는 그대로 두고 위치만 옮기므로 영상이 그 점을 따라 늘어난다. */
+    function itUv(it) {
+      if (typeof it === 'number') return CUV[it];
+      return it.length >= 4 ? [it[2], it[3]] : it;
     }
 
-    /* 추가 꼭짓점이 있을 때만 다각형으로 잘라 낸다(기본 4점은 캔버스 그대로) */
-    function polyCss(L) {
-      if (L.poly.length <= 4) return 'none';
-      var s = uvList(L).map(function (uv) {
-        return (uv[0] * 100).toFixed(3) + '% ' + (uv[1] * 100).toFixed(3) + '%';
-      }).join(', ');
-      return 'polygon(' + s + ')';
+    /* 정규화 좌표(0~1) → 화면 좌표 (틀 크기·회전·화면 맞춤 축소를 코너와 똑같이 입힌다) */
+    function mapPt(nx, ny, L) {
+      var sc = st.scale / 100, ang = st.rot * Math.PI / 180;
+      var cx = W / 2, cy = H / 2, co = Math.cos(ang), si = Math.sin(ang);
+      var kf = (L && L._k) || 1;
+      var x = (nx * W - cx) * sc, y = (ny * H - cy) * sc;
+      return [cx + (x * co - y * si) * kf, cy + (x * si + y * co) * kf];
+    }
+
+    function verts(L) {
+      if (!L._m) return [];
+      return L.poly.map(function (it) {
+        if (typeof it === 'number') {
+          var uv = CUV[it];
+          return { p: project(L._m, uv[0], uv[1]), uv: [uv[0], uv[1]] };
+        }
+        if (it.length >= 4) return { p: mapPt(it[0], it[1], L), uv: [it[2], it[3]] };
+        return { p: project(L._m, it[0], it[1]), uv: [it[0], it[1]] };
+      });
+    }
+
+    function uvList(L) { return L.poly.map(itUv); }
+    function polyStage(L) { return verts(L).map(function (v) { return v.p; }); }
+
+    /* 📺 유튜브 면 — iframe 은 삼각 메시로 못 쪼개니, 꼭짓점이 코너 사각형 밖으로
+       나가도 잘리지 않도록 그린 영역(uv 사각형)을 그 점까지 넓혀 잡는다. */
+    function ytBox(L) {
+      var v = verts(L);
+      if (!v.length) return null;
+      var u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+      for (var i = 0; i < v.length; i++) {
+        var q = invProject(L._m, v[i].p[0], v[i].p[1]) || v[i].uv;
+        if (q[0] < u0) u0 = q[0];
+        if (q[0] > u1) u1 = q[0];
+        if (q[1] < v0) v0 = q[1];
+        if (q[1] > v1) v1 = q[1];
+      }
+      var du = u1 - u0, dv = v1 - v0;
+      if (!(du > 1e-3)) du = 1e-3;
+      if (!(dv > 1e-3)) dv = 1e-3;
+      return [u0, v0, du, dv];
+    }
+
+    function clipCss(box, L) {
+      var v = verts(L), s = [];
+      for (var i = 0; i < v.length; i++) {
+        var q = invProject(L._m, v[i].p[0], v[i].p[1]) || v[i].uv;
+        s.push((((q[0] - box[0]) / box[2]) * 100).toFixed(3) + '% ' +
+          (((q[1] - box[1]) / box[3]) * 100).toFixed(3) + '%');
+      }
+      return 'polygon(' + s.join(', ') + ')';
+    }
+
+    /* ===================== 삼각 메시 워프 ===================== */
+    /* 다각형 삼각분할 — Ear-clipping. 어디서 막히면(자기 교차 등) 중심점 팬으로
+       떨어뜨린다. 팬일 때는 pts/uvs 끝에 중심점을 하나 붙인다. */
+    function triOf(pts, uvs) {
+      var n = pts.length, out = [], idx = [], i;
+      if (n < 3) return [];
+      function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+      var area = 0;
+      for (i = 0; i < n; i++) area += cr([0, 0], pts[i], pts[(i + 1) % n]);
+      for (i = 0; i < n; i++) idx.push(i);
+      if (area < 0) idx.reverse();
+      var guard = 0;
+      while (idx.length > 3 && guard++ < 400) {
+        var cut = false;
+        for (i = 0; i < idx.length; i++) {
+          var i0 = idx[(i + idx.length - 1) % idx.length], i1 = idx[i], i2 = idx[(i + 1) % idx.length];
+          var p0 = pts[i0], p1 = pts[i1], p2 = pts[i2];
+          if (cr(p0, p1, p2) <= 1e-7) continue;              /* 오목·일직선 꼭짓점은 건너뛴다 */
+          var ok = true;
+          for (var j = 0; j < idx.length; j++) {
+            var q = idx[j];
+            if (q === i0 || q === i1 || q === i2) continue;
+            var pq = pts[q];
+            if (cr(p0, p1, pq) >= -1e-7 && cr(p1, p2, pq) >= -1e-7 && cr(p2, p0, pq) >= -1e-7) { ok = false; break; }
+          }
+          if (!ok) continue;
+          out.push([i0, i1, i2]);
+          idx.splice(i, 1);
+          cut = true;
+          break;
+        }
+        if (!cut) break;
+      }
+      if (idx.length === 3) { out.push([idx[0], idx[1], idx[2]]); return out; }
+      /* 중심점 팬 — uv 중심과 화면 중심을 이어 붙인다 */
+      var cx = 0, cy = 0, cu = 0, cv = 0;
+      for (i = 0; i < n; i++) {
+        cx += pts[i][0]; cy += pts[i][1];
+        cu += uvs[i][0]; cv += uvs[i][1];
+      }
+      pts.push([cx / n, cy / n]);
+      uvs.push([cu / n, cv / n]);
+      out = [];
+      for (i = 0; i < n; i++) out.push([n, i, (i + 1) % n]);
+      return out;
+    }
+
+    /* uv 세 점 → 화면 세 점 아핀 변환 (x = a·u + b·v + c) */
+    function affOf(a, b, c, A, B, C) {
+      var bx = b[0] - a[0], by = b[1] - a[1], cx = c[0] - a[0], cy = c[1] - a[1];
+      var D = bx * cy - cx * by;
+      if (Math.abs(D) < 1e-12) return null;
+      var dx1 = B[0] - A[0], dy1 = B[1] - A[1];
+      var dx2 = C[0] - A[0], dy2 = C[1] - A[1];
+      var p = (dx1 * cy - dx2 * by) / D, q = (bx * dx2 - cx * dx1) / D;
+      var s = (dy1 * cy - dy2 * by) / D, t = (bx * dy2 - cx * dy1) / D;
+      return {
+        a: p, b: q, c: A[0] - p * a[0] - q * a[1],
+        d: s, e: t, f: A[1] - s * a[0] - t * a[1]
+      };
+    }
+
+    function meshOf(L) {
+      var v = verts(L), pts = [], uvs = [], i;
+      for (i = 0; i < v.length; i++) { pts.push([v[i].p[0], v[i].p[1]]); uvs.push([v[i].uv[0], v[i].uv[1]]); }
+      var tris = triOf(pts, uvs), aff = [];
+      for (i = 0; i < tris.length; i++) {
+        var t = tris[i];
+        aff.push(affOf(uvs[t[0]], uvs[t[1]], uvs[t[2]], pts[t[0]], pts[t[1]], pts[t[2]]));
+      }
+      return { pts: pts, uvs: uvs, tris: tris, aff: aff };
+    }
+
+    /* uv → 화면 (메시 안쪽은 그 삼각형의 아핀, 바깥은 호모그래피) — 격자 그리기용 */
+    function uvScreen(L, u, v) {
+      var M = L._mesh3;
+      if (!M) return project(L._m, u, v);
+      for (var i = 0; i < M.tris.length; i++) {
+        var t = M.tris[i];
+        var A = M.uvs[t[0]], B = M.uvs[t[1]], C = M.uvs[t[2]];
+        var d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]);
+        if (Math.abs(d) < 1e-12) continue;
+        var l1 = ((B[1] - C[1]) * (u - C[0]) + (C[0] - B[0]) * (v - C[1])) / d;
+        var l2 = ((C[1] - A[1]) * (u - C[0]) + (A[0] - C[0]) * (v - C[1])) / d;
+        var l3 = 1 - l1 - l2, e = -1e-6;
+        if (l1 >= e && l2 >= e && l3 >= e) {
+          var p = M.pts;
+          return [l1 * p[t[0]][0] + l2 * p[t[1]][0] + l3 * p[t[2]][0],
+            l1 * p[t[0]][1] + l2 * p[t[1]][1] + l3 * p[t[2]][1]];
+        }
+      }
+      return project(L._m, u, v);
+    }
+
+    /* 삼각형을 중심에서 살짝 밀어 이음매가 비지 않게 */
+    function expandTri(p0, p1, p2, d) {
+      var cx = (p0[0] + p1[0] + p2[0]) / 3, cy = (p0[1] + p1[1] + p2[1]) / 3;
+      var out = [], src = [p0, p1, p2];
+      for (var i = 0; i < 3; i++) {
+        var vx = src[i][0] - cx, vy = src[i][1] - cy;
+        var l = Math.hypot(vx, vy) || 1;
+        out.push([src[i][0] + (vx / l) * d, src[i][1] + (vy / l) * d]);
+      }
+      return out;
+    }
+
+    /* 소스 캔버스를 다각형 메시에 맞춰 화면 캔버스에 늘려 그린다 */
+    function warpLayer(L, dpr) {
+      var wf = fitPx(L.cv, dpr);
+      L._wf = wf;
+      var g = L.ctx, M = L._mesh3, src = L.src, sf = L._sf;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, wf.w, wf.h);
+      if (!M || !src || !sf || !src.width) return;
+      var sp = polyStage(L);
+      g.save();
+      polyPath(g, sp);
+      g.clip();                                  /* 다각형 밖으로는 절대 넘치지 않게 */
+      for (var i = 0; i < M.tris.length; i++) {
+        var af = M.aff[i], t = M.tris[i];
+        if (!af) continue;
+        /* 그 삼각형이 쓰는 텍스처 구역만 잘라 그린다 (전체를 매번 늘이지 않게) */
+        var ua = M.uvs[t[0]], ub = M.uvs[t[1]], uc = M.uvs[t[2]];
+        var bu0 = clamp(Math.min(ua[0], ub[0], uc[0]), 0, 1), bu1 = clamp(Math.max(ua[0], ub[0], uc[0]), 0, 1);
+        var bv0 = clamp(Math.min(ua[1], ub[1], uc[1]), 0, 1), bv1 = clamp(Math.max(ua[1], ub[1], uc[1]), 0, 1);
+        var du = bu1 - bu0, dv = bv1 - bv0;
+        if (du < 1e-4 || dv < 1e-4) continue;
+        var ex = expandTri(M.pts[t[0]], M.pts[t[1]], M.pts[t[2]], 1.6);
+        g.save();
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.beginPath();
+        g.moveTo(ex[0][0], ex[0][1]);
+        g.lineTo(ex[1][0], ex[1][1]);
+        g.lineTo(ex[2][0], ex[2][1]);
+        g.closePath();
+        g.clip();
+        g.setTransform(dpr * af.a / sf.w, dpr * af.d / sf.w, dpr * af.b / sf.h,
+          dpr * af.e / sf.h, dpr * af.c, dpr * af.f);
+        g.drawImage(src,
+          bu0 * src.width, bv0 * src.height, du * src.width, dv * src.height,
+          bu0 * sf.w, bv0 * sf.h, du * sf.w, dv * sf.h);
+        g.restore();
+      }
+      g.restore();
     }
 
     function baseXY(px, py, L) {
@@ -1821,10 +2032,37 @@
         var L = layers[i];
         var wf = xf(L);
         L._P = wf.P; L._k = wf.k; L._m = homogOf(wf.P);
-        L.el.style.transform = matrixCss(L._m);
-        var cp = polyCss(L);
+
+        /* 예전 2값 꼭짓점([u,v])은 코너 호모그래피 위의 점으로 읽어 4값으로 옮긴다 */
+        for (var pi = 0; pi < L.poly.length; pi++) {
+          var pit = L.poly[pi];
+          if (typeof pit === 'number' || pit.length >= 4) continue;
+          var p0 = project(L._m, pit[0], pit[1]);
+          var q0 = baseXY(p0[0], p0[1], L);
+          L.poly[pi] = [q0[0], q0[1], pit[0], pit[1]];
+        }
+
+        /* 자유 꼭짓점이 있으면 코너 원근 대신 삼각 메시 워프로 그린다 */
+        L._mesh = L.poly.length > 4;
+        L._mesh3 = L._mesh ? meshOf(L) : null;
+
+        var cp = 'none', tf = 'none', ytf = 'none', ycp = 'none';
+        if (!L._mesh) {
+          tf = matrixCss(L._m);
+        } else if (L.content === 'yt') {
+          /* iframe 은 못 휘니 기준 사각형을 점까지 넓혀 그 부분을 잘라 낸다 */
+          var box = ytBox(L);
+          if (box) { ytf = matrixCss(L._m, box); ycp = clipCss(box, L); }
+        }
+        L.el.style.transform = tf;
         L.el.style.clipPath = cp;
         L.el.style.webkitClipPath = cp;
+        if (L.ytw) {
+          L.ytw.style.transform = ytf;
+          L.ytw.style.transformOrigin = '0 0';
+          L.ytw.style.clipPath = ycp;
+          L.ytw.style.webkitClipPath = ycp;
+        }
         L.el.style.zIndex = String(i + 1);
         L.el.classList.toggle('is-active', L === active);
         L.el.classList.toggle('is-editing', !!edit);
@@ -2299,13 +2537,13 @@
       for (a = 0; a <= N; a++) {
         g.beginPath();
         for (j = 0; j <= 40; j++) {
-          q = project(m, a / N, j / 40);
+          q = uvScreen(A, a / N, j / 40);
           if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
         }
         g.stroke();
         g.beginPath();
         for (j = 0; j <= 40; j++) {
-          q = project(m, j / 40, a / N);
+          q = uvScreen(A, j / 40, a / N);
           if (j === 0) g.moveTo(q[0], q[1]); else g.lineTo(q[0], q[1]);
         }
         g.stroke();
@@ -2332,7 +2570,7 @@
       }
 
       /* 가운데 십자 */
-      var cc = project(m, 0.5, 0.5);
+      var cc = uvScreen(A, 0.5, 0.5);
       g.strokeStyle = 'rgba(120, 230, 255, .5)';
       g.lineWidth = 1.5;
       g.beginPath();
@@ -2590,22 +2828,30 @@
       return Math.hypot(a[0] - b[0], a[1] - b[1]);
     }
 
-    function addPoint(uv, edgeIdx, silent) {
+    /* at: 새 점을 놓을 화면 좌표(없으면 긴 변 가운데). uv 는 양옆 점의 중점을 물려받는다 */
+    function addPoint(at, edgeIdx, silent) {
       var L = active;
       if (!L || L.poly.length >= MAX_PTS) return false;
-      var sp = polyStage(L);
-      var e = (typeof edgeIdx === 'number' && edgeIdx >= 0) ? edgeIdx : 0;
-      if (typeof edgeIdx !== 'number') {
+      var v = verts(L);
+      if (!v.length) return false;
+      var e = (typeof edgeIdx === 'number' && edgeIdx >= 0 && edgeIdx < v.length) ? edgeIdx : -1;
+      if (e < 0) {
         var best = -1, bl = -1;
-        for (var i = 0; i < sp.length; i++) {
-          var d = edgeLen(L, i, sp);
+        for (var i = 0; i < v.length; i++) {
+          var d = Math.hypot(v[i].p[0] - v[(i + 1) % v.length].p[0], v[i].p[1] - v[(i + 1) % v.length].p[1]);
           if (d > bl) { bl = d; best = i; }
         }
         e = best < 0 ? 0 : best;
       }
-      var a = itUv(L.poly[e]), b = itUv(L.poly[(e + 1) % L.poly.length]);
-      var p = uv && isFinite(uv[0]) && isFinite(uv[1]) ? uv : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      L.poly.splice(e + 1, 0, [p[0], p[1]]);
+      var va = v[e], vb = v[(e + 1) % v.length];
+      var uv = [(va.uv[0] + vb.uv[0]) / 2, (va.uv[1] + vb.uv[1]) / 2];
+      var p = (at && isFinite(at[0]) && isFinite(at[1])) ? at
+        : [(va.p[0] + vb.p[0]) / 2, (va.p[1] + vb.p[1]) / 2];
+      var q = baseXY(p[0], p[1], L);
+      L.poly.splice(e + 1, 0, [
+        clamp(q[0], -0.5, 1.5), clamp(q[1], -0.5, 1.5),
+        clamp(uv[0], 0, 1), clamp(uv[1], 0, 1)
+      ]);
       dirty = true;
       refreshAll();
       updateTools();
@@ -2718,9 +2964,11 @@
       if (!L || !L._m || hitHandle(L, p)) return;
       var e = hitEdge(L, p, 44);
       if (e < 0) return;
-      var uv = invProject(L._m, p[0], p[1]);
-      if (!uv) return;
-      addPoint([clamp(uv[0], -1.5, 2.5), clamp(uv[1], -1.5, 2.5)], e);
+      /* 누른 자리를 변 위로 내려 놓는다 — 윤곽은 그대로, 점만 하나 는다 */
+      var sp = polyStage(L), a = sp[e], b = sp[(e + 1) % sp.length];
+      var vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+      var t = l2 > 0 ? clamp(((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / l2, 0.05, 0.95) : 0.5;
+      addPoint([a[0] + vx * t, a[1] + vy * t], e);
     }
 
     cvG.addEventListener('pointerdown', function (e) {
@@ -2769,23 +3017,44 @@
       }
       var moved = false;
       if (drag.kind === 'c') {
-        var b = baseXY(p[0], p[1], drag.L);
+        var DL = drag.L;
+        var b = baseXY(p[0], p[1], DL);
         var nx = clamp(b[0], -0.3, 1.3), ny = clamp(b[1], -0.3, 1.3);
-        var cur = drag.L.corners[drag.idx];
+        var cur = DL.corners[drag.idx];
         if (Math.abs(cur[0] - nx) > 1e-5 || Math.abs(cur[1] - ny) > 1e-5) {
-          drag.L.corners[drag.idx] = [nx, ny];
+          /* 코너 사변형이 휜 만큼 자유 꼭짓점도 같이 따라가게 (지금 화면 위치를 기억) */
+          var fpts = [], fi, fit;
+          for (fi = 0; fi < DL.poly.length; fi++) {
+            fit = DL.poly[fi];
+            if (typeof fit !== 'number') fpts.push({ i: fi, p: mapPt(fit[0], fit[1], DL), uv: itUv(fit) });
+          }
+          var oldM = DL._m;
+          DL.corners[drag.idx] = [nx, ny];
+          var wf2 = xf(DL);
+          DL._P = wf2.P; DL._k = wf2.k;
+          var newM = homogOf(wf2.P);
+          DL._m = newM;
+          for (fi = 0; fi < fpts.length; fi++) {
+            var qq = invProject(oldM, fpts[fi].p[0], fpts[fi].p[1]);
+            if (!qq || !isFinite(qq[0]) || !isFinite(qq[1]) || Math.abs(qq[0]) > 6 || Math.abs(qq[1]) > 6) continue;
+            var np = project(newM, qq[0], qq[1]);
+            var nn = baseXY(np[0], np[1], DL);
+            if (!isFinite(nn[0]) || !isFinite(nn[1])) continue;
+            DL.poly[fpts[fi].i] = [clamp(nn[0], -0.5, 1.5), clamp(nn[1], -0.5, 1.5), fpts[fi].uv[0], fpts[fi].uv[1]];
+          }
           moved = true;
         }
       } else {
-        var uv = invProject(drag.L._m, p[0], p[1]);
-        if (uv) {
-          var it = drag.L.poly[drag.idx];
-          if (it && typeof it !== 'number') {
-            var uu = clamp(uv[0], -1.5, 2.5), vv = clamp(uv[1], -1.5, 2.5);
-            if (Math.abs(it[0] - uu) > 1e-5 || Math.abs(it[1] - vv) > 1e-5) {
-              it[0] = uu; it[1] = vv;
-              moved = true;
-            }
+        /* 자유 꼭짓점 — 텍스처 uv 는 그대로 두고 화면 위치만 옮긴다(영상이 따라 늘어난다) */
+        var it = drag.L.poly[drag.idx];
+        if (it && typeof it !== 'number') {
+          var uv = itUv(it);
+          var b = baseXY(p[0], p[1], drag.L);
+          var nx = clamp(b[0], -0.5, 1.5), ny = clamp(b[1], -0.5, 1.5);
+          var cur = it.length >= 4 ? it : [it[0], it[1], uv[0], uv[1]];
+          if (Math.abs(cur[0] - nx) > 1e-5 || Math.abs(cur[1] - ny) > 1e-5) {
+            drag.L.poly[drag.idx] = [nx, ny, uv[0], uv[1]];
+            moved = true;
           }
         }
       }
@@ -2841,15 +3110,37 @@
       for (var i = 0; i < layers.length; i++) {
         var L = layers[i];
         if (!L.visible) continue;
-        var lf = fitPx(L.cv, ldpr);
-        var g = L.ctx;
-        g.setTransform(ldpr, 0, 0, ldpr, 0, 0);
-        g.clearRect(0, 0, lf.w, lf.h);
-        g.fillStyle = '#000';
-        g.fillRect(0, 0, lf.w, lf.h);
-        /* 유튜브 면은 iframe 이 직접 그린다 — 캔버스는 검정으로만 두어 아래 면이 비치지 않게 */
-        if (L.content === 'yt') continue;
-        drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+        var lf, g;
+        /* 유튜브 면은 iframe 이 직접 그린다 — 캔버스는 비워 두어 아래 면이 비치지 않게 */
+        if (L.content === 'yt') {
+          if (L._mesh) {
+            var yof = fitPx(L.cv, ldpr);
+            L.ctx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+            L.ctx.clearRect(0, 0, yof.w, yof.h);
+          }
+          continue;
+        }
+        if (L._mesh) {
+          /* 1) 소스 캔버스에 콘텐츠를 그린다 (uv 0~1 이 곧 내용 전체) */
+          if (!L.src) L.src = document.createElement('canvas');
+          lf = fitPx(L.src, ldpr); L._sf = lf;
+          g = L.src.getContext('2d');
+          g.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+          g.clearRect(0, 0, lf.w, lf.h);
+          g.fillStyle = '#000';
+          g.fillRect(0, 0, lf.w, lf.h);
+          drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+          /* 2) 삼각 메시로 화면 캔버스에 늘려 그린다 — 꼭짓점을 어디로 당겨도 따라온다 */
+          warpLayer(L, ldpr);
+        } else {
+          lf = fitPx(L.cv, ldpr);
+          g = L.ctx;
+          g.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+          g.clearRect(0, 0, lf.w, lf.h);
+          g.fillStyle = '#000';
+          g.fillRect(0, 0, lf.w, lf.h);
+          drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+        }
       }
 
       if (dirty) refreshAll();
