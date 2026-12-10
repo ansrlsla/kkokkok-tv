@@ -66,17 +66,25 @@ button { font-family: inherit; }
   display: block;
 }
 
-/* 📺 유튜브 임베드 — 그 면의 다각형·원근 안에 그대로 얹힌다 */
+/* 📺 유튜브 임베드 — 그 면의 다각형·원근 안에 그대로 얹힌다.
+   iframe 은 16:9(쇼츠 9:16) 비율을 지키느라 면보다 작으면 위아래(좌우)에 검은
+   여백이 생기므로, JS 가 면의 화면상 비율에 맞춰 iframe 을 더 크게 잡고
+   이 래퍼의 overflow 로 넘치는 쪽을 잘라 낸다(cover · 여백 0). */
 .maplayer__yt {
   position: absolute;
   inset: 0;
   display: none;
   background: #000;
+  overflow: hidden;
 }
 .maplayer__yt.on { display: block; }
 .maplayer__ytf {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 100%;
   height: 100%;
+  transform: translate(-50%, -50%);
   border: 0;
   display: block;
   background: #000;

@@ -1604,6 +1604,13 @@
     }
     function num(v, d) { v = +v; return isFinite(v) ? v : d; }
 
+    /* 🔄 면 안의 내용만 돌리는 각도 — 0 · 90 · 180 · 270 만 쓴다 */
+    function normRot(v) {
+      var r = Math.round(num(v, 0)) % 360;
+      r = (r + 360) % 360;
+      return (r === 90 || r === 180 || r === 270) ? r : 0;
+    }
+
     function normCorners(src) {
       var out = [], i;
       if (src && src.length === 4) {
@@ -1681,6 +1688,9 @@
         poly: normPoly(seed.poly),
         ytId: typeof seed.ytId === 'string' ? seed.ytId : '',
         ytUrl: typeof seed.ytUrl === 'string' ? seed.ytUrl : '',
+        /* 🔄 내용만 회전(틀은 그대로) · 🖼 채움(cover)/원본(contain) */
+        rot: normRot(seed.rot),
+        fit: seed.fit === 'contain' ? 'contain' : 'cover',
         /* 🎬 내 영상 — 파일은 저장이 안 되므로 새로 열면 자리만 남긴다 */
         vid: null, vidUrl: '', vidName: '', vidMuted: true
       };
@@ -1715,7 +1725,8 @@
             if (typeof it === 'number') return it;
             return it.map(function (x) { return +x.toFixed(4); });
           }),
-          ytId: L.ytId || '', ytUrl: L.ytUrl || ''
+          ytId: L.ytId || '', ytUrl: L.ytUrl || '',
+          rot: layerRot(L), fit: L.fit === 'contain' ? 'contain' : 'cover'
         };
       }));
       LS.set('mapLayerActive', active ? active.id : '');
@@ -1869,6 +1880,75 @@
           (((q[1] - box[1]) / box[3]) * 100).toFixed(3) + '%');
       }
       return 'polygon(' + s.join(', ') + ')';
+    }
+
+    /* ===================== 📺 유튜브 꽉 채움(cover) ===================== */
+    /* 유튜브 플레이어는 iframe 상자 안에서 16:9(쇼츠는 9:16) 비율을 지킨다.
+       그래서 면(문틀·액자)이 그 비율과 다르면 남는 쪽에 검은 여백이 생긴다.
+       면의 **화면상 실제 픽셀 비율**(원근 변환 후 코너 간 거리)을 기준으로 iframe 의
+       CSS 크기를 잡고 중앙에 둔다.
+       · fit 'cover'  — 상자보다 큰 쪽으로 잡고 넘치는 쪽만 잘라 낸다(여백 0)
+       · fit 'contain' — 상자 안에 다 들어가게 줄이고 남는 쪽은 검은 여백(레터박스)
+       · rot 90°/270° — 내용을 돌린 뒤의 틀(가로·세로를 바꾼 크기)을 기준으로 계산한다 */
+    function seg(a, b) { return Math.hypot(b[0] - a[0], b[1] - a[1]); }
+
+    /* 이 면에 들어간 유튜브가 쇼츠(9:16)인가, 일반 영상(16:9)인가 —
+       /shorts/ 링크면 9:16, 그 밖(youtu.be·watch·live·embed)은 16:9 */
+    function ytAr(L) {
+      return /\/shorts\//.test(String(L.ytUrl || '')) ? 9 / 16 : 16 / 9;
+    }
+
+    function layerRot(L) { return ((Math.round(L.rot || 0) % 360) + 360) % 360; }
+
+    /* 면의 화면상 크기(px) */
+    function layerScreenWH(L) {
+      var q;
+      if (L._mesh) {
+        var box = ytBox(L);
+        if (!box) return null;
+        q = [[box[0], box[1]], [box[0] + box[2], box[1]],
+        [box[0] + box[2], box[1] + box[3]], [box[0], box[1] + box[3]]].map(function (p) {
+          return project(L._m, p[0], p[1]);
+        });
+      } else {
+        q = L._P;
+        if (!q) return null;
+      }
+      var sw = (seg(q[0], q[1]) + seg(q[3], q[2])) / 2;
+      var sh = (seg(q[0], q[3]) + seg(q[1], q[2])) / 2;
+      if (!(sw > 1) || !(sh > 1)) return null;
+      return { w: sw, h: sh };
+    }
+
+    /* iframe 상자의 CSS 크기(로컬 px) + 상쇄 배율 — 여백 0(cover) 또는 다 보임(contain)
+       이 앱의 면은 화면 전체(스테이지)를 호모그래피로 비스듬히 눌러 놓은 것이라
+       가로·세로 배율이 다르다(예: 세로로 긴 문틀은 가로 0.35 · 세로 0.8).
+       그대로 두면 16:9 영상이 세로로 늘어나 보이므로, iframe 안에서 그 배율 차이를
+       `scale(kx, ky)` 로 미리 상쇄해 **화면에서 16:9 그대로** 보이게 한다.
+       줄어든 틀 안에 다 들어가게 하려면 상쇄한 틀을 키우면 자연스럽게 크롭된다. */
+    function ytFit(L) {
+      var ar = ytAr(L), sw = layerScreenWH(L);
+      if (!sw) return null;
+      var rot = layerRot(L), qd = rot === 90 || rot === 270;
+      var sx = sw.w / W, sy = sw.h / H;          /* 로컬 1px 이 화면에서 늘어나는 정도 */
+      if (!(sx > 1e-4) || !(sy > 1e-4)) return null;
+      /* 내용의 x·y 가 화면에서 늘어나는 정도 — 90°/270° 는 로컬 x·y 가 바뀐다 */
+      var Ux = qd ? sy : sx, Uy = qd ? sx : sy;
+      var u = Math.max(Ux, Uy);                   /* 화면 쪽이 되는 상쇄 기준 */
+      var kx = u / Ux, ky = u / Uy;               /* iframe 안에서 미리 되돌릴 배율 */
+      /* 회전한 뒤 틀의 화면 크기 */
+      var Aw = qd ? sw.h : sw.w, Ah = qd ? sw.w : sw.h;
+      var cover = L.fit !== 'contain';
+      var cw, ch, wide = Ah * ar >= Aw;           /* 높이를 꽉 채우면 가로가 넘치는가 */
+      if (cover) {
+        if (wide) { ch = Ah / u; cw = Ah * ar / u; }      /* 높이 채우고 양옆 크롭 */
+        else { cw = Aw / u; ch = Aw / (ar * u); }         /* 너비 채우고 위아래 크롭 */
+      } else {
+        if (wide) { cw = Aw / u; ch = Aw / (ar * u); }    /* 너비에 맞추고 위아래 검정 */
+        else { ch = Ah / u; cw = Ah * ar / u; }           /* 높이에 맞추고 양옆 검정 */
+      }
+      if (!(cw > 1) || !(ch > 1)) return null;
+      return { w: cw, h: ch, kx: kx, ky: ky };
     }
 
     /* 추가 꼭짓점이 있을 때 다각형 윤곽으로 잘라 낸다 (아직 호모그래피 위에 있을 때) */
@@ -2087,6 +2167,17 @@
           L.ytw.style.transformOrigin = '0 0';
           L.ytw.style.clipPath = ycp;
           L.ytw.style.webkitClipPath = ycp;
+          /* 유튜브 면은 16:9(쇼츠 9:16)를 지키며 면을 덮게(cover) 또는 다 보이게(contain) */
+          if (L.ytf) {
+            var cov = L.content === 'yt' ? ytFit(L) : null;
+            var cw = cov ? cov.w : W, ch = cov ? cov.h : H;
+            var deg = layerRot(L);
+            L.ytf.style.width = Math.max(1, cw).toFixed(2) + 'px';
+            L.ytf.style.height = Math.max(1, ch).toFixed(2) + 'px';
+            L.ytf.style.transform = 'translate(-50%,-50%)' +
+              (deg ? ' rotate(' + deg + 'deg)' : '') +
+              (cov ? ' scale(' + cov.kx.toFixed(4) + ',' + cov.ky.toFixed(4) + ')' : '');
+          }
         }
         L.el.style.zIndex = String(i + 1);
         L.el.classList.toggle('is-active', L === active);
@@ -2501,6 +2592,21 @@
       } finally { W = oW; H = oH; S = oS; }
     }
 
+    /* 🔄 면 안의 내용만 회전해서 그린다 — 꼭짓점(틀)은 그대로.
+       90°/270° 에서는 내용의 가로·세로를 바꿔 그리므로(회전한 사각형이 면과 정확히
+       같은 크기) 늘리거나 잘리지 않고 면을 꽉 채운다. */
+    function drawContentRot(L, g, w, h, now, dt) {
+      var rot = layerRot(L), qd = rot === 90 || rot === 270;
+      if (!rot) { drawContent(L, g, w, h, Math.min(w, h), now, dt); return; }
+      var vw = qd ? h : w, vh = qd ? w : h;
+      g.save();
+      g.translate(w / 2, h / 2);
+      g.rotate(rot * Math.PI / 180);
+      g.translate(-vw / 2, -vh / 2);
+      drawContent(L, g, vw, vh, Math.min(vw, vh), now, dt);
+      g.restore();
+    }
+
     /* ===================== 가이드(격자·손잡이) ===================== */
     function polyPath(g, pts) {
       if (!pts.length) return;
@@ -2760,13 +2866,30 @@
       g.fillText('🎬 내 영상 버튼으로 동영상을 골라 주세요', w / 2, h / 2 + s * 0.13);
     }
 
-    /* <video> 를 면에 꽉 차게(cover) 그린다 — 세로 릴스도 찌그러지지 않는다 */
+    /* <video> 를 면에 꽉 차게(cover) 그린다 — 세로 릴스도 찌그러지지 않는다.
+       면의 가로·세로 배율이 달라도(세로로 긴 틀) 화면에서 영상 비율이 지켜지도록
+       로컬 크기를 미리 상쇄한다. 🖼 원본(contain) 이면 다 보이고 남는 쪽은 검은 여백. */
     function drawVid(g, L, w, h) {
       var v = L.vid;
       if (!v || !v.videoWidth || v.readyState < 2) { vidPlaceholder(g, w, h); return; }
-      var vw = v.videoWidth, vh = v.videoHeight;
-      var k = Math.max(w / vw, h / vh);
-      var dw = vw * k, dh = vh * k;
+      var va = v.videoWidth / v.videoHeight;
+      var sc = layerScreenWH(L), rot = layerRot(L), qd = rot === 90 || rot === 270;
+      var sx = sc ? sc.w / w : 1, sy = sc ? sc.h / h : 1;
+      if (qd) { var t0 = sx; sx = sy; sy = t0; }   /* 90°/270° 는 내용 x·y 가 면 y·x 로 */
+      if (!(sx > 1e-4) || !(sy > 1e-4)) { sx = 1; sy = 1; }
+      var rap = va * sy / sx;              /* 로컬 px 기준 영상 가로/세로 */
+      var cover = L.fit !== 'contain', dw, dh;
+      if (cover) {
+        if (w / h >= rap) { dw = w; dh = w / rap; }
+        else { dh = h; dw = h * rap; }
+      } else {
+        if (w / h >= rap) { dh = h; dw = h * rap; }
+        else { dw = w; dh = w / rap; }
+      }
+      if (!cover && (dw < w - 0.5 || dh < h - 0.5)) {
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, w, h);
+      }
       try {
         g.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh);
       } catch (e) { vidPlaceholder(g, w, h); }
@@ -2892,6 +3015,25 @@
       }
       var pb = $('#btnVidPick');
       if (pb) pb.classList.toggle('on', !!(active && active.content === 'video'));
+      /* 🔄 내용 회전 · 🖼 채움/원본 — 지금 각도와 모드를 버튼에 그대로 보여 준다 */
+      var rb = $('#btnContentRot');
+      if (rb) {
+        var rd = active ? layerRot(active) : 0;
+        rb.textContent = '🔄 ' + rd + '°';
+        rb.classList.toggle('on', rd !== 0);
+        rb.setAttribute('title', '면 안의 내용만 90° 돌리기 (지금 ' + rd + '°)');
+      }
+      var fb = $('#btnFit');
+      if (fb) {
+        var cf = !!(active && (active.content === 'yt' || active.content === 'video'));
+        fb.classList.toggle('hidden', !cf);
+        var fit = active && active.fit === 'contain' ? 'contain' : 'cover';
+        fb.textContent = fit === 'contain' ? '🖼 원본' : '🖼 채움';
+        fb.classList.toggle('on', fit === 'contain');
+        fb.setAttribute('title', fit === 'contain'
+          ? '유튜브 영상이 잘리지 않게 전체 다 보이기 — 누르면 채움(여백 0)'
+          : '유튜브 영상으로 여백 없이 꽉 채우기 — 누르면 원본(전체 다 보임)');
+      }
       var eye = $('#btnLayerEye');
       if (eye) eye.textContent = (active && !active.visible) ? '🙈' : '👁';
       renderChips();
@@ -3048,9 +3190,33 @@
       return true;
     }
 
+    /* 🔄 내용만 0° → 90° → 180° → 270° 로 돌린다 (틀·꼭짓점은 그대로) */
+    function rotateContent(silent) {
+      if (!active) return false;
+      active.rot = (layerRot(active) + 90) % 360;
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) { toastMap('🔄 내용 ' + active.rot + '°'); publish(true); }
+      return true;
+    }
+
+    /* 🖼 채움(여백 0 크롭) ↔ 원본(다 보임) */
+    function toggleFit(silent) {
+      if (!active) return false;
+      active.fit = active.fit === 'contain' ? 'cover' : 'contain';
+      refreshAll();
+      updateTools();
+      saveLayers();
+      if (!silent) { toastMap(active.fit === 'contain' ? '🖼 원본 비율(전체 다 보임)' : '🖼 채움(여백 0)'); publish(true); }
+      return true;
+    }
+
     function handleMapCmd(d) {
       d = d || {};
-      if (d.action === 'addLayer') addLayer(true);
+      if (d.action === 'rot') rotateContent();
+      else if (d.action === 'fit') toggleFit();
+      else if (d.action === 'addLayer') addLayer(true);
       else if (d.action === 'delLayer') removeLayer(true);
       else if (d.action === 'select' && d.id) selectLayer(d.id, true);
       else if (d.action === 'visible') toggleVisible(true);
@@ -3293,7 +3459,7 @@
           g.clearRect(0, 0, lf.w, lf.h);
           g.fillStyle = '#000';
           g.fillRect(0, 0, lf.w, lf.h);
-          drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+          drawContentRot(L, g, lf.w, lf.h, now, dt);
           /* 2) 삼각 메시로 화면 캔버스에 늘려 그린다 — 꼭짓점을 어디로 당겨도 따라온다 */
           warpLayer(L, ldpr);
         } else {
@@ -3303,7 +3469,7 @@
           g.clearRect(0, 0, lf.w, lf.h);
           g.fillStyle = '#000';
           g.fillRect(0, 0, lf.w, lf.h);
-          drawContent(L, g, lf.w, lf.h, Math.min(lf.w, lf.h), now, dt);
+          drawContentRot(L, g, lf.w, lf.h, now, dt);
         }
       }
 
@@ -3334,6 +3500,10 @@
         syncVid();
       },
       setContent: setContent,
+      rotateContent: rotateContent,
+      toggleFit: toggleFit,
+      rotOf: function () { return active ? layerRot(active) : 0; },
+      fitOf: function () { return active ? (active.fit === 'contain' ? 'contain' : 'cover') : 'cover'; },
       setEdit: setEdit,
       resetCorners: resetCorners,
       updateTools: updateTools,
@@ -3353,7 +3523,7 @@
       layers: function () { return layers; },
       summary: function () {
         return layers.map(function (L, i) {
-          return { id: L.id, n: i + 1, content: L.content, visible: !!L.visible, pts: L.poly.length };
+          return { id: L.id, n: i + 1, content: L.content, visible: !!L.visible, pts: L.poly.length, rot: layerRot(L), fit: L.fit === 'contain' ? 'contain' : 'cover' };
         });
       },
       activeId: function () { return active ? active.id : ''; },
@@ -4291,6 +4461,14 @@
       if ($('#btnYtLink')) $('#btnYtLink').addEventListener('click', function () { openYtModal(); showMenu(); });
       if ($('#btnVidSound')) $('#btnVidSound').addEventListener('click', function () {
         Map.toggleVidSound();
+        showMenu();
+      });
+      if ($('#btnContentRot')) $('#btnContentRot').addEventListener('click', function () {
+        Map.rotateContent();
+        showMenu();
+      });
+      if ($('#btnFit')) $('#btnFit').addEventListener('click', function () {
+        Map.toggleFit();
         showMenu();
       });
       $('#btnMapReset').addEventListener('click', function () {

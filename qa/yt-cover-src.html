@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>유튜브 플레이어 흉내 — 16:9 레터박스 판</title>
+<!-- 빔 매핑 검증용: 유튜브 임베드처럼 상자 안에 16:9 영상만 그리고 남는 쪽은 검정.
+     iframe 상자 비율이 16:9 면 영상이 상자를 꽉 채우고, 아니면 위아래(좌우)에 검정 띠가 남는다.
+     검정 띠 유무를 픽셀로 재기 쉽게 영상 자리는 아주 밝은 무지개 줄무늬다. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #v {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(100%, 177.7778vh);
+    aspect-ratio: 16 / 9;
+    background: repeating-linear-gradient(90deg,
+      #ff2d55 0 12.5%, #ffcc00 12.5% 25%, #34c759 25% 37.5%, #00c7ff 37.5% 50%,
+      #5856d6 50% 62.5%, #ff2d55 62.5% 75%, #ffcc00 75% 87.5%, #34c759 87.5% 100%);
+    box-shadow: inset 0 0 0 4px #fff;
+  }
+  #v b {
+    position: absolute; left: 0; right: 0; top: 6px; text-align: center;
+    font: 700 13px/1 system-ui, sans-serif; color: #000;
+  }
+</style>
+</head>
+<body><div id="v"><b>16:9 VIDEO</b></div></body>
+</html>
