@@ -268,6 +268,23 @@ with sync_playwright() as p:
     })""")
     ok('🧰 로 도구 막대가 다시 보임', back2['bar'] != 'none' and back2['back'], back2)
 
+    # 숨김이 저장돼 매핑 화면에 다시 들어와도 숨김 — 단, 다른 화면(트리)에선 메뉴가 보여야 한다
+    pg.evaluate("() => { window.__beam.Map.setToolsOff(true, true); }")
+    pg.wait_for_timeout(200)
+    pg.evaluate("() => window.__beam.setMode('tree', true)")
+    pg.wait_for_timeout(400)
+    tree = pg.evaluate("() => getComputedStyle(document.getElementById('menu')).display")
+    ok('트리 화면에선 메뉴가 다시 보인다(김히기 저장돼도)', tree != 'none', tree)
+    pg.evaluate("() => window.__beam.setMode('map', true)")
+    pg.wait_for_timeout(400)
+    backmap = pg.evaluate("""() => ({
+      menu: getComputedStyle(document.getElementById('menu')).display,
+      bar: getComputedStyle(document.getElementById('mapTools')).display,
+      back: document.getElementById('btnToolsShow').classList.contains('hidden')
+    })""")
+    ok('매핑으로 돌아오면 또 숨김 상태 유지', backmap['menu'] == 'none' and backmap['bar'] == 'none' and not backmap['back'], backmap)
+    pg.evaluate("() => { window.__beam.Map.setToolsOff(false, true); }")
+
     ok('페이지 오류 없음', len(errs) == 0, errs[:3])
     pg.screenshot(path=OUT + '/drag-final.png')
     ctx.close()

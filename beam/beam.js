@@ -174,6 +174,14 @@
     if (m === 'map') Map.enter(); else Map.leave();
     if (m === 'qr') showQr();
 
+    /* 🙈 도구·메뉴 숨김은 매핑 화면에서만 — 다른 화면으로 나가면 메뉴는 다시 보인다 */
+    var mnEl = $('#menu');
+    if (mnEl) {
+      var keepOff = m === 'map' && document.body.classList.contains('tools-off');
+      mnEl.classList.toggle('off', keepOff);
+      if (!keepOff) mnEl.classList.remove('hide');
+    }
+
     if (!fromSync) {
       try { history.replaceState(null, '', '?mode=' + m + (room !== 'main' ? '&room=' + room : '')); } catch (e) { }
     }
@@ -3189,7 +3197,8 @@
       toolsOff = !!v;
       var bar = $('#mapTools'), back = $('#btnToolsShow'), mn = $('#menu');
       if (bar) { bar.classList.toggle('off', toolsOff); if (!toolsOff) bar.classList.add('show'); }
-      if (mn) { mn.classList.toggle('off', toolsOff); if (!toolsOff) mn.classList.remove('hide'); }
+      var hideMenu = toolsOff && st.mode === 'map';
+      if (mn) { mn.classList.toggle('off', hideMenu); if (!hideMenu) mn.classList.remove('hide'); }
       if (back) back.classList.toggle('hidden', !toolsOff);
       try { document.body.classList.toggle('tools-off', toolsOff); } catch (e) { }
       LS.set('mapToolsOff', toolsOff);
@@ -4803,8 +4812,8 @@
   function showMenu() {
     var m = $('#menu');
     if (isRemote) return;
-    /* 🙈 도구·메뉴 숨김 상태에서는 마우스를 움직여도 다시 띄우지 않는다 */
-    if (document.body.classList.contains('tools-off')) return;
+    /* 🙈 도구·메뉴 숨김 상태(매핑 화면)에서는 마우스를 움직여도 다시 띄우지 않는다 */
+    if (st.mode === 'map' && document.body.classList.contains('tools-off')) return;
     m.classList.remove('hide');
     $$('.toolsbar').forEach(function (t) { t.classList.add('show'); });
     document.body.classList.remove('idle');
