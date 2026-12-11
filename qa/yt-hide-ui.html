@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>유튜브 컨트롤 UI 숨김 · 임베드 파라미터 비교</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+  /* 빔 앱과 같은 조건 — iframe 은 마우스를 받지 않는다(pointer-events: none) */
+  #wrap { position: absolute; left: 0; right: 0; top: 56px; bottom: 56px; overflow: hidden; background: #000; }
+  #f { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%, -50%); border: 0; pointer-events: none; }
+  .bar { position: absolute; left: 0; right: 0; height: 56px; display: flex; gap: 6px; align-items: center;
+         padding: 0 10px; box-sizing: border-box; background: #111; }
+  .bar.top { top: 0; } .bar.bot { bottom: 0; }
+  button { background: #2a2a2a; color: #fff; border: 1px solid #444; border-radius: 8px; padding: 7px 10px; font-size: 13px; cursor: pointer; }
+  button.on { background: #1a6b3c; border-color: #2a9; }
+  code { color: #9cf; }
+</style></head>
+<body>
+<div class="bar top">
+  <b>유튜브 임베드 UI 비교</b>
+  <button data-mode="plain">지금(파라미터 없음)</button>
+  <button data-mode="ctl0">controls=0 + disablekb · fs · iv_load</button>
+  <button id="bRestart">다시 걸기(seekTo 0 + playVideo)</button>
+  <span id="st">—</span>
+</div>
+<div id="wrap"><iframe id="f" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="유튜브 영상"></iframe></div>
+<div class="bar bot">
+  <span>주소 파라미터 <code>?mode=plain|ctl0</code> · <code>&amp;id=영상ID</code> · 빔 앱과 같이 iframe 은 pointer-events: none</span>
+</div>
+<script>
+var q = new URLSearchParams(location.search);
+var ID = (q.get('id') || 'jNQXAC9IVRw').replace(/[^A-Za-z0-9_-]/g, '');
+var mode = q.get('mode') === 'ctl0' ? 'ctl0' : 'plain';
+var f = document.getElementById('f');
+var log = [];
+
+function srcOf(m) {
+  var s = 'https://www.youtube.com/embed/' + ID +
+    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&loop=1&playlist=' + ID;
+  if (m === 'ctl0') s += '&controls=0&disablekb=1&fs=0&iv_load_policy=3';
+  s += '&origin=' + encodeURIComponent(location.origin);
+  return s;
+}
+function post(func, args) {
+  try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); log.push(func); } catch (e) {}
+}
+function listen() {
+  try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'lab', channel: 'widget' }), '*'); } catch (e) {}
+}
+function load(m) {
+  mode = m;
+  f.src = srcOf(m);
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === m); });
+  window.__states = [];
+  window.__msgs = 0;
+}
+window.__log = log;
+window.__post = post;
+document.querySelectorAll('[data-mode]').forEach(function (b) {
+  b.addEventListener('click', function () { load(b.getAttribute('data-mode')); });
+});
+document.getElementById('bRestart').addEventListener('click', function () { post('seekTo', [0, true]); post('playVideo'); });
+window.addEventListener('message', function (e) {
+  var d = e.data;
+  if (typeof d === 'string') { if (d.indexOf('"event"') < 0) return; try { d = JSON.parse(d); } catch (x) { return; } }
+  if (!d || !d.event) return;
+  window.__msgs = (window.__msgs || 0) + 1;
+  if (d.event === 'infoDelivery' && d.info && typeof d.info === 'object') {
+    if ('playerState' in d.info) { window.__state = d.info.playerState; window.__t = d.info.currentTime; (window.__states = window.__states || []).push([Date.now(), d.info.playerState, Math.round((d.info.currentTime || 0) * 10) / 10]); }
+  } else if (d.event === 'onStateChange') { window.__state = d.info; }
+});
+setInterval(function () {
+  var s = window.__state;
+  document.getElementById('st').textContent = 'state ' + (s === undefined ? '?' : s) + ' · t ' + (window.__t || 0).toFixed(1) + 's · 메시지 ' + (window.__msgs || 0);
+}, 500);
+setInterval(listen, 3000);
+f.addEventListener('load', function () { listen(); setTimeout(listen, 500); setTimeout(listen, 1500); });
+load(mode);
+</script>
+</body></html>
