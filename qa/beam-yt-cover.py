@@ -240,7 +240,7 @@ with sync_playwright() as p:
     # ── 0) 배포본 버전 마커
     html = pg.content()
     mv = __import__('re').findall(r'beam\.js\?v=(\d+)', html)
-    ok('beam/index.html 이 beam.js?v=19 이상을 물린다', bool(mv) and int(mv[0]) >= 19, mv[:2])
+    ok('beam/index.html 이 beam.js?v=20 이상을 물린다', bool(mv) and int(mv[0]) >= 20, mv[:2])
 
     # ── 1) 기본 = 채움(cover) · 세로로 긴 면
     m = pg.evaluate(MEASURE)

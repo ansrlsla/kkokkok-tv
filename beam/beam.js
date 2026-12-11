@@ -2850,11 +2850,12 @@
        그 위에 enablejsapi=1 로 플레이어와 대화를 열어 둔다(아래 ytGuard 가 마지막 보루).
        controls=0 — 가운데 ⏸·◀▶ 버튼과 아래 재생 바·전체화면 버튼을 아예 그리지 않는다.
        (문·벽에 쏘는 화면이라 컨트롤이 비치면 안 된다. disablekb 는 스페이스바 일시정지,
-        fs=0 는 전체화면 버튼, iv_load_policy=3 은 영상 위 주석·카드까지 막는다) */
+        fs=0 는 전체화면 버튼, iv_load_policy=3 은 영상 위 주석·카드,
+        cc_load_policy=0 은 자막까지 막는다 — 컨트롤이 없으면 자막을 끌 수도 없으니) */
     function ytSrc(id) {
       var s = 'https://www.youtube.com/embed/' + id +
         '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1' +
-        '&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=1&playlist=' + id;
+        '&controls=0&disablekb=1&fs=0&iv_load_policy=3&cc_load_policy=0&loop=1&playlist=' + id;
       /* origin 을 적어 두면 이 페이지에서 온 명령만 받는다(값은 지금 주소 그대로라 어긋날 일이 없다) */
       var org = '';
       try { org = location.origin || ''; } catch (e) { org = ''; }

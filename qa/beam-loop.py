@@ -85,6 +85,7 @@ with sync_playwright() as p:
                 and 'disablekb=1' in r['src']
                 and 'fs=0' in r['src']
                 and 'iv_load_policy=3' in r['src']
+                and 'cc_load_policy=0' in r['src']
                 and exp_origin in r['src'])
         ok('임베드 파라미터 · ' + label, good, r['src'])
         pg.wait_for_timeout(120)
