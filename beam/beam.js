@@ -273,7 +273,7 @@
       labels: st.labels, sleep: st.sleep,
       mirror: st.mirror, sens: st.sens, sound: st.sound,
       game: { running: game.running, score: game.score, best: game.best, left: Math.round(game.left) },
-      mapContent: Map.content(), mapEdit: Map.isEditing(),
+      mapContent: Map.content(), mapEdit: Map.isEditing(), mapToolsOff: Map.toolsOff(),
       mapPts: Map.points(), ytUrl: Map.ytUrl(), ytId: Map.ytId(),
       mapLayers: Map.summary(), mapActive: Map.activeId(),
       ts: Date.now()
@@ -1559,6 +1559,9 @@
      · 한 화면에 매핑 면(레이어)을 여러 개 띄운다. 면마다 콘텐츠·꼭짓점·
        보이기·앞뒤 순서를 따로 가진다. (localStorage 에 전부 저장)
      · 면마다 4개 코너핀의 호모그래피(CSS matrix3d)로 원근을 잡는다.
+     · 끌기 세 가지 — 꼭짓점(손잡이)·변(선분)·면 안쪽.
+       변을 끌면 그 변의 양 끝 두 점이, 면 안쪽을 끌면 면 전체가 함께 움직인다
+       (누르고 5px 넘게 움직였을 때만 이동이라 제자리 두 번 탭은 그대로 점 추가다).
      · 변을 두 번 탭해 꼭짓점을 더하면 그 면은 삼각 메시 워프로 바뀐다.
        꼭짓점은 화면 좌표와 텍스처 uv 를 따로 가지므로, 변을 바깥으로 잡아당기면
        잘리는 대신 영상이 그 점까지 늘어나고 안쪽으로 당기면 오목하게 파인다.
@@ -1589,6 +1592,8 @@
 
     var layers = [], active = null;
     var edit = LS.get('mapEdit', true) !== false;
+    /* 도구 막대·메뉴 숨김 — 화면 끝 꼭짓점이 버튼에 가려지지 않게 */
+    var toolsOff = LS.get('mapToolsOff', false) === true;
     var drag = null, hover = null, press = null;
     var lastTap = 0, lastTapPt = [0, 0], pressTimer = null;
     var dirty = true, lastScale = -1, lastRot = -1;
@@ -2703,6 +2708,19 @@
         g.stroke();
       }
 
+      /* 지금 잡은(또는 잡을) 변을 밝게 — 끌면 양 끝 두 점이 같이 움직인다 */
+      var hiEdge = (drag && drag.L === A && drag.kind === 'e') ? drag.idx
+        : ((hover && hover.L === A && hover.kind === 'e') ? hover.idx : -1);
+      if (hiEdge >= 0 && asp[hiEdge]) {
+        var hb2 = asp[(hiEdge + 1) % asp.length];
+        g.beginPath();
+        g.moveTo(asp[hiEdge][0], asp[hiEdge][1]);
+        g.lineTo(hb2[0], hb2[1]);
+        g.lineWidth = 7;
+        g.strokeStyle = 'rgba(255, 206, 84, .9)';
+        g.stroke();
+      }
+
       /* 가운데 십자 */
       var cc = uvScreen(A, 0.5, 0.5);
       g.strokeStyle = 'rgba(120, 230, 255, .5)';
@@ -2764,7 +2782,7 @@
       }
 
       /* 안내 */
-      var txt = (layers.indexOf(A) + 1) + '면 ' + NAME[A.content] + ' · ' + A.poly.length + '점 — 변을 두 번 탭하면 점 추가, 점을 길게 누르면 삭제';
+      var txt = (layers.indexOf(A) + 1) + '면 ' + NAME[A.content] + ' · ' + A.poly.length + '점 — 변·안쪽을 끌면 이동, 변 두 번 탭 = 점 추가, 점 길게 = 삭제';
       var fs = Math.round(clamp(Math.min(W, H) * 0.024, 12, 22));
       g.font = fs + 'px "Jua", sans-serif';
       g.textAlign = 'center';
@@ -2829,10 +2847,14 @@
     }
 
     /* 반복 재생의 기본은 loop=1&playlist=ID — 유튜브가 끝나면 스스로 처음부터 다시 튼다.
-       그 위에 enablejsapi=1 로 플레이어와 대화를 열어 둔다(아래 ytGuard 가 마지막 보루). */
+       그 위에 enablejsapi=1 로 플레이어와 대화를 열어 둔다(아래 ytGuard 가 마지막 보루).
+       controls=0 — 가운데 ⏸·◀▶ 버튼과 아래 재생 바·전체화면 버튼을 아예 그리지 않는다.
+       (문·벽에 쏘는 화면이라 컨트롤이 비치면 안 된다. disablekb 는 스페이스바 일시정지,
+        fs=0 는 전체화면 버튼, iv_load_policy=3 은 영상 위 주석·카드까지 막는다) */
     function ytSrc(id) {
       var s = 'https://www.youtube.com/embed/' + id +
-        '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&loop=1&playlist=' + id;
+        '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1' +
+        '&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=1&playlist=' + id;
       /* origin 을 적어 두면 이 페이지에서 온 명령만 받는다(값은 지금 주소 그대로라 어긋날 일이 없다) */
       var org = '';
       try { org = location.origin || ''; } catch (e) { org = ''; }
@@ -2858,12 +2880,17 @@
     /* ===================== 🔁 무한 반복 (유튜브) =====================
        loop=1 만으로는 모바일·인앱 브라우저에서 한 번 재생하고 멈추거나 추천 영상
        화면으로 넘어가는 일이 있다. 그래서 위젯에 listening 을 걸어 상태를 받아 두고,
-       ENDED(0) 신호가 오면 즉시 seekTo(0)+playVideo 로 처음부터 다시 튼다.
-       (유튜브 위젯은 부모가 listening 을 보내야 상태를 흘려보낸다) */
+       정말로 끝나 멈춰 있으면 seekTo(0)+playVideo 로 처음부터 다시 튼다.
+       (유튜브 위젯은 부모가 listening 을 보내야 상태를 흘려보낸다)
+
+       다만 ENDED 마다 곧바로 되감으면 안 된다 — controls=0 이어도 유튜브는
+       seekTo·playVideo 명령을 받으면 제목·가운데 ⏸ 버튼·공유·YouTube 로고를
+       몇 초 동안 다시 띄운다. loop=1&playlist 로 스스로 도는 경우가 대부분이라,
+       끝났다는 신호를 받고도 잠깐(1.2초) 기다려 정말 멈춰 있을 때만 되감는다. */
     var ytGuard = {};      /* L.id -> { state, at, restartAt, listenAt } */
 
     function ytG(L) {
-      return ytGuard[L.id] || (ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0 });
+      return ytGuard[L.id] || (ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0, endTimer: 0 });
     }
 
     function ytIsLive(L) {
@@ -2908,12 +2935,27 @@
       return true;
     }
 
+    /* 끝났다(ENDED)는 신호 — 바로 되감지 않고 조금 기다린다.
+       그 사이 유튜브가 스스로 다시 틀면(state 1) 백업 명령을 보내지 않는다. */
+    function ytOnEnded(L) {
+      var g = ytG(L);
+      if (g.endTimer) { clearTimeout(g.endTimer); g.endTimer = 0; }
+      if (!(L.content === 'yt' && L.visible && st.mode === 'map')) return;
+      g.endTimer = setTimeout(function () {
+        g.endTimer = 0;
+        if (g.state !== 0) return;            /* 네이티브 루프가 이미 다시 틀었다 */
+        if (!(L.content === 'yt' && L.visible && st.mode === 'map')) return;
+        ytRestart(L, true);
+      }, 1200);
+    }
+
     function ytOnState(L, s) {
       s = Number(s);
       if (!isFinite(s)) return;
       var g = ytG(L);
       g.state = s; g.at = Date.now();
-      if (s === 0 && L.content === 'yt' && L.visible && st.mode === 'map') ytRestart(L);
+      if (s === 0) ytOnEnded(L);
+      else if (s === 1 && g.endTimer) { clearTimeout(g.endTimer); g.endTimer = 0; }
     }
 
     function ytLayerOf(src, id) {
@@ -3111,7 +3153,7 @@
           if (L.ytf.getAttribute('data-id') !== L.ytId) {
             L.ytf.setAttribute('data-id', L.ytId);
             L.ytf.src = ytSrc(L.ytId);
-            ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0 };
+            ytGuard[L.id] = { state: -1, at: 0, restartAt: 0, listenAt: 0, endTimer: 0 };
             ytListenSoon(L);      /* 새 플레이어에 다시 상태 통화를 연결 */
           } else if (ytG(L).state === 0) {
             /* 숨겼다가 다시 보여 줄 때 이미 끝나 있으면 처음부터 */
@@ -3137,6 +3179,24 @@
       saveLayers();
       if (!silent) publish(true);
       return true;
+    }
+
+    /* 도구 막대·메뉴 숨기기 — 아래·위 끝 꼭짓점까지 화면 끝에서 그대로 잡을 수 있게.
+       숨기면 도구 막대(#mapTools)와 위 메뉴(#menu)가 display:none 이 되고,
+       오른쪽 위 구석의 작은 🧰 버튼 하나만 남는다. */
+    function setToolsOff(v, silent) {
+      toolsOff = !!v;
+      var bar = $('#mapTools'), back = $('#btnToolsShow'), mn = $('#menu');
+      if (bar) { bar.classList.toggle('off', toolsOff); if (!toolsOff) bar.classList.add('show'); }
+      if (mn) { mn.classList.toggle('off', toolsOff); if (!toolsOff) mn.classList.remove('hide'); }
+      if (back) back.classList.toggle('hidden', !toolsOff);
+      try { document.body.classList.toggle('tools-off', toolsOff); } catch (e) { }
+      LS.set('mapToolsOff', toolsOff);
+      if (!silent) {
+        toastMap(toolsOff ? '🙈 도구·메뉴 숨김 — 화면 오른쪽 위 🧰 로 다시 꺼내요' : '🧰 도구·메뉴 다시 보임');
+        publish(true);
+      }
+      return toolsOff;
     }
 
     function setEdit(on, silent) {
@@ -3459,6 +3519,7 @@
       else if (d.action === 'addPt') addPoint(null, null, true);
       else if (d.action === 'delPt') removePoint(null, true);
       else if (d.action === 'reset') resetCorners(true);
+      else if (d.action === 'tools') setToolsOff(!toolsOff);
     }
 
     /* ===================== 화면 위에서 끌기 ===================== */
@@ -3531,6 +3592,80 @@
       addPoint([a[0] + vx * t, a[1] + vy * t], e);
     }
 
+    /* ── 변·면 끌기 ────────────────────────────────────────────────────────
+       끌기 시작할 때 잡았던 점들의 '시작 좌표' 를 들고 있다가, 움직인 만큼 다시 놓는다.
+       · kind 'e' — 변 하나: 그 변의 양 끝 두 점이 함께 움직인다
+       · kind 'a' — 면 전체: 코너 4개 + 추가 꼭짓점이 전부 함께 움직인다
+       좌표는 저장값과 같은 정규화 좌표(코너 -0.3~1.3, 자유 꼭짓점 -0.5~1.5). */
+    function grabPts(L, kind, idx) {
+      var pts = [], i, it;
+      function addCorner(ci) { pts.push({ c: ci, p: -1, x: L.corners[ci][0], y: L.corners[ci][1] }); }
+      function addFree(pi) { pts.push({ c: -1, p: pi, x: L.poly[pi][0], y: L.poly[pi][1] }); }
+      if (kind === 'a') {
+        for (i = 0; i < 4; i++) addCorner(i);
+        for (i = 0; i < L.poly.length; i++) if (typeof L.poly[i] !== 'number') addFree(i);
+      } else {
+        [idx, (idx + 1) % L.poly.length].forEach(function (pi) {
+          it = L.poly[pi];
+          if (typeof it === 'number') addCorner(it);
+          else addFree(pi);
+        });
+      }
+      return { L: L, kind: kind, idx: idx, pts: pts };
+    }
+    function grabEdge(L, idx) { return grabPts(L, 'e', idx); }
+    function grabAll(L) { return grabPts(L, 'a', -1); }
+
+    /* 잡은 점들을 (dx, dy) 만큼 옮긴다 — 어떤 점도 저장 범위를 넘지 않게 델타를 줄인다.
+       코너가 움직이면 사변형이 바뀌므로, 자유 꼭짓점은 화면 위치를 기준으로 다시 붙여
+       면이 비율대로 따라가게 한다(자동 축소 k 가 바뀌어도 어긋나지 않는다). */
+    function dragShift(d, dx, dy) {
+      var L = d.L, i, pt, lo, hi;
+      var mnx = -1e9, mxx = 1e9, mny = -1e9, mxy = 1e9;
+      for (i = 0; i < d.pts.length; i++) {
+        pt = d.pts[i];
+        lo = pt.p >= 0 ? -0.5 : -0.3; hi = pt.p >= 0 ? 1.5 : 1.3;
+        mnx = Math.max(mnx, lo - pt.x); mxx = Math.min(mxx, hi - pt.x);
+        mny = Math.max(mny, lo - pt.y); mxy = Math.min(mxy, hi - pt.y);
+      }
+      dx = clamp(dx, mnx, mxx); dy = clamp(dy, mny, mxy);
+      if (Math.abs(dx) < 1e-7 && Math.abs(dy) < 1e-7) return false;
+      var hitCorner = false;
+      for (i = 0; i < d.pts.length; i++) if (d.pts[i].c >= 0) { hitCorner = true; break; }
+      var oldM = L._m, fps = [];
+      if (hitCorner) {
+        for (i = 0; i < L.poly.length; i++) {
+          var pv = L.poly[i];
+          if (typeof pv === 'number') continue;
+          fps.push({ i: i, p: mapPt(pv[0], pv[1], L), uv: itUv(pv) });
+        }
+      }
+      for (i = 0; i < d.pts.length; i++) {
+        pt = d.pts[i];
+        if (pt.p >= 0) { var fp = L.poly[pt.p]; fp[0] = pt.x + dx; fp[1] = pt.y + dy; }
+        else {
+          var cq = L.corners[pt.c];
+          cq[0] = clamp(pt.x + dx, -0.3, 1.3); cq[1] = clamp(pt.y + dy, -0.3, 1.3);
+        }
+      }
+      if (hitCorner) {
+        var wf = xf(L);
+        L._P = wf.P; L._k = wf.k;
+        var newM = homogOf(wf.P);
+        L._m = newM;
+        for (i = 0; i < fps.length; i++) {
+          var qq = invProject(oldM, fps[i].p[0], fps[i].p[1]);
+          if (!qq || !isFinite(qq[0]) || !isFinite(qq[1]) || Math.abs(qq[0]) > 6 || Math.abs(qq[1]) > 6) continue;
+          var np = project(newM, qq[0], qq[1]);
+          var nn = baseXY(np[0], np[1], L);
+          if (!isFinite(nn[0]) || !isFinite(nn[1])) continue;
+          L.poly[fps[i].i][0] = clamp(nn[0], -0.5, 1.5);
+          L.poly[fps[i].i][1] = clamp(nn[1], -0.5, 1.5);
+        }
+      }
+      return true;
+    }
+
     cvG.addEventListener('pointerdown', function (e) {
       if (!edit || st.mode !== 'map') return;
       var p = localPt(e);
@@ -3551,16 +3686,25 @@
         e.preventDefault();
         return;
       }
+      /* 꼭짓점이 아니어도 된다 — ① 변(선)을 잡으면 양 끝 두 점이 같이 움직이고
+         ② 면 안쪽을 잡으면 면 전체가 통째로 따라온다. 둘 다 누른 자리에서
+         5px 넘게 움직였을 때만 이동이라, 제자리 두 번 탭(점 추가)은 그대로 산다. */
       var sel = pickLayer(p);
-      if (sel && sel !== active) {
-        selectLayer(sel.id);
-        var h2 = hitHandle(sel, p);
-        if (h2) {
-          drag = h2; hover = h2;
-          try { cvG.setPointerCapture(e.pointerId); } catch (x) { }
-          e.preventDefault();
-        }
+      var edgeLim = Math.max(16, Math.min(W, H) * 0.024);
+      var ei = sel ? hitEdge(sel, p, edgeLim) : -1;
+      /* 면 바로 경계선 위를 눌렀을 때 inPoly 가 '밖'으로 볼 수 있다 —
+         고른 면의 변 근처라면 그것도 잡아 준다(화면 끝 변을 놓치지 않게) */
+      if (!sel && active) {
+        ei = hitEdge(active, p, edgeLim);
+        if (ei >= 0) sel = active;
       }
+      if (!sel) return;
+      if (sel !== active) { selectLayer(sel.id); ei = hitEdge(sel, p, edgeLim); }
+      drag = ei >= 0 ? grabEdge(sel, ei) : grabAll(sel);
+      hover = drag.kind === 'e' ? drag : null;
+      press = { x: p[0], y: p[1], moved: false };
+      try { cvG.setPointerCapture(e.pointerId); } catch (x) { }
+      e.preventDefault();
     });
 
     cvG.addEventListener('pointermove', function (e) {
@@ -3568,7 +3712,11 @@
       var p = localPt(e);
       if (!drag) {
         hover = hitHandle(active, p);
-        cvG.style.cursor = hover ? 'grab' : (pickLayer(p) ? 'pointer' : 'crosshair');
+        if (!hover && active) {
+          var el2 = hitEdge(active, p, Math.max(16, Math.min(W, H) * 0.024));
+          if (el2 >= 0) hover = { L: active, kind: 'e', idx: el2 };
+        }
+        cvG.style.cursor = hover ? 'grab' : (pickLayer(p) ? 'move' : 'crosshair');
         return;
       }
       if (press && !press.moved && (Math.abs(p[0] - press.x) > 5 || Math.abs(p[1] - press.y) > 5)) {
@@ -3576,7 +3724,14 @@
         clearTimeout(pressTimer);
       }
       var moved = false;
-      if (drag.kind === 'c') {
+      if (drag.kind === 'e' || drag.kind === 'a') {
+        /* 변·면 통째로 — 누른 자리에서 5px 넘게 움직였을 때부터 따른다 */
+        if (press && press.moved) {
+          var bn = baseXY(p[0], p[1], drag.L);
+          var bp = baseXY(press.x, press.y, drag.L);
+          moved = dragShift(drag, bn[0] - bp[0], bn[1] - bp[1]);
+        }
+      } else if (drag.kind === 'c') {
         var DL = drag.L;
         var b = baseXY(p[0], p[1], DL);
         var nx = clamp(b[0], -0.3, 1.3), ny = clamp(b[1], -0.3, 1.3);
@@ -3624,12 +3779,19 @@
     function endPointer(e) {
       clearTimeout(pressTimer);
       if (drag) {
+        var dragged = !!(press && press.moved);
+        var kind = drag.kind;
         drag = null;
         press = null;
         hover = null;
-        saveLayers();
-        publish(true);
-        return;
+        if (dragged) {
+          saveLayers();
+          publish(true);
+          return;
+        }
+        /* 면 안쪽을 제자리 탭한 것뿐이면 고르기만 하고 끝 */
+        if (kind === 'a') return;
+        /* 변·꼭짓점을 움직이지 않고 두 번 탭하면 점 추가 — 아래 판정으로 넘긴다 */
       }
       if (!edit || st.mode !== 'map') return;
       var p = localPt(e);
@@ -3653,6 +3815,25 @@
       var h = hitHandle(active, localPt(e));
       if (h && h.kind === 'p') removePoint(h.idx);
     });
+
+    /* 유튜브가 자동재생을 막아 멈춰 있을 때 — 편집이 꺼진 화면을 한 번 누르면 다시 튼다.
+       (iframe 은 pointer-events: none 이라 영상 위를 눌러도 이 화면이 그 누름을 받는다.
+        controls=0 으로 유튜브 자체 재생 버튼을 감췄으니, 이게 그 대신이다) */
+    var stageMapEl = $('#stageMap');
+    if (stageMapEl) {
+      stageMapEl.addEventListener('click', function () {
+        if (edit || st.mode !== 'map') return;
+        layers.forEach(function (L) {
+          if (!L.ytf || L.content !== 'yt' || !L.visible || !L.ytId) return;
+          if (ytG(L).state !== 1) ytRestart(L, true);
+        });
+      });
+    }
+
+    /* 🙈 도구·메뉴 숨기기 / 🧰 다시 꺼내기 */
+    var bToolsHide = $('#btnToolsHide'), bToolsShow = $('#btnToolsShow');
+    if (bToolsHide) bToolsHide.addEventListener('click', function () { setToolsOff(true); });
+    if (bToolsShow) bToolsShow.addEventListener('click', function () { setToolsOff(false); });
 
     /* ===================== 매 프레임 ===================== */
     function draw(now, dt) {
@@ -3724,6 +3905,7 @@
       draw: draw,
       enter: function () {
         setEdit(edit, true);
+        setToolsOff(toolsOff, true);
         refreshAll();
         syncYt();
         syncVid();
@@ -3741,11 +3923,15 @@
       rotOf: function () { return active ? layerRot(active) : 0; },
       fitOf: function () { return active ? (active.fit === 'contain' ? 'contain' : 'cover') : 'cover'; },
       setEdit: setEdit,
+      setToolsOff: setToolsOff,
+      toolsOff: function () { return toolsOff; },
       resetCorners: resetCorners,
       updateTools: updateTools,
       content: function () { return active ? active.content : 'eye'; },
       isEditing: function () { return edit; },
       points: function () { return active ? active.corners : DEF; },
+      /* QA: 지금 고른 면의 꼭짓점 화면 좌표(코너 + 추가 점) */
+      stagePoints: function () { return active ? polyStage(active) : []; },
       setYouTube: setYouTube,
       ytUrl: function () { return active ? active.ytUrl : ''; },
       ytId: function () { return active ? active.ytId : ''; },
@@ -4430,6 +4616,11 @@
       if (ynow) ynow.textContent = s.ytId
         ? '지금 영상: youtu.be/' + s.ytId
         : '유튜브 링크를 넣으면 고른 면 안에 그대로 재생돼요.';
+      var rtb = $('#rmTools');
+      if (rtb) {
+        rtb.textContent = s.mapToolsOff ? '🧰 도구·메뉴 보이기' : '🙈 도구·메뉴 숨기기';
+        rtb.classList.toggle('on', !!s.mapToolsOff);
+      }
 
       ['scale', 'sx', 'sy', 'x', 'y', 'snow', 'sens'].forEach(function (k) {
         if (now - (lastLocal[k] || 0) < 1400) return;
@@ -4558,6 +4749,7 @@
       if ($('#rmFaceRot')) $('#rmFaceRot').addEventListener('click', function () { sendCmd('map', { action: 'rot' }); });
       if ($('#rmFaceWhole')) $('#rmFaceWhole').addEventListener('click', function () { sendCmd('map', { action: 'turn' }); });
       if ($('#rmFaceFit')) $('#rmFaceFit').addEventListener('click', function () { sendCmd('map', { action: 'fit' }); });
+      if ($('#rmTools')) $('#rmTools').addEventListener('click', function () { sendCmd('map', { action: 'tools' }); });
       /* 회전·초기화 */
       $('#rmRot').addEventListener('click', function () {
         var cur = Sync.getState() ? Sync.getState().rot : 0;
@@ -4610,6 +4802,8 @@
   function showMenu() {
     var m = $('#menu');
     if (isRemote) return;
+    /* 🙈 도구·메뉴 숨김 상태에서는 마우스를 움직여도 다시 띄우지 않는다 */
+    if (document.body.classList.contains('tools-off')) return;
     m.classList.remove('hide');
     $$('.toolsbar').forEach(function (t) { t.classList.add('show'); });
     document.body.classList.remove('idle');

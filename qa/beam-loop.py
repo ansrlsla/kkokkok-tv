@@ -1,7 +1,9 @@
 # 빔 — 🔁 무한 반복 재생 검증
 #  · 유튜브: 어떤 모양의 주소(watch·youtu.be·shorts·embed·live·music·v·#!v·ID)를 넣어도
 #    임베드 주소에 loop=1&playlist=ID&enablejsapi=1 이 빠짐없이 붙는지
-#  · 유튜브: 영상이 끝났다(ENDED)는 신호가 오면 그 면에서 seekTo(0)+playVideo 를 보내는지,
+#  · 유튜브: 컨트롤 UI 를 감추는 controls=0·disablekb=1·fs=0·iv_load_policy=3 가 붙는지
+#  · 유튜브: 영상이 끝났다(ENDED)는 신호만으로는 곧바로 되감지 않고(loop=1 이 먼저),
+#    정말 멈춰 있을 때만 백업으로 seekTo(0)+playVideo 를 보내는지,
 #    다른 사이트에서 온 가짜 신호에는 반응하지 않는지
 #  · 🎬 내 영상: loop 속성이 있고, loop 를 무시하는 브라우저처럼 되어도(loop=false)
 #    끝나면 스스로 처음부터 다시 재생하는지
@@ -79,6 +81,10 @@ with sync_playwright() as p:
                 and 'loop=1' in r['src']
                 and ('playlist=' + VID) in r['src']
                 and 'enablejsapi=1' in r['src']
+                and 'controls=0' in r['src']
+                and 'disablekb=1' in r['src']
+                and 'fs=0' in r['src']
+                and 'iv_load_policy=3' in r['src']
                 and exp_origin in r['src'])
         ok('임베드 파라미터 · ' + label, good, r['src'])
         pg.wait_for_timeout(120)
@@ -108,15 +114,42 @@ with sync_playwright() as p:
     }""")
     names = [(c['func'], c['args']) for c in res['after']]
     ok('재생 중·남의 사이트 신호에는 명령 없음', res['mid'] == res['before'], res['mid'] - res['before'])
-    ok('ENDED → seekTo(0)+playVideo', ('seekTo', [0, True]) in names and ('playVideo', []) in names, names)
+    ok('ENDED 직후에는 명령을 보내지 않는다(loop=1 이 먼저 되감는다)',
+       len(names) == 0, names)
     ok('ENDED 상태 기록', res['state'] == 0, res['state'])
 
-    # 0.9초 뒤 한 번 더 보내는 보강 — 무한 루프로 명령이 쌓이지 않는지
-    time.sleep(1.2)
+    # 1.2초 뒤에도 멈춰 있으면 백업으로 한 번 되감는다 — 폭주는 없어야 한다
+    time.sleep(1.6)
+    after1 = pg.evaluate("() => window.__beam.Map.ytLog().slice(%d)" % res['before'])
+    names1 = [(c['func'], c['args']) for c in after1]
+    ok('멈춘 채 1.2초 지나면 백업 seekTo(0)+playVideo',
+       ('seekTo', [0, True]) in names1 and ('playVideo', []) in names1, names1)
     cnt1 = pg.evaluate("() => window.__beam.Map.ytLog().length")
     time.sleep(1.5)
     cnt2 = pg.evaluate("() => window.__beam.Map.ytLog().length")
-    ok('보강 명령은 한 번만(폭주 없음)', cnt1 - res['mid'] <= 4 and cnt2 == cnt1, (cnt1 - res['mid'], cnt2 - cnt1))
+    time.sleep(1.5)
+    cnt3 = pg.evaluate("() => window.__beam.Map.ytLog().length")
+    ok('백업 명령은 한 번(0.9초 보강까지) 뒤 멈춤 — 폭주 없음',
+       cnt2 - res['before'] <= 4 and cnt3 == cnt2, (cnt1, cnt2, cnt3))
+
+    # 유튜브가 스스로 다시 틀면(ENDED → PLAYING) 백업을 보내지 않는다
+    base2 = pg.evaluate("""() => {
+      const M = window.__beam.Map, L = M.layers()[0];
+      const before = M.ytLog().length;
+      function fire(state) {
+        window.dispatchEvent(new MessageEvent('message', {
+          data: JSON.stringify({ event: 'infoDelivery', info: { playerState: state } }),
+          origin: 'https://www.youtube.com', source: L.ytf.contentWindow
+        }));
+      }
+      fire(0);
+      setTimeout(function () { fire(1); }, 150);   /* 네이티브 루프가 다시 틀었다 */
+      return before;
+    }""")
+    time.sleep(1.6)
+    afterN = pg.evaluate("() => window.__beam.Map.ytLog().slice(%d)" % base2)
+    ok('스스로 다시 틀리면 백업 명령 없음(유튜브 UI 안 깨움)', len(afterN) == 0,
+       [(c['func'], c['args']) for c in afterN])
 
     # onStateChange 방식으로도 같은 처리
     res2 = pg.evaluate("""() => {
@@ -126,9 +159,13 @@ with sync_playwright() as p:
         data: JSON.stringify({ event: 'onStateChange', info: 0, id: L.id }),
         origin: 'https://www.youtube.com', source: L.ytf.contentWindow
       }));
-      return M.ytLog().slice(before).map(c => c.func);
+      return { before: before, state: M.ytState(L.id) };
     }""")
-    ok('onStateChange ENDED 도 같은 처리', 'seekTo' in res2 and 'playVideo' in res2, res2)
+    ok('onStateChange ENDED 도 상태만 기록(즉시 명령 없음)', res2['state'] == 0, res2)
+    time.sleep(1.6)
+    after2 = pg.evaluate("() => window.__beam.Map.ytLog().slice(%d)" % res2['before'])
+    names2 = [c['func'] for c in after2]
+    ok('onStateChange ENDED 도 멈춰 있으면 백업 재생', 'seekTo' in names2 and 'playVideo' in names2, names2)
 
     # 숨겼다가 다시 보여 줄 때 이미 끝나 있으면 처음부터
     res3 = pg.evaluate("""() => {

@@ -194,6 +194,32 @@ button { font-family: inherit; }
   transition: opacity .3s ease;
 }
 .toolsbar.show { opacity: .95; pointer-events: auto; }
+
+/* 도구 막대·메뉴 숨김 — 화면 아래·위 끝 꼭짓점을 버튼이 가리지 않게 통째로 치운다 */
+#mapTools.off { display: none !important; }
+#menu.off { display: none !important; }
+
+/* 숨긴 뒤의 유일한 버튼 — 오른쪽 위 구석에 작게 */
+.toolsback {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  z-index: 60;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(10, 12, 22, .45);
+  color: #d8f2ff;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  opacity: .5;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity .2s ease;
+}
+.toolsback:hover, .toolsback:active { opacity: .95; }
 .toolsbar__sep { width: 1px; height: 20px; background: rgba(255, 255, 255, .14); margin: 0 1px; }
 
 /* ------------------------------------------------------------------ 플로팅 메뉴 */

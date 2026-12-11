@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="beam.css?v=18">
+<link rel="stylesheet" href="beam.css?v=19">
 </head>
 <body>
 
@@ -66,8 +66,16 @@
       <span class="tcount" id="mapPtCount"></span>
       <button class="tbtn" id="btnMapReset" title="이 면 처음 모양으로">↩️ 모양</button>
     </div>
+    <span class="toolsbar__sep"></span>
+    <div class="tgroup">
+      <button class="tbtn" id="btnToolsHide" title="도구 막대·메뉴 숨기기 — 화면 끝 꼭짓점이 버튼에 가리지 않게">🙈 숨기기</button>
+    </div>
   </div>
   <div class="toast" id="mapToast"></div>
+
+  <!-- 도구 막대를 숨겼을 때만 뜨는 작은 꺼내기 버튼(화면 오른쪽 위 구석) -->
+  <button class="toolsback hidden" id="btnToolsShow" type="button"
+    title="도구 막대·메뉴 다시 보기" aria-label="도구 막대 다시 보기">🧰 도구</button>
 
   <!-- 내 동영상 파일 고르기 (화면에는 안 보이는 input) -->
   <input type="file" id="vidFile" class="hidden" accept="video/*,.mp4,.mov,.webm,.m4v" aria-hidden="true" tabindex="-1">
@@ -238,6 +246,9 @@
     <div class="rm-actions">
       <button class="act act--wide" id="rmMapReset">↩️ 이 면 처음 모양으로</button>
     </div>
+    <div class="rm-actions">
+      <button class="act act--wide" id="rmTools">🙈 도구·메뉴 숨기기</button>
+    </div>
   </div>
 
   <!-- 공통 변형 -->
@@ -291,6 +302,6 @@
 </div>
 
 <script src="vendor/qrcode.js?v=7"></script>
-<script src="beam.js?v=18"></script>
+<script src="beam.js?v=19"></script>
 </body>
 </html>
