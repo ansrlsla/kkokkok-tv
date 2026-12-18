@@ -26,7 +26,7 @@
   var DEBOUNCE_MS = 320;
   var RETRY_MS = 4000;
   var MAX_VALUE = 400000;   // 이보다 큰 값(그림 원본 등)은 한 번에 올리지 않는다
-  var VERSION = 'v24';
+  var VERSION = 'v25';
 
   var LS = null;
   try { LS = window.localStorage; } catch (e) { LS = null; }
@@ -55,15 +55,23 @@
 
   /* 기기 고유 임시값(sessionStorage 의 탭·음악 상태, kksync.*)은 빼고
      예준이의 기록만 올린다. 새 기록 키가 생겨도 여기 걸리면 자동으로 따라간다. */
+  /* 포켓몬 스티커북 기록(모은 카드·마지막에 뽑은 카드·밥 다 먹은 횟수).
+     게임 기록 초기화는 이 키들을 절대 지우지 않는다. */
+  function isPokemonKey(k) {
+    if (!k || typeof k !== 'string') return false;
+    if (/^pk_\d+$/.test(k)) return true;                  // 포켓몬 스티커 (모은 카드)
+    if (k === 'last_pk_idx') return true;                 // 마지막에 뽑은 카드
+    if (k.indexOf('meals_done_') === 0) return true;      // 밥 다 먹은 횟수(날짜별)
+    return false;
+  }
+
   function isSyncKey(k) {
     if (!k || typeof k !== 'string') return false;
     if (k.indexOf(LOCAL_PREFIX) === 0) return false;      // 이 기기 고유값
     if (k === APP_KEY) return true;                       // 별 합계·놀이 기록·약한 문제
     if (k.indexOf('kkokkok.') === 0) return true;         // 잠금 푼 놀이, 음악 켜기/끄기
     if (/^kk[a-z0-9]+\./.test(k)) return true;            // 게임별 기록 kk<game>.*
-    if (/^pk_\d+$/.test(k)) return true;                  // 포켓몬 스티커 (모은 카드)
-    if (k === 'last_pk_idx') return true;                 // 마지막에 뽑은 카드
-    if (k.indexOf('meals_done_') === 0) return true;      // 밥 다 먹은 횟수(날짜별)
+    if (isPokemonKey(k)) return true;                     // 포켓몬 스티커북
     return false;
   }
 
@@ -96,6 +104,7 @@
   var lastSyncAt = 0;
   var cloudReady = false;      // 클라우드에 기록이 자리 잡았는가
   var booted = false;          // 첫 조회가 끝나기 전에는 아무것도 올리지 않는다
+  var bootPromise = null;      // 첫 조회(+그 전에 쌓인 변경 올리기)가 끝나면 풀린다
   var status = 'connecting';   // connecting | synced | saving | offline
   var es = null;
   var lastRefresh = 0;
@@ -151,10 +160,10 @@
   /* --------------------------------------------------------------- 올리기 */
 
   function flush() {
-    if (!booted) return;          // 처음 조회로 기준을 정하기 전에는 올리지 않는다
-    if (flushing) { again = true; return; }
+    if (!booted) return Promise.resolve(false);   // 처음 조회로 기준을 정하기 전에는 올리지 않는다
+    if (flushing) { again = true; return Promise.resolve(false); }
     var keys = Object.keys(queue);
-    if (!keys.length) return;
+    if (!keys.length) return Promise.resolve(true);
     queue = {};
 
     var now = Date.now(), body = {}, n = 0, sent = [];
@@ -171,26 +180,51 @@
       }
       n++;
     });
-    if (!n) return;
+    if (!n) return Promise.resolve(true);
     body['meta/updatedAt'] = now;
     body['meta/by'] = CLIENT;
     if (!cloudReady) body['meta/init'] = now;
 
     flushing = true;
     setStatus('saving');
-    request('PATCH', body).then(function (ok) {
-      flushing = false;
-      if (ok) {
-        cloudReady = true;
-        lastSyncAt = Date.now();
-        setStatus('synced');
-      } else {
-        keys.forEach(function (k) { queue[k] = 1; });
-        setStatus('offline');
-        if (retryTimer) clearTimeout(retryTimer);
-        retryTimer = setTimeout(function () { retryTimer = null; if (Object.keys(queue).length) flush(); }, RETRY_MS);
-      }
-      if (again) { again = false; flush(); }
+    return new Promise(function (resolve) {
+      request('PATCH', body).then(function (ok) {
+        flushing = false;
+        if (ok) {
+          cloudReady = true;
+          lastSyncAt = Date.now();
+          setStatus('synced');
+        } else {
+          keys.forEach(function (k) { queue[k] = 1; });
+          setStatus('offline');
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = setTimeout(function () { retryTimer = null; if (Object.keys(queue).length) flush(); }, RETRY_MS);
+        }
+        if (again) { again = false; flush().then(function (ok2) { resolve(ok && ok2); }); }
+        else resolve(ok);
+      });
+    });
+  }
+
+  /* 기다리지 않고 지금 바로 올린다(게임 기록 초기화처럼 곧바로 결과를 확인해야 할 때).
+     지금 올라가는 중이면 끝날 때까지 기다린 뒤 남은 것을 올리고, 클라우드에 닿았는지를 돌려준다. */
+  function flushNow() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    return (bootPromise || Promise.resolve()).then(function () {
+      if (!flushing) return flush();
+      again = true;
+      return new Promise(function (resolve) {
+        var started = Date.now();
+        (function wait() {
+          if (!flushing) {
+            var p = Object.keys(queue).length ? flush() : Promise.resolve(true);
+            p.then(resolve);
+            return;
+          }
+          if (Date.now() - started > 12000) { resolve(false); return; }
+          setTimeout(wait, 80);
+        })();
+      });
     });
   }
 
@@ -626,9 +660,10 @@
     hook();
     buildBadge();
     paintBadge();
-    fetchAll(true).then(function () {
+    bootPromise = fetchAll(true).then(function (res) {
       booted = true;
-      if (Object.keys(queue).length) flush();
+      if (Object.keys(queue).length) return flush().then(function () { return res; });
+      return res;
     });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') softRefresh();
@@ -650,6 +685,9 @@
     push: function (key) { if (key) touched(key); else syncKeys().forEach(function (k) { queue[k] = 1; }); schedule(); },
     refresh: softRefresh,
     overwriteCloud: function () { return uploadLocal(true); },
+    whenReady: function () { return (bootPromise || Promise.resolve()).then(function () { return !!booted; }); },
+    flushNow: flushNow,
+    isPokemonKey: isPokemonKey,
     panel: openPanel
   };
 

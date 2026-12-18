@@ -319,14 +319,65 @@
     return total;
   }
 
+  /* 게임 기록 초기화가 지울 키인지 판정한다.
+     - 공용 상태(KEY), 게임별 기록(kk<game>.*), 잠금 푼 놀이(kkokkok.unlocked)만 지운다.
+     - 포켓몬 스티커북(pk_* · last_pk_idx · meals_done_*), 기기 고유값(kksync.*),
+       음악·꼭꼭TV 설정(kkokkok.music 등)은 절대 건드리지 않는다. */
+  function isGameRecordKey(k) {
+    if (typeof k !== 'string' || !k) return false;
+    if (k.indexOf('kksync.') === 0) return false;
+    if (k.indexOf('pk_') === 0 || k === 'last_pk_idx' || k.indexOf('meals_done_') === 0) return false;
+    if (k === KEY || k === UNLOCK_KEY) return true;
+    var m = /^(kk[a-z0-9]+)\./.exec(k);
+    return !!(m && GAME_BY_PREFIX[m[1]]);
+  }
+
   function resetAll() {
+    var removed = [];
     try {
       var keys = [];
       for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-      keys.forEach(function (k) { if (k === KEY || (k && k.indexOf('kk') === 0)) localStorage.removeItem(k); });
+      keys.forEach(function (k) {
+        if (k && isGameRecordKey(k)) {
+          localStorage.removeItem(k);
+          removed.push(k);
+        }
+      });
     } catch (e) { /* ignore */ }
     st = defaultState();
     saveState();
+    return removed;
+  }
+
+  /* sync.js 가 아직 안 붙었으면 잠깐 기다리고, 첫 클라우드 조회가 끝난 뒤에만 초기화를 진행한다.
+     그 전에 지우면 뒤늦게 내려온 옛 기록이 되살아난다. */
+  function whenSyncApi(timeoutMs) {
+    return new Promise(function (resolve) {
+      if (window.KkokkokSync) return resolve(window.KkokkokSync);
+      var t0 = Date.now();
+      (function poll() {
+        if (window.KkokkokSync) return resolve(window.KkokkokSync);
+        if (Date.now() - t0 > (timeoutMs || 6000)) return resolve(null);
+        setTimeout(poll, 60);
+      })();
+    });
+  }
+
+  /* 게임 기록을 지우고, 그 삭제가 클라우드까지 올라간 것이 확인됐을 때만 true.
+     실패하면 새로고침하지 않는다 — 새로고침하면 클라우드의 옛 기록이 다시 내려와 되살아난다. */
+  function resetGameRecordsAndSync() {
+    return whenSyncApi(6000).then(function (sync) {
+      if (!sync) return false;
+      var ready = Promise.race([
+        sync.whenReady(),
+        new Promise(function (resolve) { setTimeout(function () { resolve(false); }, 8000); })
+      ]);
+      return ready.then(function (ok) {
+        if (!ok) return false;
+        resetAll();
+        return sync.flushNow();
+      });
+    }).catch(function () { return false; });
   }
 
   /* ------------------------------------------------------------- weak items */
@@ -1076,7 +1127,7 @@
     // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
     var href = game.href;
     if (!href) return href;
-    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=33';
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=34';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }
@@ -1449,16 +1500,27 @@
       h('span', { text: '효과음', style: { display: 'block' } }),
       soundBtn
     ]));
+    settings.appendChild(h('p', {
+      class: 'kk-pd__note',
+      text: '게임 기록 초기화는 별·깬 판·놀이 기록·복습 항목만 지워요. 포켓몬 스티커북(모은 포켓몬·뽑기 횟수)은 그대로 남고, 폰·태블릿 클라우드에도 함께 반영돼요.'
+    }));
     var danger = h('button', {
-      type: 'button', class: 'kk-pd__danger', text: '전체 기록 지우기 (별·모든 게임 기록)',
+      type: 'button', class: 'kk-pd__danger', text: '게임 기록 초기화 (별·놀이 기록만 · 포켓몬 스티커북 제외)',
       onclick: function () {
+        if (danger.disabled) return;
         if (!danger.classList.contains('is-armed')) {
           danger.classList.add('is-armed');
-          danger.textContent = '정말 지울까요? 한 번 더 누르면 지워져요';
+          danger.textContent = '정말 초기화할까요? 한 번 더 누르면 게임 기록만 지워져요 (포켓몬 스티커북은 그대로)';
           return;
         }
-        resetAll();
-        location.reload();
+        danger.disabled = true;
+        danger.textContent = '클라우드에 반영하는 중…';
+        resetGameRecordsAndSync().then(function (ok) {
+          if (ok) { location.reload(); return; }
+          danger.disabled = false;
+          danger.classList.remove('is-armed');
+          danger.textContent = '지금은 클라우드에 못 올렸어요 — 연결 확인 후 다시 눌러 주세요';
+        });
       }
     });
     settings.appendChild(danger);
@@ -1571,7 +1633,7 @@
     if (window.KkokkokSync) return;
     if (qs('script[data-kk-sync]')) return;
     var s = document.createElement('script');
-    s.src = SCRIPT_BASE + 'sync.js?v=26';
+    s.src = SCRIPT_BASE + 'sync.js?v=27';
     s.async = true;
     s.setAttribute('data-kk-sync', '');
     document.head.appendChild(s);
