@@ -271,9 +271,9 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   </div>
 </section>
 
-<script src="../../shared/voice.js?v=26"></script>
-<script src="../../shared/game-polish.js?v=26"></script>
-<script src="../../shared/character-sfx.js?v=26"></script>
+<script src="../../shared/voice.js?v=32"></script>
+<script src="../../shared/game-polish.js?v=32"></script>
+<script src="../../shared/character-sfx.js?v=32"></script>
 <script>
 (function () {
   'use strict';
@@ -307,7 +307,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=26';
+      sc.src = 'templates/list.js?v=32';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
@@ -337,7 +337,12 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   var W = 900, H = 900, G = null;
   var paint = document.createElement('canvas'), pctx = paint.getContext('2d', { willReadFrequently: true });
   var ink = document.createElement('canvas'), ictx = ink.getContext('2d'), inkData = null;
-  var tool = 'crayon', color = '#F0524A', size = 52, drawing = false, lastPt = null, dirty = true, undoStack = [], strokeAlpha = 0;
+  /* 스트로크 임시 레이어: 한 번 긋는 동안은 mask에 모양만 불투명하게 합치고(겹쳐도 진해지지 않음),
+     손을 떼는 순간 color+tint(크레파스 알갱이)를 묶어 paint에 한 번만 얹는다. */
+  var mask = document.createElement('canvas'), mctx = mask.getContext('2d');
+  var tint = document.createElement('canvas'), tctx = tint.getContext('2d');
+  var grainTile = null, grainOx = 0, grainOy = 0, dabCache = {}, tintDirty = false, maskUsed = false, strokeKind = 'crayon', strokeColor = '#F0524A';
+  var tool = 'crayon', color = '#F0524A', size = 52, drawing = false, lastPt = null, dirty = true, undoStack = [];
   var COLORS = ['#F0524A', '#FF7A3C', '#FFC93C', '#FFE95A', '#8BD450', '#2FB57C', '#5BD1C7', '#4FA8E8', '#2F6FD0', '#6F5BD6',
     '#A965D8', '#F06BB0', '#FF9EC4', '#9A6236', '#C98A4E', '#F2C89A', '#FFFFFF', '#4A3F6B', '#8C93A8', '#2E2A3A'];
 
@@ -366,57 +371,108 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     cv.style.cursor = t === 'bucket' ? 'cell' : 'crosshair';
   }
 
-  var stamps = {};
-  function stampFor(c, sz, kind) {
-    var key = c + '|' + sz + '|' + kind;
-    if (stamps[key]) return stamps[key];
-    var d = Math.ceil(sz * 2.2), cnv = document.createElement('canvas'); cnv.width = cnv.height = d;
-    var g = cnv.getContext('2d'), r = sz / 2, mid = d / 2;
-    if (kind === 'eraser') {
-      var ge = g.createRadialGradient(mid, mid, r * .55, mid, mid, r);
-      ge.addColorStop(0, 'rgba(0,0,0,1)'); ge.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = ge;
-    } else {
-      var gr = g.createRadialGradient(mid, mid, r * .2, mid, mid, r);
-      gr.addColorStop(0, c); gr.addColorStop(.82, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = gr;
-    }
-    g.beginPath(); g.arc(mid, mid, r, 0, 7); g.fill();
-    if (kind === 'crayon') {                    // 크레파스 알갱이: 군데군데 뚫어 질감을 낸다
-      g.globalCompositeOperation = 'destination-out';
-      var specks = Math.round(sz * sz * .12);
-      for (var i = 0; i < specks; i++) {
-        var a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * r * 1.02;
-        g.globalAlpha = Math.random() * .6;
-        g.beginPath(); g.arc(mid + Math.cos(a) * rr, mid + Math.sin(a) * rr, .5 + Math.random() * 1.4, 0, 7); g.fill();
-      }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    }
-    stamps[key] = cnv; return cnv;
+  /* 한 점 찍는 모양(둥근 붓끝): 속은 꽉 차고 가장자리 1~2px만 부드럽게 풀린다.
+     여기서 투명하게 겹쳐 찍던 예전 방식이 ‘덕지덕지’ 얼룩의 원인이었다. */
+  function dabSprite(r) {
+    var key = Math.round(r * 2) / 2;
+    if (dabCache[key]) return dabCache[key];
+    var d = Math.ceil(key * 2) + 2, cnv = document.createElement('canvas'); cnv.width = cnv.height = d;
+    var g = cnv.getContext('2d'), mid = d / 2;
+    var gr = g.createRadialGradient(mid, mid, key * .70, mid, mid, key);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(mid, mid, key, 0, 6.2832); g.fill();
+    dabCache[key] = cnv; return cnv;
   }
-
-  function stamp(x, y) {
-    var kind = tool === 'eraser' ? 'eraser' : tool === 'brush' ? 'brush' : 'crayon';
-    var sz = size * (kind === 'eraser' ? 1.6 : 1);
-    var spr = stampFor(kind === 'eraser' ? '#000' : color, sz, kind);
-    pctx.globalCompositeOperation = kind === 'eraser' ? 'destination-out' : 'source-over';
-    pctx.globalAlpha = kind === 'crayon' ? .42 : kind === 'brush' ? .26 : 1;
-    pctx.drawImage(spr, x - spr.width / 2, y - spr.height / 2);
-    pctx.globalAlpha = 1; pctx.globalCompositeOperation = 'source-over';
+  /* 크레파스 종이 결: 아주 작은 알갱이 구멍을 한 장 만들어 두고, 스트로크마다 위치를 살짝 돌려 쓴다. */
+  function makeGrain() {
+    if (grainTile) return grainTile;
+    var s = 192, g = document.createElement('canvas'); g.width = g.height = s;
+    var x = g.getContext('2d'), im = x.createImageData(s, s), px = im.data;
+    for (var i = 0; i < px.length; i += 4) {
+      var r = Math.random();
+      px[i] = px[i + 1] = px[i + 2] = 0;
+      px[i + 3] = r < .10 ? 55 + Math.random() * 105 : r < .26 ? Math.random() * 42 : 0;
+    }
+    x.putImageData(im, 0, 0);
+    var g2 = document.createElement('canvas'); g2.width = g2.height = s;
+    var y = g2.getContext('2d'); y.filter = 'blur(0.55px)'; y.drawImage(g, 0, 0);
+    grainTile = g2; return g2;
+  }
+  function beginStroke(kind) {
+    strokeKind = kind === 'eraser' ? 'eraser' : kind === 'brush' ? 'brush' : 'crayon';
+    strokeColor = color;
+    grainOx = Math.floor(Math.random() * 192); grainOy = Math.floor(Math.random() * 192);   // 결 위치는 긋는 동안 고정
+    mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.globalCompositeOperation = 'source-over'; mctx.globalAlpha = 1;
+    mctx.clearRect(0, 0, W, H);
+    maskUsed = false; tintDirty = true;
+  }
+  function dabMask(x, y) {
+    var sz = size * (strokeKind === 'eraser' ? 1.6 : 1);
+    var sp = dabSprite(sz / 2), half = sp.width / 2;
+    if (strokeKind === 'eraser') {                 // 지우개는 바로 지운다(겹쳐도 얼룩 없음)
+      pctx.globalCompositeOperation = 'destination-out'; pctx.globalAlpha = 1;
+      pctx.drawImage(sp, x - half, y - half);
+      pctx.globalCompositeOperation = 'source-over';
+    } else {
+      mctx.drawImage(sp, x - half, y - half);        // 불투명 합치기 → 겹치는 부분도 농도 그대로
+    }
+    maskUsed = true;
   }
   function strokeTo(x, y, from) {
-    var step = Math.max(1.6, size * (tool === 'eraser' ? .3 : .28));
+    var step = Math.max(1.2, size * (strokeKind === 'eraser' ? .20 : .16));
     var dx = x - from.x, dy = y - from.y, dist = Math.sqrt(dx * dx + dy * dy);
-    if (!dist) { stamp(x, y); return; }
-    var n = Math.max(1, Math.min(220, Math.ceil(dist / step)));
-    for (var i = 1; i <= n; i++) stamp(from.x + dx * i / n, from.y + dy * i / n);
+    if (!dist) { dabMask(x, y); tintDirty = true; return; }
+    var n = Math.max(1, Math.min(400, Math.ceil(dist / step)));
+    for (var i = 1; i <= n; i++) dabMask(from.x + dx * i / n, from.y + dy * i / n);
+    tintDirty = true;
+  }
+  function buildTint() {
+    if (!tintDirty) return;
+    tintDirty = false;
+    tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.globalAlpha = 1;
+    tctx.globalCompositeOperation = 'source-over';
+    tctx.clearRect(0, 0, W, H);
+    tctx.drawImage(mask, 0, 0);
+    tctx.globalCompositeOperation = 'source-in';
+    tctx.fillStyle = strokeColor; tctx.fillRect(0, 0, W, H);
+    if (strokeKind === 'crayon') {
+      var g = makeGrain(), ox = grainOx, oy = grainOy;
+      tctx.globalCompositeOperation = 'destination-out';
+      tctx.save(); tctx.translate(-ox, -oy);
+      tctx.fillStyle = tctx.createPattern(g, 'repeat');
+      tctx.fillRect(ox, oy, W, H);
+      tctx.restore();
+    }
+    tctx.globalCompositeOperation = 'source-over';
+  }
+  function commitStroke() {
+    if (strokeKind === 'eraser' || !maskUsed) { maskUsed = false; mctx.clearRect(0, 0, W, H); return; }
+    buildTint();
+    pctx.save();
+    pctx.globalCompositeOperation = 'source-over';
+    pctx.globalAlpha = strokeKind === 'crayon' ? .97 : 1;
+    pctx.drawImage(tint, 0, 0);
+    pctx.restore();
+    mctx.clearRect(0, 0, W, H);
+    maskUsed = false; tintDirty = true;
   }
 
   /* ---------------------------------------------------------------- 선 지도 (한 번에 칠하기) */
-  var label = null, labelN = 0;
+  var label = null, labelN = 0, barrierMap = null;
+  /* 선 지도: 선(alpha>45)을 1px 부풀린 ‘벽’으로 삼아 칸을 나눈다.
+     얇은 선에서 아주 작은 틈이 있어도 색이 밖으로 새지 않는다. */
   function buildLabels() {
     var d = inkData.data, N = W * H, lab = new Int32Array(N).fill(-1), q = new Int32Array(N), n = 0;
-    for (var s = 0; s < N; s++) if (d[s * 4 + 3] > 45) lab[s] = -2;   // 검은 선을 먼저 막아 둔다
+    var bar = new Uint8Array(N);
+    for (var s = 0; s < N; s++) if (d[s * 4 + 3] > 45) bar[s] = 1;
+    barrierMap = bar;
+    for (var y = 0; y < H; y++) {
+      var row = y * W;
+      for (var x = 0; x < W; x++) {
+        var i = row + x;
+        if (bar[i] || (x > 0 && bar[i - 1]) || (x < W - 1 && bar[i + 1]) || (y > 0 && bar[i - W]) || (y < H - 1 && bar[i + W])) lab[i] = -2;
+      }
+    }
     for (s = 0; s < N; s++) {
       if (lab[s] !== -1) continue;
       var head = 0, tail = 0; q[tail++] = s; lab[s] = n;
@@ -440,16 +496,32 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
         for (var a = 0; a < 12 && found < 0; a++) {
           var xx = Math.round(x + Math.cos(a / 12 * 6.283) * r * 3), yy = Math.round(y + Math.sin(a / 12 * 6.283) * r * 3);
           if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-          if (label[yy * W + xx] >= 0) found = label[yy * W + xx];
+          var v = label[yy * W + xx];
+          if (v >= 0) found = v;
         }
       }
       if (found < 0) return false;
       lb = found;
     }
-    var img = pctx.getImageData(0, 0, W, H), px = img.data, rgb = hex(color);
-    for (var i = 0; i < label.length; i++) {
-      if (label[i] !== lb) continue;
-      var o = i * 4; px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = 255;
+    var N = W * H, img = pctx.getImageData(0, 0, W, H), px = img.data, ipx = inkData.data, rgb = hex(color);
+    function put(i) { var o = i * 4; px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = 255; }
+    for (var i = 0; i < N; i++) if (label[i] === lb) put(i);
+    /* 1) 선 1px 바깥의 얇은 안티앨리어싱 가장자리(벽이지만 실제 잉크는 아닌 칸)와
+       2) 옅은 선 가장자리 밑까지 같은 색을 깔아 흰 테두리(빈 점)가 남지 않게 한다. */
+    for (var yy = 1; yy < H - 1; yy++) {
+      for (var xx = 1; xx < W - 1; xx++) {
+        var p = yy * W + xx;
+        if (label[p] === lb) {
+          var a4 = [p - 1, p + 1, p - W, p + W];
+          for (var j = 0; j < 4; j++) {
+            var nb = a4[j];
+            if (barrierMap[nb] && ipx[nb * 4 + 3] < 190 && px[nb * 4 + 3] === 0) put(nb);
+          }
+        } else if (label[p] === -2 && !barrierMap[p] && ipx[p * 4 + 3] <= 45) {
+          /* 선 옆에 붙은 1px 흰 띠: 이 칸에 맞닿아 있으면 같은 색으로 */
+          if (label[p - 1] === lb || label[p + 1] === lb || label[p - W] === lb || label[p + W] === lb) put(p);
+        }
+      }
     }
     pctx.putImageData(img, 0, 0);
     return true;
@@ -475,6 +547,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
         ictx.putImageData(d, 0, 0);
         inkData = d;
         paint.width = W; paint.height = H; pctx.clearRect(0, 0, W, H);
+        mask.width = W; mask.height = H; tint.width = W; tint.height = H;
         undoStack = []; updateUndo(); buildLabels();
         layout(); dirty = true;
         } catch (err) { window.__err = 'load: ' + err.message; }
@@ -509,6 +582,12 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, G.w, G.h);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(paint, 0, 0, G.w, G.h);
+    if (drawing && strokeKind !== 'eraser' && maskUsed) {   // 긋는 중 미리보기
+      buildTint();
+      ctx.globalAlpha = strokeKind === 'crayon' ? .97 : 1;
+      ctx.drawImage(tint, 0, 0, G.w, G.h);
+      ctx.globalAlpha = 1;
+    }
     ctx.drawImage(ink, 0, 0, G.w, G.h);
   }
   requestAnimationFrame(render);
@@ -546,24 +625,27 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       if (bucketAt(p.x, p.y)) { dirty = true; tone(520, .09, .05); sparkAt(p.px, p.py); if (pol()) pol().right(weakOf()); savePaint(); checkCover(); }
       return;
     }
-    drawing = true; lastPt = p; snapshot(); stamp(p.x, p.y); dirty = true;
-    if (Math.random() < .5) sparkAt(p.px, p.py);
+    drawing = true; lastPt = p; snapshot();
+    beginStroke(tool);
+    dabMask(p.x, p.y); dirty = true;
+    if (Math.random() < .4) sparkAt(p.px, p.py);
   });
   cv.addEventListener('pointermove', function (e) {
     if (!drawing || !G) return;
     e.preventDefault();
     var pts = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    if (!pts || !pts.length) pts = [e];
     for (var i = 0; i < pts.length; i++) {
       var p = toCanvas(pts[i] || e);
       strokeTo(p.x, p.y, lastPt); lastPt = p;
-      if (Math.random() < .25) sparkAt(p.px, p.py);
+      if (Math.random() < .08) sparkAt(p.px, p.py);
     }
     dirty = true;
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
     cv.addEventListener(ev, function () {
       if (!drawing) return;
-      drawing = false; dirty = true; savePaint(); checkCover();
+      drawing = false; commitStroke(); dirty = true; savePaint(); checkCover();
       if (Math.random() < .8) tone(600 + Math.random() * 300, .05, .03);
     });
   });
@@ -892,14 +974,14 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     window.__kk = {
       get cur() { return cur; }, get tpl() { return TPLS[cur]; }, get size() { return { W: W, H: H }; },
       open: open, done: win, setTool: setTool, setColor: function (c) { color = c; renderPal(); },
-      paintAt: function (fx, fy) { var x = fx * W, y = fy * H; snapshot(); stamp(x, y); dirty = true; },
-      stroke: function (a, b, n) { n = n || 30; snapshot(); for (var i = 0; i <= n; i++) { var t = i / n; stamp(a[0] * W + (b[0] - a[0]) * W * t, a[1] * H + (b[1] - a[1]) * H * t); } dirty = true; },
+      paintAt: function (fx, fy) { var x = fx * W, y = fy * H; snapshot(); beginStroke(tool); dabMask(x, y); commitStroke(); dirty = true; },
+      stroke: function (a, b, n) { n = n || 30; snapshot(); beginStroke(tool); var prev = null; for (var i = 0; i <= n; i++) { var t = i / n, px = a[0] * W + (b[0] - a[0]) * W * t, py = a[1] * H + (b[1] - a[1]) * H * t; if (prev) strokeTo(px, py, prev); else dabMask(px, py); prev = { x: px, y: py }; } commitStroke(); dirty = true; },
       fill: function (fx, fy) { snapshot(); var ok = bucketAt(fx * W, fy * H); dirty = true; return ok; },
       coverage: coverage, undo: undo, live: function () { return composeImage(); }, regions: function () { return labelN; }
     };
   }
 })();
 </script>
-<script src="../../shared/app-shell.js?v=26" defer></script>
+<script src="../../shared/app-shell.js?v=32" defer></script>
 </body>
 </html>

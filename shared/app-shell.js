@@ -663,7 +663,11 @@
       if (!host || !b.isConnected) return;
       var r = b.getBoundingClientRect();
       if (!r.width || !r.height) return;
+      // 떠 있는 단추가 헤더 단추 위에 겹쳐 있어도 '가려진 것'으로 잘못 세지 않게, 잠깐 숨기고 잰다
+      var fv = floatBtn ? floatBtn.style.visibility : '';
+      if (floatBtn) floatBtn.style.visibility = 'hidden';
       var top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (floatBtn) floatBtn.style.visibility = fv;
       var covered = !top || !(top === b || b.contains(top));
       if (covered && !floatBtn) {
         floatBtn = musicToggleBtn('kk-music--float');
@@ -1063,7 +1067,7 @@
     // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
     var href = game.href;
     if (!href) return href;
-    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=27';
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=32';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }
