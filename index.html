@@ -95,12 +95,12 @@ body { margin: 0; background: #FFF6E4; color: #2E2A3A; font-family: "Jua", "Appl
     <a class="kk-resume" id="kkResume" hidden href="./"><span>이어서</span> <b id="kkResumeName"></b> →</a>
   </section>
 
-  <a class="kk-poke" id="kkPoke" href="pokemon-sticker/?v=30" aria-label="포켓몬 스티커북 열기">
+  <a class="kk-poke" id="kkPoke" href="pokemon-sticker/?v=31" aria-label="포켓몬 스티커북 열기">
     <span class="kk-poke__art"><img src="pokemon-sticker/pokeball.jpg" alt="" width="74" height="74"></span>
     <span class="kk-poke__text">
       <span class="kk-poke__kicker">🍚 밥 다 먹으면</span>
       <span class="kk-poke__title">포켓몬 스티커북</span>
-      <span class="kk-poke__sub" id="kkPokeSub">몬스터볼 던져서 포켓몬 뽑기 · 1,055마리</span>
+      <span class="kk-poke__sub" id="kkPokeSub">몬스터볼 던져서 포켓몬 뽑기 · 1,081마리</span>
     </span>
     <span class="kk-poke__go" aria-hidden="true">→</span>
   </a>
@@ -166,7 +166,7 @@ function renderPokeCount() {
     }
     var el = document.getElementById('kkPokeSub');
     if (!el) return;
-    el.textContent = n > 0 ? (n + '마리 모았어요 · 총 1,055마리') : '몬스터볼 던져서 포켓몬 뽑기 · 1,055마리';
+    el.textContent = n > 0 ? (n + '마리 모았어요 · 총 1,081마리') : '몬스터볼 던져서 포켓몬 뽑기 · 1,081마리';
   } catch (e) { /* 기록을 못 읽어도 입구는 그대로 둔다 */ }
 }
 renderPokeCount();

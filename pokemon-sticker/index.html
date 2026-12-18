@@ -812,7 +812,7 @@
   <section class="section">
     <h2 class="sec-title">
       <span>📖 포켓몬 도감 스티커북</span>
-      <span class="sec-sub" id="totalStickers">0 / 1055</span>
+      <span class="sec-sub" id="totalStickers">0 / 1081</span>
     </h2>
     <div class="unlock-banner" id="unlockBanner"></div>
     <div class="gen-tabs" id="genTabs"></div>
@@ -829,7 +829,7 @@
   <div class="ready-card" role="dialog" aria-modal="true" aria-labelledby="readyTitle">
     <button class="ready-close" id="readyClose" type="button" aria-label="닫기">✕</button>
     <div class="ready-frame">
-      <img class="ready-photo" src="spiderman-yejun.jpg?v=30" alt="스파이더맨 옷을 입고 거미줄을 쏘는 예준이">
+      <img class="ready-photo" src="spiderman-yejun.jpg?v=31" alt="스파이더맨 옷을 입고 거미줄을 쏘는 예준이">
     </div>
     <div class="ready-side">
       <p class="ready-kicker">🕸️ 예준이 출동 준비 완료!</p>
@@ -857,10 +857,10 @@
   </div>
 </div>
 
-<script src="../shared/voice.js?v=30"></script>
-<script src="dex.js?v=30"></script>
-<script src="voice/map.js?v=30"></script>
-<script src="../shared/sync.js?v=30" defer></script>
+<script src="../shared/voice.js?v=31"></script>
+<script src="dex.js?v=31"></script>
+<script src="voice/map.js?v=31"></script>
+<script src="../shared/sync.js?v=31" defer></script>
 <script>
 (function() {
   const DEX = window.DEX || [];
@@ -870,12 +870,27 @@
   const ARTWORK = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/';
   const PIXEL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
   const CRIES = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/';
+  /* 도감 번호(울음소리용): dex.js 의 id 필드를 쓴다 (없으면 표시 번호에서 숫자만) */
   function pokeId(it) {
     if (!it) return 0;
+    if (it.id > 0) return it.id;
     const m = String(it.n || '').match(/\d+/);
     const id = m ? parseInt(m[0], 10) : 0;
     return id > 0 ? id : 0;
   }
+  /* 그림용 번호: 폼 카드는 PokéAPI 폼 ID(sid), 시트 전용 폼(form)은 0 → 그림판 크롭 그대로 */
+  function spriteId(it) {
+    if (!it) return 0;
+    if (it.sid > 0) return it.sid;
+    if (it.form) return 0;
+    return pokeId(it);
+  }
+  /* 진도 저장 키(pk_{배열순번})는 그대로 두고, 화면에 그릴 때만 세대·도감번호 순으로 정렬한다.
+     누락 26칸은 배열 끝(1055~1080)에 붙어 있어도 100~121 자리에 제대로 보인다. */
+  const DISPLAY_ORDER = DEX.map(function (_, i) { return i; }).sort(function (a, b) {
+    const A = DEX[a], B = DEX[b];
+    return (A.g - B.g) || (pokeId(A) - pokeId(B)) || (a - b);
+  });
 
   function toDateKey(d) {
     const y = d.getFullYear();
@@ -948,7 +963,7 @@
     if (!img) return;
     if (!it) it = DEX[parseInt(img.dataset.idx, 10)];
     if (!it) return;
-    const id = pokeId(it);
+    const id = spriteId(it);
     if (!id) { sheetFallback(img, it); return; }
     const chain = [SHOWDOWN + id + '.gif', ARTWORK + id + '.png', PIXEL + id + '.png'];
     let step = 0;
@@ -996,6 +1011,7 @@
   function upgradeCardSprite(card, idx) {
     const it = DEX[idx];
     if (!card || !it) return;
+    if (!spriteId(it)) return;   // 시트 전용 폼은 그림판 크롭을 그대로 둔다
     const old = card.querySelector('.pk-spr');
     if (!old) return;
     const live = document.createElement('div');
@@ -1042,7 +1058,7 @@
   }
 
   /* ---- 이름 말하기: 미리 만들어 둔 한국어 여성 목소리 mp3 → 안 되면 기기 TTS ---- */
-  // 989개 이름의 mp3(voice/map.js + voice/*.mp3)를 먼저 틀고, 로드·재생이 실패할 때만
+  // 1,081개 이름의 mp3(voice/map.js + voice/*.mp3)를 먼저 틀고, 로드·재생이 실패할 때만
   // 기기 음성으로 넘어가요. 태블릿 TTS 가 없는 브라우저에서도 소리가 나게.
   const nameAudio = new Audio();
   nameAudio.preload = 'none';
@@ -1258,7 +1274,7 @@
     } else {
       const g = parseInt(activeTab, 10);
       const html = [];
-      for (let i = 0; i < DEX.length; i++) {
+      for (const i of DISPLAY_ORDER) {
         const it = DEX[i];
         if (it.g !== g) continue;
         const isOpen = localStorage.getItem('pk_' + i) === '1';
@@ -1273,7 +1289,7 @@
      sprite-sheet silhouette (small, instant, and it hides the shape of the Pokémon). */
   function cardHtml(i, open, isJust, deferHighlight) {
     const it = DEX[i];
-    const allowLive = open && !(isJust && deferHighlight);
+    const allowLive = open && !(isJust && deferHighlight) && spriteId(it) > 0;
     const cls = (isJust && deferHighlight)
       ? 'pk-card pending-reveal'
       : ('pk-card' + (open ? ' unlocked' : '') + (isJust ? ' just-unlocked' : ''));
@@ -1368,7 +1384,7 @@
 
     setTimeout(() => {
       // Step 1: Spinning Pokémon card + stars, with the live PokéAPI sprite inside
-      const pic = pokeId(it)
+      const pic = spriteId(it)
         ? '<div class="reveal-spr"><img class="pk-img" alt=""></div>'
         : `<div class="reveal-spr" style="${sprStyle(it)}"></div>`;
       overlay.innerHTML = `<div class="reveal-card spinning" id="revealCard">${pic}<div class="reveal-num">${it.n}</div><div class="reveal-name">${it.k}</div></div>`;
