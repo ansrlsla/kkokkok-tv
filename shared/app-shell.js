@@ -661,6 +661,15 @@
     var floatBtn = null, mb = M.btns;
     function checkHeader() {
       if (!host || !b.isConnected) return;
+      // 부모님 확인·대시보드 시트가 열려 헤더를 덮은 동안에는 구석에 같은 단추를 띄우지 않는다
+      if (anySheetOpen()) {
+        if (floatBtn) {
+          var hiddenBtn = floatBtn; floatBtn = null;
+          hiddenBtn.remove();
+          M.btns = M.btns.filter(function (x) { return x !== hiddenBtn; });
+        }
+        return;
+      }
       var r = b.getBoundingClientRect();
       if (!r.width || !r.height) return;
       // 떠 있는 단추가 헤더 단추 위에 겹쳐 있어도 '가려진 것'으로 잘못 세지 않게, 잠깐 숨기고 잰다
@@ -1067,7 +1076,7 @@
     // 놀이 화면 HTML도 브라우저·태블릿이 옛 사본을 물고 있지 않도록 최신 판 번호를 붙인다.
     var href = game.href;
     if (!href) return href;
-    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=32';
+    return href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=33';
   }
 
   function starsLabel(n) { return '⭐ ' + n; }
@@ -1168,20 +1177,21 @@
       class: 'kk-gate__input', type: 'number', inputmode: 'numeric', pattern: '[0-9]*',
       placeholder: '정답', autocomplete: 'off', 'aria-label': '곱하기 정답'
     });
-    var q = h('div', { class: 'kk-gate__q', id: 'kkGateQ' });
-    var why = h('p', { class: 'kk-gate__why', id: 'kkGateWhy' });
-    var err = h('div', { class: 'kk-gate__err', id: 'kkGateErr', role: 'status' });
+    // 홈의 부모님 확인 시트(index.html)와 id가 겹치지 않게 전용 id를 쓴다
+    var q = h('div', { class: 'kk-gate__q', id: 'kkLockQ' });
+    var why = h('p', { class: 'kk-gate__why', id: 'kkLockWhy' });
+    var err = h('div', { class: 'kk-gate__err', id: 'kkLockErr', role: 'status' });
     var cancel = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--cancel', text: '취소' });
     var ok = h('button', { type: 'button', class: 'kk-gate__btn kk-gate__btn--ok', text: '확인' });
-    gateEl = h('div', { class: 'kk-gate', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kkGateTitle' }, [
+    gateEl = h('div', { class: 'kk-gate', hidden: true, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kkLockTitle' }, [
       h('div', { class: 'kk-gate__box' }, [
-        h('h3', { class: 'kk-gate__title', id: 'kkGateTitle', text: '🔒 엄마·아빠 확인' }),
+        h('h3', { class: 'kk-gate__title', id: 'kkLockTitle', text: '🔒 엄마·아빠 확인' }),
         why, q, gateEntry, err,
         h('div', { class: 'kk-gate__row' }, [cancel, ok])
       ])
     ]);
     cancel.addEventListener('click', closeLockGate);
-    ok.addEventListener('click', submitGate);
+    ok.addEventListener('click', submitLockGate);
     gateEntry.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitLockGate(); });
     document.body.appendChild(gateEl);
     return gateEl;
@@ -1190,14 +1200,14 @@
     var a = 3 + Math.floor(Math.random() * 7);
     var b = 3 + Math.floor(Math.random() * 7);
     gateAnswer = a * b;
-    var q = $('kkGateQ');
+    var q = $('kkLockQ');
     if (q) q.textContent = a + ' × ' + b + ' = ?';
   }
   function openLockGate(g) {
     buildLockGate();
     gateGame = g;
     newLockQuestion();
-    var why = $('kkGateWhy'), err = $('kkGateErr');
+    var why = $('kkLockWhy'), err = $('kkLockErr');
     if (why) why.textContent = '「' + g.name + '」은(는) 조금 어려운 놀이예요. ' + (LOCK_WHY[g.id] || '') + ' 곱하기를 풀면 열려요.';
     if (err) err.textContent = '';
     gateEntry.value = '';
@@ -1214,7 +1224,7 @@
   function submitLockGate() {
     if (!gateGame) return;
     var v = Number(String(gateEntry.value || '').replace(/[^0-9]/g, ''));
-    var err = $('kkGateErr');
+    var err = $('kkLockErr');
     if (v === gateAnswer) {
       var g = gateGame;
       unlockGame(g.id);

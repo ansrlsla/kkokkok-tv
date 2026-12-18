@@ -172,11 +172,12 @@
 /* 부모님 곱하기 확인 창 */
 .kk-gate {
   position: fixed; inset: 0; z-index: 2147483600;
-  display: grid; place-items: center; padding: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
+  overflow: auto; padding: 20px;
   background: rgba(46, 42, 58, .42); backdrop-filter: blur(3px);
 }
 .kk-gate__box {
-  display: grid; gap: 10px; width: min(100%, 26rem); padding: 22px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: min(100%, 26rem); max-width: 100%; padding: 22px; box-sizing: border-box;
   border-radius: 24px; background: #FFFDF7; text-align: center;
   box-shadow: 0 12px 0 rgba(74, 63, 107, .16), 0 24px 40px rgba(46, 42, 58, .28);
 }
@@ -184,7 +185,7 @@
 .kk-gate__why { margin: 0; color: #7B7488; font-size: .95rem; line-height: 1.4; }
 .kk-gate__q { font-size: 2rem; letter-spacing: .04em; color: #4A3F6B; }
 .kk-gate__input {
-  font: inherit; font-size: 1.4rem; text-align: center; padding: 10px 12px;
+  font: inherit; font-size: 1.4rem; text-align: center; padding: 10px 12px; width: 100%; min-width: 0; box-sizing: border-box;
   border-radius: 14px; border: 2px solid #E9E1EF; background: #fff; color: #2E2A3A;
 }
 .kk-gate__input::-webkit-outer-spin-button, .kk-gate__input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
@@ -304,11 +305,14 @@
 
 /* ------------------------------------------------------------ parent mode */
 
-.kk-gate { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 6px 0 2px; }
-.kk-gate p { margin: 0; color: var(--kk-soft); font-size: .95rem; }
-.kk-gate__q { font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: .04em; }
-.kk-gate__row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
-.kk-gate input {
+/* 홈의 '부모님 확인' 시트 안쪽 내용. 예전에는 잠긴 놀이 팝업과 같은 .kk-gate 클래스를 써서
+   position:fixed 풀스크린 배경(z-index 최상위)이 이 안쪽 상자에까지 걸려 시트가 뒤집혔음.
+   그래서 부모님 시트 전용 클래스(.kk-parent-gate)로 분리한다. */
+.kk-parent-gate { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 6px 0 2px; }
+.kk-parent-gate p { margin: 0; color: var(--kk-soft); font-size: .95rem; }
+.kk-parent-gate .kk-gate__q { font-size: clamp(1.8rem, 5vw, 2.4rem); letter-spacing: .04em; }
+.kk-parent-gate .kk-gate__row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.kk-parent-gate input {
   width: 132px;
   padding: 12px 14px;
   border: 3px solid var(--kk-line);
@@ -319,8 +323,8 @@
   font-size: 1.4rem;
   text-align: center;
 }
-.kk-gate input:focus { outline: none; border-color: var(--kk-yolk); }
-.kk-gate__err { color: var(--kk-bad); font-size: .9rem; min-height: 1.2em; }
+.kk-parent-gate input:focus { outline: none; border-color: var(--kk-yolk); }
+.kk-parent-gate .kk-gate__err { color: var(--kk-bad); font-size: .9rem; min-height: 1.2em; }
 
 .kk-pd { display: grid; gap: 14px; }
 .kk-pd__summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
