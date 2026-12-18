@@ -233,8 +233,8 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
       <button type="button" class="tool" id="tEraser" aria-label="지우개"><svg viewBox="0 0 24 24"><path d="M4 16 12 8l6 6-4 4H7z"/><path d="M9 13l6 6"/></svg>지우개</button>
       <button type="button" class="tool" id="tBucket" aria-label="한 번에 칠하기"><svg viewBox="0 0 24 24"><path d="M4 13 11 6l7 7-7 7z"/><path d="M18 15c1.5 2 2 3 2 4a2 2 0 1 1-4 0c0-1 .5-2 2-4z"/></svg>한 번에</button>
       <div class="sizes" id="sizes">
-        <button type="button" class="size" data-sz="26" aria-label="가는 선"><i style="width:8px;height:8px"></i></button>
-        <button type="button" class="size on" data-sz="52" aria-label="보통"><i style="width:16px;height:16px"></i></button>
+        <button type="button" class="size on" data-sz="26" aria-label="가는 선"><i style="width:8px;height:8px"></i></button>
+        <button type="button" class="size" data-sz="52" aria-label="보통"><i style="width:16px;height:16px"></i></button>
         <button type="button" class="size" data-sz="96" aria-label="굵은 선"><i style="width:26px;height:26px"></i></button>
       </div>
       <button type="button" class="donebtn" id="doneBtn">✨ 다 칠했어! 살아나라!</button>
@@ -342,7 +342,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   var mask = document.createElement('canvas'), mctx = mask.getContext('2d');
   var tint = document.createElement('canvas'), tctx = tint.getContext('2d');
   var grainTile = null, grainOx = 0, grainOy = 0, dabCache = {}, tintDirty = false, maskUsed = false, strokeKind = 'crayon', strokeColor = '#F0524A';
-  var tool = 'crayon', color = '#F0524A', size = 52, drawing = false, lastPt = null, dirty = true, undoStack = [];
+  var tool = 'crayon', color = '#F0524A', size = 26, drawing = false, lastPt = null, dirty = true, undoStack = [];
   var COLORS = ['#F0524A', '#FF7A3C', '#FFC93C', '#FFE95A', '#8BD450', '#2FB57C', '#5BD1C7', '#4FA8E8', '#2F6FD0', '#6F5BD6',
     '#A965D8', '#F06BB0', '#FF9EC4', '#9A6236', '#C98A4E', '#F2C89A', '#FFFFFF', '#4A3F6B', '#8C93A8', '#2E2A3A'];
 
@@ -982,6 +982,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   }
 })();
 </script>
-<script src="../../shared/app-shell.js?v=34" defer></script>
+<script src="../../shared/app-shell.js?v=35" defer></script>
 </body>
 </html>
