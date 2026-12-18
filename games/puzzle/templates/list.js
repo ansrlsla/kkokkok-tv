@@ -51,163 +51,193 @@ window.KK_PUZZLE = {
    "id": "gogo-poki",
    "group": "gogo",
    "name": "포키",
-   "file": "gogo-poki.png?v=32"
+   "file": "gogo-poki.png?v=36"
   },
   {
    "id": "gogo-biki",
    "group": "gogo",
    "name": "비키",
-   "file": "gogo-biki.png?v=32"
+   "file": "gogo-biki.png?v=36"
   },
   {
    "id": "gogo-ping",
    "group": "gogo",
    "name": "핑",
-   "file": "gogo-ping.png?v=32"
+   "file": "gogo-ping.png?v=36"
+  },
+  {
+   "id": "gogo-rex",
+   "group": "gogo",
+   "name": "렉스",
+   "file": "gogo-rex.png?v=36"
+  },
+  {
+   "id": "gogo-roki",
+   "group": "gogo",
+   "name": "로키",
+   "file": "gogo-roki.png?v=36"
+  },
+  {
+   "id": "gogo-tomo",
+   "group": "gogo",
+   "name": "토모",
+   "file": "gogo-tomo.png?v=36"
   },
   {
    "id": "metal-bluecop",
    "group": "metal",
    "name": "블루캅",
-   "file": "metal-bluecop.png?v=32"
+   "file": "metal-bluecop.png?v=36"
   },
   {
    "id": "metal-bluecops",
    "group": "metal",
    "name": "블루캅S",
-   "file": "metal-bluecops.png?v=32"
+   "file": "metal-bluecops.png?v=36"
   },
   {
    "id": "metal-megaambler",
    "group": "metal",
    "name": "메가앰블러",
-   "file": "metal-megaambler.png?v=32"
+   "file": "metal-megaambler.png?v=36"
   },
   {
    "id": "metal-megatrucker",
    "group": "metal",
    "name": "메가트러커",
-   "file": "metal-megatrucker.png?v=32"
+   "file": "metal-megatrucker.png?v=36"
   },
   {
    "id": "metal-shadowx",
    "group": "metal",
    "name": "셰도우X",
-   "file": "metal-shadowx.png?v=32"
+   "file": "metal-shadowx.png?v=36"
   },
   {
    "id": "metal-redblitz",
    "group": "metal",
    "name": "레드블리츠",
-   "file": "metal-redblitz.png?v=32"
+   "file": "metal-redblitz.png?v=36"
   },
   {
    "id": "sw-jett",
    "group": "sw",
    "name": "호기",
-   "file": "sw-jett.png?v=32"
+   "file": "sw-jett.png?v=36"
   },
   {
    "id": "sw-ace",
    "group": "sw",
    "name": "에이스",
-   "file": "sw-ace.png?v=32"
+   "file": "sw-ace.png?v=36"
   },
   {
    "id": "sw-ari",
    "group": "sw",
    "name": "아리",
-   "file": "sw-ari.png?v=32"
+   "file": "sw-ari.png?v=36"
   },
   {
    "id": "sw-mira",
    "group": "sw",
    "name": "미라",
-   "file": "sw-mira.png?v=32"
+   "file": "sw-mira.png?v=36"
   },
   {
    "id": "sw-paul",
    "group": "sw",
    "name": "봉반장",
-   "file": "sw-paul.png?v=32"
+   "file": "sw-paul.png?v=36"
   },
   {
    "id": "sw-grandalbert",
    "group": "sw",
    "name": "그랜드앨버트",
-   "file": "sw-grandalbert.png?v=32"
+   "file": "sw-grandalbert.png?v=36"
+  },
+  {
+   "id": "sw-donnie",
+   "group": "sw",
+   "name": "도니",
+   "file": "sw-donnie.png?v=36"
+  },
+  {
+   "id": "sw-jerome",
+   "group": "sw",
+   "name": "제롬",
+   "file": "sw-jerome.png?v=36"
   },
   {
    "id": "rp-poli",
    "group": "rp",
    "name": "폴리",
-   "file": "rp-poli.png?v=32"
+   "file": "rp-poli.png?v=36"
   },
   {
    "id": "rp-roy",
    "group": "rp",
    "name": "로이",
-   "file": "rp-roy.png?v=32"
+   "file": "rp-roy.png?v=36"
   },
   {
    "id": "rp-amber",
    "group": "rp",
    "name": "엠버",
-   "file": "rp-amber.png?v=32"
+   "file": "rp-amber.png?v=36"
   },
   {
    "id": "rp-helly",
    "group": "rp",
    "name": "헬리",
-   "file": "rp-helly.png?v=32"
+   "file": "rp-helly.png?v=36"
   },
   {
    "id": "mf-bolt",
    "group": "mf",
    "name": "볼트",
-   "file": "mf-bolt.png?v=32"
+   "file": "mf-bolt.png?v=36"
   },
   {
    "id": "mf-sammy",
    "group": "mf",
    "name": "새미",
-   "file": "mf-sammy.png?v=32"
+   "file": "mf-sammy.png?v=36"
   },
   {
    "id": "mf-lucy",
    "group": "mf",
    "name": "루시",
-   "file": "mf-lucy.png?v=32"
+   "file": "mf-lucy.png?v=36"
   },
   {
    "id": "mf-max",
    "group": "mf",
    "name": "맥스",
-   "file": "mf-max.png?v=32"
+   "file": "mf-max.png?v=36"
   },
   {
    "id": "mf-chen",
    "group": "mf",
    "name": "첸사령관",
-   "file": "mf-chen.png?v=32"
+   "file": "mf-chen.png?v=36"
   },
   {
    "id": "mf-stego",
    "group": "mf",
    "name": "스테고마그마",
-   "file": "mf-stego.png?v=32"
+   "file": "mf-stego.png?v=36"
   },
   {
    "id": "mf-tarbo",
    "group": "mf",
    "name": "타르보스톰",
-   "file": "mf-tarbo.png?v=32"
+   "file": "mf-tarbo.png?v=36"
   },
   {
    "id": "mf-triga",
    "group": "mf",
    "name": "트라이가",
-   "file": "mf-triga.png?v=32"
+   "file": "mf-triga.png?v=36"
   }
  ]
 };
