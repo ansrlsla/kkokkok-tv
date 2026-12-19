@@ -116,17 +116,23 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 /* 손가락이 지나간 자리에 톡톡 튀는 부스러기 */
 .spark { position: absolute; pointer-events: none; z-index: 3; border-radius: 50%; transition: transform .5s ease-out, opacity .5s ease-out; }
 
-/* 종이 옆의 완성 사진 — 누르면 크게. 도화지 밖 자기 칸에만 놓인다. */
-.refcard { position: static; flex: 0 0 auto; align-self: center; z-index: 4; width: clamp(58px, 11vmin, 112px); display: grid; gap: 2px; justify-items: center; padding: 4px 4px 3px; border: 0; border-radius: 14px;
-  background: rgba(255,253,247,.95); box-shadow: 0 4px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; cursor: pointer; transition: opacity .25s; }
-.refcard img { width: 100%; display: block; border-radius: 10px; background: #fff; }
+/* 종이 옆의 완성 사진 — 누르면 크게. 도화지 밖 자기 칸에만 놓인다.
+   예준이가 보고 따라 칠하기 좋게 큼직하게(가로 태블릿 180~230px). 세로 화면에서는 위쪽 띠 카드. */
+.refcard { position: static; flex: 0 0 auto; align-self: center; z-index: 4; width: clamp(104px, min(28vmin, 20vw), 232px); display: grid; gap: 4px; justify-items: center; padding: 6px 6px 5px; border: 0; border-radius: 20px;
+  background: rgba(255,253,247,.97); box-shadow: 0 6px 0 rgba(120,78,40,.28), 0 10px 20px rgba(110,70,25,.16), 0 0 0 3px #fff; cursor: pointer; transition: opacity .25s; }
+.refcard img { width: 100%; display: block; border-radius: 14px; background: #fff; }
+.refcard__cap { font-size: clamp(.76rem, 1.9vmin, 1.02rem); line-height: 1.1; color: #8A5C24; white-space: nowrap; }
+@media (max-height: 480px) {
+  .refcard { width: clamp(56px, min(20vmin, 16vw), 120px); gap: 2px; padding: 3px 3px 2px; border-radius: 12px; }
+  .refcard img { border-radius: 9px; }
+  .refcard__cap { font-size: .58rem; }
+}
 @media (max-aspect-ratio: 4/5), (max-width: 620px) {
   .board { flex-direction: column; align-items: stretch; gap: 6px; }
-  .refcard { order: -1; align-self: center; display: flex; align-items: center; gap: 7px; width: auto; max-width: 100%; padding: 3px 13px 3px 4px; border-radius: 999px; }
-  .refcard img { width: auto; height: clamp(32px, 8vmin, 46px); border-radius: 8px; }
-  .refcard__cap { font-size: clamp(.72rem, 2.6vw, .86rem); }
+  .refcard { order: -1; align-self: center; display: flex; align-items: center; gap: 10px; width: auto; max-width: 100%; padding: 4px 16px 4px 5px; border-radius: 999px; }
+  .refcard img { width: auto; height: clamp(60px, 15vmin, 96px); border-radius: 12px; }
+  .refcard__cap { font-size: clamp(.8rem, 2.8vw, 1rem); }
 }
-.refcard__cap { font-size: clamp(.58rem, 1.5vw, .76rem); line-height: 1.1; color: #8A5C24; white-space: nowrap; }
 .refcard:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(120,78,40,.28), 0 0 0 2px #fff; }
 .paperwrap.gallery .refcard { opacity: .55; }
 
@@ -139,7 +145,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
 @media (max-width: 420px) { .winbar { gap: 5px; padding: 6px 8px 6px 12px; } .winbar .tab { padding: 8px 11px; font-size: .92rem; } }
 .refbig { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; align-content: center; gap: 12px; padding: 20px;
   background: rgba(46,42,58,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
-.refbig img { width: min(76vmin, 560px); max-height: 74vh; object-fit: contain; border-radius: 20px; background: #fff;
+.refbig img { width: min(88vmin, 720px); max-height: 78vh; object-fit: contain; border-radius: 24px; background: #fff;
   box-shadow: 0 18px 44px rgba(0,0,0,.45), 0 0 0 8px #fff; }
 .refbig p { margin: 0; color: #fff; font-size: clamp(1rem, 2.8vw, 1.4rem); text-shadow: 0 2px 6px rgba(0,0,0,.4); }
 
@@ -307,7 +313,7 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     return new Promise(function (res, rej) {
       if (window.KK_COLOR) return res(window.KK_COLOR);
       var sc = document.createElement('script');
-      sc.src = 'templates/list.js?v=37';
+      sc.src = 'templates/list.js?v=38';
       sc.onload = function () { window.KK_COLOR ? res(window.KK_COLOR) : rej(new Error('list')); };
       sc.onerror = function () { rej(new Error('list')); };
       document.head.appendChild(sc);
@@ -951,6 +957,8 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
     else goFull();
   });
   window.addEventListener('resize', function () { if (G) { layout(); sizePalette(); } });
+  /* 글꼴·참고 사진 카드가 늦게 자리를 잡아 도화지 칸 크기가 바뀌면 캔버스도 다시 맞춘다 */
+  if (window.ResizeObserver) { try { new ResizeObserver(function () { if (G) layout(); }).observe($('paperwrap')); } catch (e) { /* 무시 */ } }
 
   /* ---------------------------------------------------------------- 시작 */
   fetchManifest().then(function (m) {
@@ -982,6 +990,6 @@ canvas#cv { position: absolute; display: block; touch-action: none; border-radiu
   }
 })();
 </script>
-<script src="../../shared/app-shell.js?v=37" defer></script>
+<script src="../../shared/app-shell.js?v=38" defer></script>
 </body>
 </html>
